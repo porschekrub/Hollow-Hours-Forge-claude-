@@ -61,7 +61,13 @@ jobs:
           echo "eula=true" > run/eula.txt
           printf "online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\n" > run/server.properties
           export HOLLOW_SMOKETEST=true HELPER_SMOKETEST=true
-          timeout 1500 ./gradlew runServer --no-daemon > smoke.log 2>&1 || true
+          # Minecraft's asset server sometimes drops a download: fetch them first, a few tries
+          for try in 1 2 3 4; do timeout 900 ./gradlew downloadAssets --no-daemon > assets.log 2>&1 && break; tail -5 assets.log; sleep 30; done
+          for try in 1 2 3; do
+            timeout 1500 ./gradlew runServer --no-daemon > smoke.log 2>&1 || true
+            [ -f run/logs/latest.log ] && break
+            echo "the server did not start (try $try):"; grep -v "Downloading:" smoke.log | tail -15; sleep 30
+          done
           echo "----- tail of server log -----"
           tail -n 120 run/logs/latest.log || true
           python3 ../tools/check_log.py run/logs/latest.log
