@@ -321,6 +321,44 @@ public final class ClientSmoke {
             return t >= 118;
         });
 
+        // the settings: a button in the pause menu (and Mods -> Config) opens them; the shader and the player animations turn off and on
+        STEPS.add(t -> {
+            if (t == 0) mc.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true));
+            if (t == 6) {
+                boolean has = mc.screen != null && mc.screen.children().stream().anyMatch(w -> w instanceof net.minecraft.client.gui.components.Button b
+                        && b.getMessage().getString().contains("Hollow Hours"));
+                HollowHours.LOG.info("[client smoke] pause menu settings button: {}", has);
+                if (!has) HollowHours.LOG.error("[client smoke] no Hollow Hours button in the pause menu (com.hollowhours)");
+                //#if FORGE && MC<12100
+                boolean cfg = net.minecraftforge.fml.ModList.get().getModContainerById(HollowHours.MODID)
+                        .flatMap(c -> c.getCustomExtension(net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class)).isPresent();
+                HollowHours.LOG.info("[client smoke] Mods list config button: {}", cfg);
+                if (!cfg) HollowHours.LOG.error("[client smoke] no config screen for the Mods list (com.hollowhours)");
+                //#endif
+            }
+            if (t == 8) shot("pause_menu");
+            if (t == 10) mc.setScreen(new SettingsScreen(mc.screen));
+            if (t == 20) shot("settings");
+            if (t == 21 || t == 31) {
+                // the two switches: the horror shader and the scared player animations
+                java.util.List<net.minecraft.client.gui.components.CycleButton<?>> sw = new java.util.ArrayList<>();
+                for (var w : mc.screen.children()) if (w instanceof net.minecraft.client.gui.components.CycleButton<?> c) sw.add(c);
+                if (sw.size() < 2) HollowHours.LOG.error("[client smoke] the settings screen has {} switches (com.hollowhours)", sw.size());
+                else { sw.get(0).onPress(); sw.get(1).onPress(); }
+                boolean want = t == 31;
+                boolean sh = com.hollowhours.config.HHClientConfig.SHADER.get(), an = com.hollowhours.config.HHClientConfig.PLAYER_ANIMS.get();
+                HollowHours.LOG.info("[client smoke] settings: shader {} player animations {}", sh, an);
+                if (sh != want || an != want) HollowHours.LOG.error("[client smoke] the settings switches did not change the config (com.hollowhours)");
+            }
+            if (t == 30) shot("settings_off");
+            if (t == 36) {
+                mc.screen.onClose();
+                if (!(mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen)) HollowHours.LOG.error("[client smoke] Done did not go back to the pause menu (com.hollowhours)");
+                mc.setScreen(null);
+            }
+            return t >= 40;
+        });
+
         // before the story: a normal world and a happy player
         STEPS.add(t -> {
             if (t == 0) server(sp -> com.hollowhours.ghost.Story.force(sp.server, -1));

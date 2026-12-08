@@ -920,5 +920,15 @@
  "subtitles.hollowhours.rift.hum": "The rift hums",
  "subtitles.hollowhours.ending.boom": "BOOM",
  "hollowhours.endgame.tonight.sub": "all five will come at once",
- "hollowhours.endgame.boss.title": "IT WAKES"
+ "hollowhours.endgame.boss.title": "IT WAKES",
+ "hollowhours.settings.title": "§4§lHollow Hours §r§7— Settings",
+ "hollowhours.settings.button": "☠ Hollow Hours",
+ "hollowhours.settings.shader": "Horror shader",
+ "hollowhours.settings.shader.tip": "Bleak colours, vignette, film grain and the red blood moon. Turn it off if you use a shader pack or want normal colours.",
+ "hollowhours.settings.shader_strength": "Shader strength: %s",
+ "hollowhours.settings.anims": "Scared player animations",
+ "hollowhours.settings.anims.tip": "Hunched walk, panicked run, shaking hands, looking over the shoulder... Off = the normal Minecraft player.",
+ "hollowhours.settings.sway": "First-person sway: %s",
+ "hollowhours.settings.note": "Changes apply at once.",
+ "hollowhours.settings.shaderpack": "A shader pack mod is installed: the built-in shader stays off."
 }

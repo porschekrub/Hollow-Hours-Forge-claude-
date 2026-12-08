@@ -920,5 +920,15 @@
  "subtitles.hollowhours.rift.hum": "รอยแยกส่งเสียงหึ่ง",
  "subtitles.hollowhours.ending.boom": "ตูม!",
  "hollowhours.endgame.tonight.sub": "ทั้งห้าตนจะมาพร้อมกัน",
- "hollowhours.endgame.boss.title": "มันตื่นแล้ว"
+ "hollowhours.endgame.boss.title": "มันตื่นแล้ว",
+ "hollowhours.settings.title": "§4§lHollow Hours §r§7— ตั้งค่า",
+ "hollowhours.settings.button": "☠ Hollow Hours",
+ "hollowhours.settings.shader": "เชดเดอร์สยองขวัญ",
+ "hollowhours.settings.shader.tip": "สีหม่น ขอบจอมืด ฟิล์มเกรน และฟ้าแดงตอนพระจันทร์สีเลือด ปิดได้ถ้าใช้ shader pack หรืออยากได้สีปกติ",
+ "hollowhours.settings.shader_strength": "ความเข้มเชดเดอร์: %s",
+ "hollowhours.settings.anims": "แอนิเมชันตัวละครผู้เล่น (ท่ากลัวผี)",
+ "hollowhours.settings.anims.tip": "เดินหลังค่อม วิ่งลนลาน มือสั่น เหลียวหลัง... ปิด = ตัวละครแบบ Minecraft ปกติ",
+ "hollowhours.settings.sway": "กล้องโยกตอนหายใจ/ตื่นตกใจ: %s",
+ "hollowhours.settings.note": "เปลี่ยนแล้วมีผลทันที",
+ "hollowhours.settings.shaderpack": "ติดตั้งมอด shader pack อยู่ เชดเดอร์ในตัวมอดจะปิดเองอัตโนมัติ"
 }

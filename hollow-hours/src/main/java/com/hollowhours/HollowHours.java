@@ -62,6 +62,10 @@ public class HollowHours {
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, HHClientConfig.SPEC, "hollowhours-client.toml");
         //#endif
         modBus.addListener(com.hollowhours.config.HHClientConfig::onLoad);
+        //#if FORGE && MC<12100
+        // Mods -> Hollow Hours -> Config opens the settings screen
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) com.hollowhours.client.SettingsScreen.registerConfigButton();
+        //#endif
 
         GhostEvents.register(MinecraftForge.EVENT_BUS);
         com.hollowhours.combat.Combat.register(MinecraftForge.EVENT_BUS);

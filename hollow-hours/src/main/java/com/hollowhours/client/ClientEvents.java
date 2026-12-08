@@ -41,6 +41,15 @@ public final class ClientEvents {
         HollowHours.LOG.warn("[Hollow Hours] the experimental settings warning has no Proceed button we know");
     }
 
+    /** The pause menu gets a "Hollow Hours" button: the mod's settings (shader, player animations, ...). */
+    @SubscribeEvent
+    public static void pauseMenuButton(ScreenEvent.Init.Post e) {
+        if (!(e.getScreen() instanceof net.minecraft.client.gui.screens.PauseScreen ps)) return;
+        int w = 98, x = 6, y = ps.height - 26;
+        e.addListener(net.minecraft.client.gui.components.Button.builder(net.minecraft.network.chat.Component.translatable("hollowhours.settings.button"), b -> Minecraft.getInstance().setScreen(new SettingsScreen(ps)))
+                .bounds(x, y, w, 20).build());
+    }
+
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
