@@ -58,13 +58,13 @@ public class SettingsScreen extends Screen {
     /** A 0..max slider shown as a percentage, saved when it moves. */
     static final class Slider extends AbstractSliderButton {
         private final String key;
-        private final ForgeConfigSpec.DoubleValue value;
+        private final ForgeConfigSpec.DoubleValue cfg;
         private final double max;
 
         Slider(int x, int y, int w, String key, ForgeConfigSpec.DoubleValue value, double max) {
             super(x, y, w, 20, Component.empty(), Math.max(0, Math.min(1, value.get() / max)));
             this.key = key;
-            this.value = value;
+            this.cfg = value;
             this.max = max;
             updateMessage();
         }
@@ -76,7 +76,7 @@ public class SettingsScreen extends Screen {
 
         @Override
         protected void applyValue() {
-            value.set(Math.round(this.value * max * 100) / 100.0);
+            cfg.set(Math.round(this.value * max * 100) / 100.0);
             HHClientConfig.SPEC.save();
         }
     }
