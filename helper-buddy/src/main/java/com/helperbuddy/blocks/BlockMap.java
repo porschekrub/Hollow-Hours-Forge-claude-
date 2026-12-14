@@ -107,6 +107,13 @@ public final class BlockMap {
         };
     }
 
+    /** Like dir, with "up" and "down" too. */
+    public static Direction dir6(Direction facing, @Nullable String d) {
+        if ("up".equals(d)) return Direction.UP;
+        if ("down".equals(d)) return Direction.DOWN;
+        return dir(facing, d, "nz");
+    }
+
     static Direction.Axis axis(Direction facing, @Nullable String a) {
         if (a == null || a.equals("y")) return Direction.Axis.Y;
         Direction d = a.equals("x") ? facing.getCounterClockWise() : facing;
@@ -135,7 +142,7 @@ public final class BlockMap {
         } else if (block instanceof BedBlock) {
             s = s.setValue(BedBlock.FACING, dir(facing, st.f, "pz")).setValue(BedBlock.PART, Boolean.TRUE.equals(st.head) ? BedPart.HEAD : BedPart.FOOT);
         } else if (block instanceof net.minecraft.world.level.block.HopperBlock) {
-            s = s.setValue(net.minecraft.world.level.block.HopperBlock.FACING, st.f == null ? Direction.DOWN : dir(facing, st.f, "nz"));
+            s = s.setValue(net.minecraft.world.level.block.HopperBlock.FACING, st.f == null || "down".equals(st.f) || "up".equals(st.f) ? Direction.DOWN : dir(facing, st.f, "nz"));
         } else if (block instanceof net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock && !(block instanceof GrindstoneBlock)) {
             // levers and buttons: on the floor unless told otherwise
             s = s.setValue(net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock.FACE,
@@ -160,10 +167,20 @@ public final class BlockMap {
             s = s.setValue(BlockStateProperties.HORIZONTAL_AXIS, ax == Direction.Axis.Y ? Direction.Axis.X : ax);
         } else if (block instanceof RotatedPillarBlock && s.hasProperty(RotatedPillarBlock.AXIS)) {
             s = s.setValue(RotatedPillarBlock.AXIS, axis(facing, st.axis));
+        } else if (s.hasProperty(BlockStateProperties.FACING) && st.f != null) {
+            // observers, pistons, dispensers, droppers: they can also face up or down (no facing given: the block's own default)
+            s = s.setValue(BlockStateProperties.FACING, dir6(facing, st.f));
         } else if (s.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
-            // furnace, chest, smoker, blast furnace, stonecutter, lectern, loom, campfire ...
+            // furnace, chest, smoker, blast furnace, stonecutter, lectern, loom, campfire, repeater, comparator ...
             s = s.setValue(BlockStateProperties.HORIZONTAL_FACING, dir(facing, st.f, "nz"));
         }
+        // redstone settings
+        if (st.delay != null && s.hasProperty(BlockStateProperties.DELAY))
+            s = s.setValue(BlockStateProperties.DELAY, Math.max(1, Math.min(4, st.delay)));
+        if (st.note != null && s.hasProperty(BlockStateProperties.NOTE))
+            s = s.setValue(BlockStateProperties.NOTE, Math.max(0, Math.min(24, st.note)));
+        if (Boolean.TRUE.equals(st.sub) && s.hasProperty(BlockStateProperties.MODE_COMPARATOR))
+            s = s.setValue(BlockStateProperties.MODE_COMPARATOR, net.minecraft.world.level.block.state.properties.ComparatorMode.SUBTRACT);
         return s;
     }
 

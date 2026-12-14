@@ -6,9 +6,20 @@ import com.helperbuddy.gen.Gen.Opts;
 import com.helperbuddy.gen.Gen.Plan;
 import com.helperbuddy.gen.Gen.St;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static com.helperbuddy.gen.Gen.M;
 
-/** Small redstone builds that just work: an automatic iron door, a self-feeding furnace (hoppers and chests), a lever light floor. */
+/**
+ * Redstone builds that just work: an automatic iron door, a self-feeding furnace (hoppers and chests), a lever light floor,
+ * an observer sugar cane farm, a super smelter and a note block song player.
+ *
+ * Local directions: px/nx along the width, pz away from the player (the front, z = 0, faces the player), nz toward the
+ * player. Facing rules (Java): a piston or dispenser faces where it pushes, an observer faces what it watches (its
+ * signal comes out of its back), a hopper faces where it sends items, and a repeater is built with St.repeater(out, delay)
+ * where out is the side its signal leaves from.
+ */
 public final class RedstoneGen {
     private RedstoneGen() {}
 
@@ -65,10 +76,226 @@ public final class RedstoneGen {
         return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(2));
     }
 
+    // ------------------------------------------------------------------ sugar cane farm
+    /** Number of cane columns: said width, or by size (small 5, medium 8, large 12, huge 15). */
+    static int caneColumns(Opts o) {
+        if (o.w != null) return Gen.clamp(o.w - 2, 3, 15);
+        return switch (o.sizeOr(1)) {
+            case 0 -> 5;
+            case 1 -> 8;
+            case 2 -> 12;
+            default -> 15;
+        };
+    }
+
+    /**
+     * Automatic sugar cane farm, the "piston + observer pillar" design from the Minecraft Wiki (Tutorials/Sugar cane
+     * farming): behind each cane a pillar of block, piston (at the height of the second cane block, pushing it), observer
+     * (watching the third block). When a cane grows three tall its observer fires into a line of redstone dust that
+     * powers the blocks behind every piston, the pistons break the cane above the first block, and the cane falls on mud,
+     * which is low enough for the hoppers under it to pull the items in and send them to a chest at the end.
+     *
+     * Rows (z): 0 = wall that holds the water, 1 = water, 2 = mud + cane (hoppers under it), 3 = pillar, 4 = dust line.
+     */
+    static Plan caneFarm(Opts o) {
+        int n = caneColumns(o);
+        int W = n + 2, D = 5;
+        Ctx ctx = new Ctx();
+        String floor = M + "stone_bricks", block = M + "stone_bricks";
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < D; z++) {
+                if (z == 2 && x >= 1 && x <= n) ctx.put(x, 0, z, M + "hopper", 1, St.f("px")); // the collecting line
+                else if (z == 2 && x == W - 1) ctx.put(x, 0, z, M + "chest", 1, St.f("nz")); // the harvest ends up here
+                else ctx.put(x, 0, z, floor, 1);
+            }
+        for (int x = 0; x < W; x++) {
+            boolean col = x >= 1 && x <= n;
+            ctx.put(x, 1, 0, block, 1); // front wall
+            if (col) ctx.put(x, 1, 1, M + "water", 2);
+            else ctx.put(x, 1, 1, block, 1);
+            if (col) ctx.put(x, 1, 2, M + "mud", 1);
+            else if (x == 0) ctx.put(x, 1, 2, block, 1); // x = W-1: air above the chest so it opens
+            if (!col) continue;
+            ctx.put(x, 2, 2, M + "sugar_cane", 3);
+            ctx.put(x, 1, 3, block, 1);
+            ctx.put(x, 2, 3, block, 1);
+            ctx.put(x, 3, 3, M + "piston", 4, St.f("nz")); // pushes the second cane block
+            ctx.put(x, 4, 3, M + "observer", 4, St.f("nz")); // watches the third block, signal out of its back
+            for (int y = 1; y <= 3; y++) ctx.put(x, y, 4, block, 1); // y = 3: powered by the dust, powers the piston
+            ctx.put(x, 4, 4, M + "redstone_wire", 5);
+        }
+        return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(W - 1));
+    }
+
+    // ------------------------------------------------------------------ super smelter
+    /** Number of furnaces: said count (o.w) or by size (small 4, medium 6, large 8, huge 12). */
+    static int furnaces(Opts o) {
+        if (o.w != null) return Gen.clamp(o.w, 2, 16);
+        return switch (o.sizeOr(0)) {
+            case 0 -> 4;
+            case 1 -> 6;
+            case 2 -> 8;
+            default -> 12;
+        };
+    }
+
+    /**
+     * Super smelter: a row of furnaces fed by hopper lines (the usual furnace array design). Things to smelt go in the
+     * chest on top, they travel along a hopper line and each furnace's hopper pulls its share from the line above it;
+     * fuel goes in the chest at the back, which feeds a second line into the furnaces' sides; what is smelted is pulled
+     * out from under the furnaces into the chest at the end.
+     *
+     * z = 1: (y0) output hoppers, (y1) furnaces, (y2) hoppers into the furnace tops, (y3) input line, (y4) input chest.
+     * z = 2: (y1) hoppers into the furnace sides, (y2) fuel line, (y3) fuel chest.
+     */
+    static Plan superSmelter(Opts o) {
+        int n = furnaces(o);
+        int W = n + 2, D = 3;
+        Ctx ctx = new Ctx();
+        for (int x = 0; x < W; x++) {
+            ctx.put(x, 0, 0, M + "polished_andesite", 1);
+            ctx.put(x, 0, 2, M + "polished_andesite", 1);
+        }
+        ctx.put(0, 0, 1, M + "polished_andesite", 1);
+        for (int x = 1; x <= n; x++) {
+            boolean last = x == n;
+            ctx.put(x, 0, 1, M + "hopper", 1, St.f("px")); // output line, ends in the chest
+            ctx.put(x, 1, 1, M + "furnace", 2, St.f("nz"));
+            ctx.put(x, 2, 1, M + "hopper", 3, St.f("down")); // into the top: things to smelt
+            ctx.put(x, 3, 1, M + "hopper", 4, St.f(last ? "down" : "px")); // input line
+            ctx.put(x, 1, 2, M + "hopper", 2, St.f("nz")); // into the side: fuel
+            ctx.put(x, 2, 2, M + "hopper", 3, St.f(last ? "down" : "px")); // fuel line
+        }
+        ctx.put(n + 1, 0, 1, M + "chest", 1, St.f("nz")); // smelted things
+        ctx.put(1, 4, 1, M + "chest", 5, St.f("nz")); // put things to smelt here
+        ctx.put(1, 3, 2, M + "chest", 5, St.f("nz")); // put fuel here
+        ctx.put(0, 1, 1, M + "lantern", 6, St.hanging(false));
+        return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(0));
+    }
+
+    // ------------------------------------------------------------------ note block song player
+    /** A song: name (th, en), the block under the note blocks (its instrument), and the notes. */
+    public record Song(String th, String en, String under, int[][] notes) {}
+
+    // note block pitches: F#3 = 0, G = 1, A = 3, B = 5, C4 = 6, D = 8, E = 10, F = 11, F#4 = 12, G = 13, A = 15, B = 17, C5 = 18
+    static final int R = -1; // rest
+    static final int C = 6, D_ = 8, E = 10, F = 11, G = 13, A = 15, B = 17, C2 = 18, G0 = 1;
+
+    /** {pitch or R, redstone ticks since the note before (1-4)}; folk songs in the public domain. */
+    static int[][] q(int... ps) {
+        int[][] out = new int[ps.length][];
+        for (int i = 0; i < ps.length; i++) out[i] = new int[] {ps[i], 4};
+        return out;
+    }
+
+    static int[][] join(int[][]... parts) {
+        int len = 0;
+        for (int[][] p : parts) len += p.length;
+        int[][] out = new int[len][];
+        int i = 0;
+        for (int[][] p : parts)
+            for (int[] e : p) out[i++] = e;
+        return out;
+    }
+
+    static final int[][] TWINKLE_A = q(C, C, G, G, A, A, G, R, F, F, E, E, D_, D_, C, R);
+    static final int[][] TWINKLE_B = q(G, G, F, F, E, E, D_, R, G, G, F, F, E, E, D_, R);
+    static final int[][] ODE_1 = q(E, E, F, G, G, F, E, D_, C, C, D_, E, E, D_, D_, R);
+    static final int[][] ODE_2 = q(E, E, F, G, G, F, E, D_, C, C, D_, E, D_, C, C, R);
+    static final int[][] ODE_3 = {{D_, 4}, {D_, 4}, {E, 4}, {C, 4}, {D_, 4}, {E, 2}, {F, 2}, {E, 4}, {C, 4}, {D_, 4}, {E, 2}, {F, 2}, {E, 4}, {D_, 4},
+            {C, 4}, {D_, 4}, {G0, 4}, {R, 4}};
+    static final int[][] JINGLE_1 = q(E, E, E, R, E, E, E, R, E, G, C, D_, E, R, R, R, F, F, F, F, F, E, E, E, E, D_, D_, E, D_, R, G, R);
+    static final int[][] JINGLE_2 = q(E, E, E, R, E, E, E, R, E, G, C, D_, E, R, R, R, F, F, F, F, F, E, E, E, G, G, F, D_, C, R);
+
+    public static final Song[] SONGS = {
+            new Song("ดาวน้อยระยิบ (Twinkle Twinkle)", "Twinkle Twinkle Little Star", M + "dirt", join(TWINKLE_A, TWINKLE_B, TWINKLE_A)),
+            new Song("โอดทูจอย (Ode to Joy)", "Ode to Joy", M + "clay", join(ODE_1, ODE_2, ODE_3, ODE_2)),
+            new Song("จิงเกิ้ลเบล (Jingle Bells)", "Jingle Bells", M + "packed_ice", join(JINGLE_1, JINGLE_2)),
+    };
+
+    /** Words that pick a song, in SONGS order. */
+    public static final String[] SONG_WORDS = {
+            "(twinkle|ระยิบ|ดาวน้อย|little star)",
+            "(ode to joy|โอด ?ทู ?จอย|โอดทูจอย|beethoven|เบโธเฟน|บีโธเฟน)",
+            "(jingle|จิงเกิ้?ล|จิงเกิล|คริสต์มาส|คริสมาส|christmas|xmas)",
+    };
+
+    public static Song songOf(Opts o) {
+        int v = Gen.variantOf(o);
+        return SONGS[Math.floorMod(v, SONGS.length)];
+    }
+
+    /**
+     * Row length of the song player (the path snakes back and forth in rows this long). Odd, so that every corner of the
+     * path is a block and never a repeater (a repeater only sends straight ahead).
+     */
+    static final int ROW = 15;
+
+    /** The cells of the path, in order: rows along z two blocks apart, joined by one cell at each turn. */
+    static List<int[]> songPath(int cells) {
+        List<int[]> out = new ArrayList<>();
+        for (int r = 0; out.size() < cells; r++) {
+            for (int i = 0; i < ROW && out.size() < cells; i++) out.add(new int[] {2 * r, r % 2 == 0 ? i : ROW - 1 - i});
+            if (out.size() < cells) out.add(new int[] {2 * r + 1, r % 2 == 0 ? ROW - 1 : 0});
+        }
+        return out;
+    }
+
+    static String dirTo(int[] a, int[] b) {
+        if (b[0] > a[0]) return "px";
+        if (b[0] < a[0]) return "nx";
+        return b[1] > a[1] ? "pz" : "nz";
+    }
+
+    /**
+     * Note block song player: press the button and the song plays by itself. It is one long chain: button on a block,
+     * then repeater, note block, repeater, note block ... A repeater that points into a note block powers it (the note
+     * plays) and the next repeater reads that powered block, so the signal walks down the chain; each repeater's delay
+     * is the time before the next note, and a plain block in place of a note block is a rest. The block under each note
+     * block picks the instrument.
+     */
+    static Plan songPlayer(Opts o) {
+        Song song = songOf(o);
+        int cells = 1 + 2 * song.notes.length;
+        List<int[]> path = songPath(cells);
+        Ctx ctx = new Ctx();
+        int maxX = 0;
+        for (int i = 0; i < path.size(); i++) {
+            int[] c = path.get(i);
+            maxX = Math.max(maxX, c[0]);
+            int x = c[0], z = c[1];
+            if (i == 0) {
+                ctx.put(x, 0, z, M + "smooth_stone", 1);
+                ctx.put(x, 1, z, M + "chiseled_stone_bricks", 2); // start
+                ctx.put(x, 2, z, M + "stone_button", 4); // press to play
+                continue;
+            }
+            if (i % 2 == 1) {
+                int[] note = song.notes[i / 2];
+                ctx.put(x, 0, z, M + "smooth_stone", 1);
+                ctx.put(x, 1, z, M + "repeater", 3, St.repeater(dirTo(c, path.get(i + 1)), note[1]));
+            } else {
+                int[] note = song.notes[i / 2 - 1];
+                if (note[0] == R) {
+                    ctx.put(x, 0, z, M + "smooth_stone", 1);
+                    ctx.put(x, 1, z, M + "smooth_stone", 2);
+                } else {
+                    ctx.put(x, 0, z, song.under, 1);
+                    ctx.put(x, 1, z, M + "note_block", 2, St.note(note[0]));
+                }
+            }
+        }
+        int W = maxX + 1;
+        return Gen.finalize(ctx, W, ROW, Base.of().fill(M + "stone").door(0));
+    }
+
     public static Plan generate(Opts o) {
         return switch (o.type) {
             case "smelter" -> smelter(o);
             case "lamp" -> lampFloor(o);
+            case "canefarm" -> caneFarm(o);
+            case "supersmelter" -> superSmelter(o);
+            case "music" -> songPlayer(o);
             default -> autoDoor(o);
         };
     }

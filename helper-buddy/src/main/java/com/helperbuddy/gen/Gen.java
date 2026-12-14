@@ -83,10 +83,49 @@ public final class Gen {
     }
 
     // ------------------------------------------------------------------ block states
-    /** Abstract block states: f = facing (px/nx/pz/nz), half, upper (door), hinge, hanging, head (bed), axis, persistent. */
+    /**
+     * Abstract block states: f = facing (px/nx/pz/nz, and up/down for observers, pistons, dispensers and droppers), half,
+     * upper (door), hinge, hanging, head (bed), axis, persistent; redstone: delay (repeater 1-4), note (note block 0-24),
+     * sub (comparator in subtract mode).
+     */
     public static final class St {
         public String f, half, axis;
-        public Boolean upper, hinge, hanging, head, persistent;
+        public Boolean upper, hinge, hanging, head, persistent, sub;
+        public Integer delay, note;
+
+        /** A repeater that sends its signal toward `out` (px/nx/pz/nz). */
+        public static St repeater(String out, int delay) {
+            St s = new St();
+            s.f = opposite(out); // a repeater's facing is the side its input comes from
+            s.delay = delay;
+            return s;
+        }
+
+        /** A comparator that sends its signal toward `out`. */
+        public static St comparator(String out, boolean subtract) {
+            St s = new St();
+            s.f = opposite(out);
+            s.sub = subtract ? true : null;
+            return s;
+        }
+
+        public static St note(int n) {
+            St s = new St();
+            s.note = n;
+            return s;
+        }
+
+        public static String opposite(String d) {
+            return switch (d) {
+                case "px" -> "nx";
+                case "nx" -> "px";
+                case "pz" -> "nz";
+                case "nz" -> "pz";
+                case "up" -> "down";
+                case "down" -> "up";
+                default -> d;
+            };
+        }
 
         public static St f(String f) {
             St s = new St();
@@ -145,12 +184,15 @@ public final class Gen {
             StringBuilder b = new StringBuilder("{");
             Map<String, Object> m = new java.util.TreeMap<>();
             if (axis != null) m.put("axis", axis);
+            if (delay != null) m.put("delay", delay);
             if (f != null) m.put("f", f);
             if (half != null) m.put("half", half);
             if (hanging != null) m.put("hanging", hanging);
             if (head != null) m.put("head", head);
             if (hinge != null) m.put("hinge", hinge);
+            if (note != null) m.put("note", note);
             if (persistent != null) m.put("persistent", persistent);
+            if (sub != null) m.put("sub", sub);
             if (upper != null) m.put("upper", upper);
             boolean first = true;
             for (var e : m.entrySet()) {

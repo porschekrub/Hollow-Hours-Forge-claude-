@@ -329,7 +329,10 @@ public final class Nlu {
             {"statue", "(รูปปั้น|ปั้น|ประติมากรรม|โมเดล|statue|sculpture|\\bmodel\\b|pixel ?art|พิกเซล)", true},
             {"portal", "(ประตูเนเธอร์|ประตูนรก|ประตูมิติ|พอร์ทัล|พอร์ตัล|nether ?portal|\\bportal\\b)", true},
             {"autodoor", "(ประตูอัตโนมัติ|ประตูออโต้|ประตูเหล็กอัตโนมัติ|ประตูเปิดเอง|automatic door|auto ?door|self.?opening door)", true},
-            {"smelter", "(เตาอัตโนมัติ|เตาเผาอัตโนมัติ|เตาถลุงอัตโนมัติ|ระบบเผาอัตโนมัติ|auto ?smelter|super ?smelter|automatic furnace|auto ?furnace)", true},
+            {"supersmelter", "((?:ซูเปอร์|ซุปเปอร์|ซุเปอร์) ?(?:สเมล|เตา)|เตาเผาหลายเตา|เตาหลายเตา|super ?smelter|mega ?smelter|furnace array)", false},
+            {"smelter", "(เตาอัตโนมัติ|เตาเผาอัตโนมัติ|เตาถลุงอัตโนมัติ|ระบบเผาอัตโนมัติ|auto ?smelter|automatic furnace|auto ?furnace)", true},
+            {"canefarm", "(ฟาร์มอ้อย|ไร่อ้อย|อ้อยอัตโนมัติ|อ้อยออโต้|sugar ?cane farm|cane farm|auto ?sugar ?cane)", false},
+            {"music", "(เครื่องเล่นเพลง|เครื่องทำเพลง|เครื่องดนตรีเรดสโตน|กล่องดนตรี|เพลงโน้ตบล็อก|เพลงโน๊ตบล็อก|เพลงโน้ตบล็อค|เพลงเรดสโตน|note ?block (?:song|music|player|machine)|music (?:box|machine|player)|song (?:player|machine)|noteblock song|redstone music)", false},
             {"lamp", "(ไฟเปิดปิด|สวิตช์ไฟ|สวิทช์ไฟ|โคมไฟเรดสโตน|ไฟเรดสโตน|ไฟพื้น|light switch|redstone lamps?|lamp switch|floor lights?)", true},
             {"prison", "(คุก|เรือนจำ|ที่คุมขัง|ห้องขัง|สถานีตำรวจ|\\bprison\\b|\\bjail\\b|\\bcell ?block\\b|police)", true},
             {"hospital", "(โรงพยาบาล|สถานพยาบาล|คลินิก|สถานีอนามัย|\\bhospital\\b|\\bclinic\\b)", true},
@@ -463,6 +466,21 @@ public final class Nlu {
                     said.add(new L("แบบ" + com.helperbuddy.gen.BunkerGen.VARIANTS[o.variant][0], com.helperbuddy.gen.BunkerGen.VARIANTS[o.variant][1]));
                     break;
                 }
+        }
+        if ("music".equals(o.type) && o.variant == null) {
+            for (int i = 0; i < com.helperbuddy.gen.RedstoneGen.SONG_WORDS.length; i++)
+                if (test(com.helperbuddy.gen.RedstoneGen.SONG_WORDS[i], t0)) {
+                    o.variant = i;
+                    said.add(new L("เพลง" + com.helperbuddy.gen.RedstoneGen.SONGS[i].th(), com.helperbuddy.gen.RedstoneGen.SONGS[i].en()));
+                    break;
+                }
+        }
+        if ("supersmelter".equals(o.type)) {
+            Matcher fm = match("(\\d+)\\s*(?:เตา|furnaces?)", n);
+            if (fm != null) {
+                o.w = Math.max(2, Math.min(16, Integer.parseInt(fm.group(1))));
+                said.add(new L(o.w + " เตา", o.w + " furnaces"));
+            }
         }
         if ("statue".equals(o.type)) {
             for (int i = 0; i < StatueGen.MODELS.length; i++)

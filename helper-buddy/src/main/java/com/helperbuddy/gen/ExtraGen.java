@@ -51,6 +51,9 @@ public final class ExtraGen {
             {"autodoor", "ประตูอัตโนมัติ", "Automatic door"},
             {"smelter", "เตาเผาอัตโนมัติ", "Auto smelter"},
             {"lamp", "ไฟพื้นเปิดปิด", "Light switch floor"},
+            {"canefarm", "ฟาร์มอ้อยอัตโนมัติ", "Auto sugar cane farm"},
+            {"supersmelter", "ซูเปอร์สเมลเตอร์", "Super smelter"},
+            {"music", "เครื่องเล่นเพลงโน้ตบล็อก", "Note block song player"},
     };
 
     public static final String[][] MATS = {
@@ -92,12 +95,14 @@ public final class ExtraGen {
             return vs[v % vs.length][th ? 0 : 1];
         }
         if ("statue".equals(o.type)) return StatueGen.modelOf(o).name(th);
+        if ("music".equals(o.type)) return th ? RedstoneGen.songOf(o).th() : RedstoneGen.songOf(o).en();
         return null;
     }
 
     public static int variantCount(String type) {
         if ("underground".equals(type)) return BunkerGen.VARIANTS.length;
         if ("statue".equals(type)) return StatueGen.MODELS.length;
+        if ("music".equals(type)) return RedstoneGen.SONGS.length;
         if (MoreGen.isMoreType(type)) return MoreGen.VARIANTS.get(type).length;
         return 1;
     }
@@ -847,6 +852,9 @@ public final class ExtraGen {
             case "autodoor":
             case "smelter":
             case "lamp":
+            case "canefarm":
+            case "supersmelter":
+            case "music":
                 return RedstoneGen.generate(o);
             case "igloo":
                 return igloo(o);

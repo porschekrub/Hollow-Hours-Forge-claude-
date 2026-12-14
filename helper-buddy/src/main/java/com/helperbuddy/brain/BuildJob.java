@@ -787,7 +787,14 @@ public final class BuildJob {
                             Compat.hurtItem(h.bag.getItem(i), 1, h, net.minecraft.world.InteractionHand.MAIN_HAND);
                             break;
                         }
-                } else Bag.take(h, item, 1);
+                } else {
+                    Bag.take(h, item, 1);
+                    // a water source costs the water, not the bucket
+                    if (item == Items.WATER_BUCKET || item == Items.LAVA_BUCKET) {
+                        ItemStack left = Bag.add(h, new ItemStack(Items.BUCKET));
+                        if (!left.isEmpty()) h.spawnAtLocation(left);
+                    }
+                }
             }
             idx++;
             placed++;

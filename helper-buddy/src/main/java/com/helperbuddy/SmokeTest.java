@@ -170,6 +170,11 @@ public final class SmokeTest {
         check(!com.helperbuddy.talk.Say.thai(null), "english by default");
         check(Nlu.parse("ฆ่ามังกร").k.equals("boss") && Nlu.parse("kill the dragon").k.equals("boss"), "nlu boss");
         check("smelter".equals(Nlu.parse("build an auto smelter").house.o.type) && "autodoor".equals(Nlu.parse("สร้างประตูอัตโนมัติ").house.o.type), "nlu redstone builds");
+        check("canefarm".equals(Nlu.parse("สร้างฟาร์มอ้อย").house.o.type) && "canefarm".equals(Nlu.parse("build a sugar cane farm").house.o.type), "nlu sugar cane farm");
+        Nlu.Intent ss = Nlu.parse("สร้างซูเปอร์สเมลเตอร์ 8 เตา");
+        check("supersmelter".equals(ss.house.o.type) && Integer.valueOf(8).equals(ss.house.o.w) && "supersmelter".equals(Nlu.parse("build a super smelter").house.o.type), "nlu super smelter");
+        Nlu.Intent mu = Nlu.parse("สร้างเครื่องเล่นเพลง จิงเกิ้ลเบล");
+        check("music".equals(mu.house.o.type) && Integer.valueOf(2).equals(mu.house.o.variant) && "music".equals(Nlu.parse("build a note block song player").house.o.type), "nlu song player");
         byte[] pcm = new byte[] {0, 0, (byte) 0xE8, 0x03, 0x18, (byte) 0xFC, (byte) 0xFF, 0x7F};
         byte[] u = com.helperbuddy.talk.VoiceTts.toUlaw(pcm);
         check(u.length == 4 && Math.abs(com.helperbuddy.talk.VoiceTts.fromUlaw(u[1]) - 1000) < 40 && Math.abs(com.helperbuddy.talk.VoiceTts.fromUlaw(u[2]) + 1000) < 40, "mu-law");
@@ -267,6 +272,7 @@ public final class SmokeTest {
                 h.setMode(Mode.MINE);
             }
             if (t == 360) h.setMode(Mode.CHOP);
+            if (t == 380) RedstoneSmoke.build(server.overworld(), base);
             if (t == 420) {
                 h.brain().work().setGather(new String[] {"sand", "dirt"});
                 h.setMode(Mode.GATHER);
@@ -329,6 +335,7 @@ public final class SmokeTest {
                 skillsOk[2] = Bag.count(he, Items.ENCHANTED_BOOK) > 0;
                 skillsOk[3] = !crystal.isAlive();
             }
+            if (t == 1880) RedstoneSmoke.verify(server.overworld());
             if (t == 1900) {
                 int swift = Bag.count(hb, st -> com.helperbuddy.compat.Compat.potionId(st).equals("minecraft:swiftness"));
                 HelperBuddy.LOG.info("[smoke] brewing: {} potions of swiftness, bag {}", swift, bagText(hb));
