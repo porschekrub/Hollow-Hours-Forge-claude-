@@ -264,7 +264,26 @@ final class RedstoneSmoke {
                     sb.append(n);
                 }
             }
+        // the parts that should fire, copy 1: observers (1 = powered), lamps (1 = lit)
+        sb.append(" obs:");
+        for (int[] c : new int[][] {{6, 2, 1}, {4, 3, 1}, {1, 2, 2}, {3, 3, 2}}) {
+            BlockState s = l.getBlockState(toWorld(fly, c[0], c[1], c[2]));
+            sb.append(s.is(Blocks.OBSERVER) ? (s.getValue(BlockStateProperties.POWERED) ? "1" : "0") : "?");
+        }
+        sb.append(" lamps:");
+        for (int[] c : new int[][] {{5, 3, 1}, {2, 3, 2}}) {
+            BlockState s = l.getBlockState(toWorld(fly, c[0], c[1], c[2]));
+            sb.append(s.is(Blocks.REDSTONE_LAMP) ? (s.getValue(BlockStateProperties.LIT) ? "1" : "0") : "?");
+        }
+        BlockState btn = l.getBlockState(toWorld(fly, 7, 2, 1));
+        sb.append(" btn:").append(btn.is(Blocks.STONE_BUTTON) ? (btn.getValue(BlockStateProperties.POWERED) ? "1" : "0") : "?");
         HelperBuddy.LOG.info("[smoke] fly t={}{}", t, sb);
+        // if copy 1 has not moved, power its first sticky piston straight from a redstone block (is the push itself fine?)
+        if (t == 430 && l.getBlockState(toWorld(fly, 3, 2, 1)).is(Blocks.STICKY_PISTON) && l.getBlockState(toWorld(fly, 3, 2, 2)).is(Blocks.SLIME_BLOCK)) {
+            HelperBuddy.LOG.info("[smoke] fly: not moved, powering the sticky piston directly");
+            l.setBlock(toWorld(fly, 3, 3, 1), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+        }
+        if (t == 436) l.setBlock(toWorld(fly, 3, 3, 1), Blocks.AIR.defaultBlockState(), 3);
     }
 
     static void verify(ServerLevel l) {
