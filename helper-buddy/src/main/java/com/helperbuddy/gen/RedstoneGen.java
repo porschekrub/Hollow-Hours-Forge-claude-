@@ -431,7 +431,8 @@ public final class RedstoneGen {
      * under each line hopper a filter hopper pulls only its own kind (four named sticks fill its other slots), and
      * passes it on to a barrel through a hopper that a redstone torch keeps locked. The filter's comparator reads 1
      * while it holds 18 or fewer, and 2 once a 19th comes in: two redstone dust steps let only the 2 reach the repeater,
-     * which turns the torch off until one item has gone down. What no filter takes ends in the chest at the end.
+     * which turns the torch off until an item or two have gone down (the repeater is slow on purpose: one torch blink per
+ * item would burn the torch out when things come in at full hopper speed). What no filter takes ends in the chest at the end.
      *
      * A filter with its first slot empty takes the first kind that comes past and keeps it: the sorter learns a new
      * kind in each slot by itself, and the first 18 of each kind stay in their filter.
@@ -457,7 +458,7 @@ public final class RedstoneGen {
             ctx.put(x, 2, 1, M + "hopper", 3, St.f("down")); // the filter
             ctx.put(x, 3, 1, M + "hopper", 4, St.f("px")); // the line
             ctx.put(x, 2, 2, M + "comparator", 3, St.comparator("pz", false));
-            ctx.put(x, 0, 3, M + "repeater", 3, St.repeater("nz", 1));
+            ctx.put(x, 0, 3, M + "repeater", 3, St.repeater("nz", 4)); // slow: two items go down each time, so the torch never burns out
             ctx.put(x, 0, 1, M + "redstone_wall_torch", 4, St.f("nz"), Ex.item(M + "redstone_torch"));
             ctx.put(x, 2, 3, M + "redstone_wire", 4);
             ctx.put(x, 1, 4, M + "redstone_wire", 4);

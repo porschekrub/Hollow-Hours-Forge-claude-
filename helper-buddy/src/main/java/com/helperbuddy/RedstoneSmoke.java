@@ -297,7 +297,11 @@ final class RedstoneSmoke {
             BlockPos barrel = toWorld(sorter, x, 1, 0), under = toWorld(sorter, x, 1, 1), filter = toWorld(sorter, x, 2, 1);
             int got = count(l, barrel, mine) + count(l, under, mine), wrong = count(l, barrel, other) + count(l, under, other);
             Container fc = (Container) l.getBlockEntity(filter);
-            sb.append(" slot ").append(x).append(": filter ").append(fc.getItem(0)).append(", sorted ").append(got).append(", wrong ").append(wrong);
+            sb.append(" slot ").append(x).append(": filter ").append(fc.getItem(0)).append(", sorted ").append(got).append(", wrong ").append(wrong)
+                    .append(", torch lit ").append(l.getBlockState(toWorld(sorter, x, 0, 1)).getOptionalValue(BlockStateProperties.LIT).orElse(null))
+                    .append(", repeater on ").append(l.getBlockState(toWorld(sorter, x, 0, 3)).getOptionalValue(BlockStateProperties.POWERED).orElse(null))
+                    .append(", dust ").append(l.getBlockState(toWorld(sorter, x, 2, 3)).getOptionalValue(BlockStateProperties.POWER).orElse(-1))
+                    .append("/").append(l.getBlockState(toWorld(sorter, x, 1, 4)).getOptionalValue(BlockStateProperties.POWER).orElse(-1));
             learned[x] = fc.getItem(0).is(mine);
             sorted[x] = got >= 5 && wrong == 0;
         }
