@@ -502,6 +502,9 @@ public final class ClientSmoke {
                 HelperEntity h = first(sp);
                 if (h == null || !h.brain().build().active()) aiProblem[0] = "the AI design was not built";
                 else if (AiDesign.left(sp.getUUID()) != 1) aiProblem[0] = "the AI design was not counted";
+                HBConfig.AI_PROVIDER.set("ollama");
+                if (AiDesign.left(sp.getUUID()) != Integer.MAX_VALUE) aiProblem[0] = "Ollama still has a daily limit";
+                HBConfig.AI_PROVIDER.set("anthropic");
                 var r = AiDesign.fromReply("{\"boxes\":[{\"from\":[0,0,0],\"to\":[500,500,500],\"block\":\"minecraft:command_block\"}]}", "", 16);
                 if (!r.ok() || r.blocks().stream().anyMatch(b -> b.x() > 15 || b.y() > 15 || b.z() > 15 || b.id().contains("command"))) aiProblem[0] = "an AI design goes past the size limit or keeps a forbidden block";
             });

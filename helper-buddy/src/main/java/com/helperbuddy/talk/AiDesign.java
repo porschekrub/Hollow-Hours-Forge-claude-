@@ -30,7 +30,7 @@ import java.util.concurrent.CompletableFuture;
  * "Build anything": a build the helper has no plan for is described to the AI chosen in the settings (Claude, Gemini,
  * OpenAI, a local Ollama ...), which answers with boxes of blocks. The answer is checked (real block ids only, inside the
  * size limit, a sane number of blocks) before the helper builds it with its usual build job. Each player has a daily
- * number of designs (config aiBuildsPerDay), counted in config/helperbuddy-ai-builds.json.
+ * number of designs (config designsPerDay; none with Ollama, which is free), counted in config/helperbuddy-ai-builds.json.
  */
 public final class AiDesign {
     private AiDesign() {}
@@ -219,10 +219,15 @@ public final class AiDesign {
         return LocalDate.now().toString();
     }
 
+    /** No daily limit: none is set, or the AI is Ollama on this computer (free, nothing to pay for). */
+    public static boolean unlimited() {
+        return HBConfig.AI_BUILDS_PER_DAY.get() <= 0 || AiBridge.provider().equals("ollama");
+    }
+
     /** Designs this player has left today (Integer.MAX_VALUE without a limit). */
     public static synchronized int left(UUID player) {
+        if (unlimited()) return Integer.MAX_VALUE;
         int n = HBConfig.AI_BUILDS_PER_DAY.get();
-        if (n <= 0) return Integer.MAX_VALUE;
         load();
         return Math.max(0, n - USED.getOrDefault(player.toString(), 0));
     }
@@ -230,7 +235,7 @@ public final class AiDesign {
     /** Counts one design for this player; false (nothing counted) when today's number is used up. */
     public static synchronized boolean take(UUID player) {
         if (left(player) <= 0) return false;
-        if (HBConfig.AI_BUILDS_PER_DAY.get() <= 0) return true;
+        if (unlimited()) return true;
         USED.merge(player.toString(), 1, Integer::sum);
         save();
         return true;
@@ -238,7 +243,7 @@ public final class AiDesign {
 
     /** A design that did not come back is not counted. */
     public static synchronized void giveBack(UUID player) {
-        if (HBConfig.AI_BUILDS_PER_DAY.get() <= 0) return;
+        if (unlimited()) return;
         load();
         USED.computeIfPresent(player.toString(), (k, v) -> v <= 1 ? null : v - 1);
         save();

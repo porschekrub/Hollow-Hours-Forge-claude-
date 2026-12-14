@@ -114,9 +114,13 @@ public class AiSettingsScreen extends Screen {
         model.setResponder(v -> HBConfig.AI_MODEL.set(v.trim()));
         addRenderableWidget(model);
 
-        addRenderableWidget(new SettingsScreen.IntSlider(x, y + 104, half, t("ต่อวัน", "Per day"), HBConfig.AI_BUILDS_PER_DAY, 0, 100,
+        if (cur.equals("ollama")) {
+            Button free = Button.builder(Component.literal(t("ต่อวัน: ไม่จำกัด (Ollama ฟรี)", "Per day: no limit (Ollama is free)")), b -> {}).bounds(x, y + 104, half, 20).build();
+            free.active = false;
+            addRenderableWidget(free);
+        } else addRenderableWidget(new SettingsScreen.IntSlider(x, y + 104, half, t("ต่อวัน", "Per day"), HBConfig.AI_BUILDS_PER_DAY, 0, 100,
                 n -> n == 0 ? t("ไม่จำกัด", "no limit") : n + t(" ครั้ง", " designs"),
-                t("ผู้เล่นแต่ละคนให้ AI ออกแบบได้กี่ครั้งต่อวัน (AI ส่วนใหญ่คิดเงินทุกครั้ง)", "AI designs each player may ask for in a day (most AIs charge for each)")));
+                t("ผู้เล่นแต่ละคนให้ AI ออกแบบได้กี่ครั้งต่อวัน (AI ส่วนใหญ่คิดเงินทุกครั้ง ส่วน Ollama ไม่จำกัด)", "AI designs each player may ask for in a day (most AIs charge for each; Ollama has no limit)")));
         addRenderableWidget(new SettingsScreen.IntSlider(x + w - half, y + 104, half, t("ใหญ่สุด", "Largest"), HBConfig.AI_MAX_BUILD, 8, 64,
                 n -> n + t(" บล็อก", " blocks"), t("ขนาดใหญ่สุดของแบบ (บล็อกต่อด้าน)", "Largest design (blocks per side)")));
         addRenderableWidget(new SettingsScreen.IntSlider(x, y + 128, half, t("รอคำตอบ", "Wait"), HBConfig.AI_TIMEOUT, 5, 120,
