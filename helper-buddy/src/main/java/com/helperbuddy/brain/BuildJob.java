@@ -938,6 +938,16 @@ public final class BuildJob {
         Say.owner(h, "§a§lสร้าง" + n + "เสร็จแล้ว!§r ขอให้มีความสุขกับที่ใหม่นะครับ", "§a§lThe " + ne + " is finished!§r Enjoy your new place");
         if (plan.stock != null) stock(l, plan, c -> toWorld(c[0], c[1], c[2]));
         if (plan.spawns != null) spawn(l, plan, c -> toWorld(c[0], c[1], c[2]));
+        if (plan.blocks != null && !plan.blocks.isEmpty()) {
+            // remembered, so "tear down the house you built" knows where it is
+            int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+            for (Gen.Blk bl : plan.blocks) {
+                BlockPos w = toWorld(bl.x, bl.y, bl.z);
+                x0 = Math.min(x0, w.getX()); y0 = Math.min(y0, w.getY()); z0 = Math.min(z0, w.getZ());
+                x1 = Math.max(x1, w.getX()); y1 = Math.max(y1, w.getY()); z1 = Math.max(z1, w.getZ());
+            }
+            Wreck.built(h, new BlockPos(x0, y0, z0), new BlockPos(x1, y1, z1));
+        }
         if (opts != null && "ironfarm".equals(opts.type))
             Say.owner(h, "ผมพาชาวบ้าน 3 คนขึ้นเตียงในห้องกระจก กับซอมบี้ 1 ตัวในห้องข้างๆ แล้ว ซอมบี้ทำให้ชาวบ้านกลัวจนเรียกโกเล็มออกมาในห้องข้างล่าง โกเล็มโดนลาวาแล้วเหล็กจะไหลลงหีบหน้าฟาร์ม อยู่ใกล้ๆ ฟาร์ม (ไม่เกินประมาณ 100 บล็อก) มันถึงจะทำงานนะ อย่าทุบกระจกหรือฆ่าซอมบี้ตัวนั้น",
                     "I brought 3 villagers to the beds in the glass room and a zombie into the cell next to them. The zombie scares the villagers, they call iron golems into the room below, the lava gets them and the iron flows into the chest at the front. It only works while you are near (about 100 blocks). Don't break the glass or kill that zombie");

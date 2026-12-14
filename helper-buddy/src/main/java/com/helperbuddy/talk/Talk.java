@@ -180,6 +180,18 @@ public final class Talk {
         local(p, h, text, true);
     }
 
+    static net.minecraft.nbt.CompoundTag plantSpec(Nlu.Intent it) {
+        net.minecraft.nbt.CompoundTag s = com.helperbuddy.brain.Wreck.plant(it.item, it.n);
+        if (it.full) s.putBoolean("grow", true);
+        return s;
+    }
+
+    /** "birch" for minecraft:birch_sapling (the words the parser knows), "" for any. */
+    static String treeWord(@Nullable String sapling) {
+        if (sapling == null) return "";
+        return sapling.replace("minecraft:", "").replace("_sapling", "").replace("_propagule", "").replace('_', ' ');
+    }
+
     /** The built-in Thai/English brain. */
     static void local(ServerPlayer p, HelperEntity h, String text, boolean allowAi) {
         // questions first (knowledge / small talk)
@@ -327,6 +339,38 @@ public final class Talk {
             case "torch" -> {
                 say(p, h, "ได้ครับ จะปักคบเพลิงตรงที่มืดๆ แถวนี้ให้", "Sure, I'll put torches in the dark spots around here");
                 h.brain().tasks().start(Tasks.spec("torch"));
+            }
+            case "planttree" -> {
+                int n = it.n == null ? 5 : it.n;
+                String sap = it.item;
+                boolean have = sap == null ? Bag.count(h, st -> st.is(net.minecraft.tags.ItemTags.SAPLINGS)) > 0 : Bag.count(h, BuiltInRegistries.ITEM.get(HelperBuddy.rl(sap))) > 0;
+                if (!have) {
+                    // no saplings: it gets them first (from trees nearby), then plants
+                    say(p, h, "ผมยังไม่มีต้นกล้า เดี๋ยวไปหามาก่อนแล้วปลูกให้นะ", "I have no saplings yet, I'll get some first and then plant them");
+                    tryPlanForced(p, h, "get " + n + " " + (sap == null ? "minecraft:oak_sapling" : sap) + " then plant " + n + " " + treeWord(sap) + " trees" + (it.full ? " grow them" : ""));
+                    return;
+                }
+                say(p, h, "ได้ครับ จะปลูกต้นไม้ " + n + " ต้นแถวนี้", "Sure, planting " + n + " trees around here");
+                if (h.distanceTo(p) > 8 && h.level() == p.level()) h.brain().mover().bringTo(p);
+                h.brain().tasks().start(plantSpec(it));
+            }
+            case "wreck" -> {
+                say(p, h, it.home ? "ได้ครับ จะรื้อที่ผมเพิ่งสร้างออก" : "ได้ครับ จะรื้อสิ่งก่อสร้างนี้ออก", it.home ? "Sure, I'll tear down what I built" : "Sure, I'll tear this building down");
+                h.brain().tasks().start(com.helperbuddy.brain.Wreck.wreck(p, it.home));
+            }
+            case "breakblocks" -> {
+                if (it.item != null && !BuiltInRegistries.BLOCK.containsKey(HelperBuddy.rl(it.item))) {
+                    say(p, h, itemName(it.item) + " ไม่ใช่บล็อกที่วางอยู่ในโลกนะ บอกชื่อบล็อกที่จะให้ทุบอีกที", itemName(it.item) + " isn't a block in the world. Tell me which block to break");
+                    return;
+                }
+                if (it.pos != null && (long) (Math.abs(it.pos[3] - it.pos[0]) + 1) * (Math.abs(it.pos[4] - it.pos[1]) + 1) * (Math.abs(it.pos[5] - it.pos[2]) + 1) > com.helperbuddy.brain.Wreck.MAX_BLOCKS) {
+                    say(p, h, "พื้นที่นั้นใหญ่เกินไป (ทุบได้ทีละไม่เกิน " + com.helperbuddy.brain.Wreck.MAX_BLOCKS + " บล็อก) ลองแบ่งเป็นส่วนๆ นะ",
+                            "That area is too big (at most " + com.helperbuddy.brain.Wreck.MAX_BLOCKS + " blocks at a time). Try it in parts");
+                    return;
+                }
+                say(p, h, "ได้ครับ จะทุบให้", "Sure, breaking them");
+                if (it.pos == null && it.item != null && h.distanceTo(p) > 8 && h.level() == p.level()) h.brain().mover().bringTo(p);
+                h.brain().tasks().start(com.helperbuddy.brain.Wreck.breakBlocks(p, it.item, it.n, it.pos));
             }
             case "flatten" -> {
                 say(p, h, "ได้ครับ จะปรับพื้นที่รอบๆ ตรงนี้ให้เรียบ", "Sure, flattening the ground around here");
@@ -1122,6 +1166,12 @@ public final class Talk {
                 return Plan.task(Tasks.spec("torch"), "ปักคบเพลิง", "place torches");
             case "flatten":
                 return Plan.task(Tasks.spec("flatten"), "ปรับพื้นที่", "flatten the ground");
+            case "planttree":
+                return Plan.task(plantSpec(it), "ปลูกต้นไม้", "plant trees");
+            case "wreck":
+                return Plan.task(com.helperbuddy.brain.Wreck.wreck(p, it.home), "รื้อสิ่งก่อสร้าง", "tear down the building");
+            case "breakblocks":
+                return Plan.task(com.helperbuddy.brain.Wreck.breakBlocks(p, it.item, it.n, it.pos), "ทุบบล็อก", "break blocks");
             case "fish":
                 return Plan.task(Tasks.fish(it.n), "ตกปลา", "go fishing");
             case "trade":
@@ -1209,6 +1259,7 @@ public final class Talk {
                 "§e• เดินทาง §7| หมู่บ้านอยู่ไหน | พาไปหมู่บ้าน | ไปเนเธอร์ | ไปเอนด์ | ฆ่ามังกร",
                 "§e• พูดสั่งด้วยเสียง §7| กดปุ่ม §fB§7 ค้างแล้วพูด ปล่อยแล้วผู้ช่วยทำตาม (ต้องใส่คีย์ Gemini, เปลี่ยนปุ่มได้ในการตั้งค่าปุ่ม)",
                 "§e• มานี่ §7| §eตามมา §7| §eรอตรงนั้น §7| §eรอ 30 วินาที §7| §eไปที่ 100 64 -50 §7| §eกลับบ้าน §7| §eปักคบเพลิง §7| §eปรับพื้นที่",
+                "§e• ปลูกต้นไม้ 10 ต้น §7| §eปลูกต้นเบิร์ช 5 ต้นให้โตเลย §7| §eรื้อบ้านที่เพิ่งสร้าง §7| §eรื้อสิ่งก่อสร้างนี้ §7(มองไปที่มัน) §7| §eทุบหิน 20 ก้อน §7| §eทุบบล็อกนี้ §7| §eทุบตั้งแต่ 10 64 10 ถึง 20 70 20",
                 "§e• เอาของมาให้ §7| §eเก็บเข้าหีบ §7| §eช่วยสู้ §7| §eไม่ต้องสู้ §7| §eไม่ต้องสู้กลับ §7| §eเฝ้าตรงนี้ §7| §eช่วยด้วย!",
                 "§e• สถานะ §7| §eเลเวล §7| §eทำต่อ §7| §eยกเลิก §7| §eเปลี่ยนชื่อเป็น ...",
                 "§6§lสั่งหลายอย่างต่อกันได้§r ด้วย §eแล้ว / จากนั้น§r เช่น §7\"ตัดไม้ 20 ท่อน แล้วขุดหิน 64 ก้อน แล้วเอามาให้\""}
@@ -1227,6 +1278,7 @@ public final class Talk {
                 "§e• travel §7| where is the village | take me to a village | take me to the nether | take me to the end | kill the dragon",
                 "§e• talk with your voice §7| hold §fB§7, speak, let go: your helper does what you said (needs a Gemini key; change the key in Controls)",
                 "§e• come §7| §efollow me §7| §estay §7| §ewait 30 seconds §7| §ego to 100 64 -50 §7| §ego home §7| §eplace torches §7| §eflatten the ground",
+                "§e• plant 10 trees §7| §eplant 5 birch trees grow them §7| §etear down the house you built §7| §etear down this building §7(look at it) §7| §ebreak 20 stone §7| §ebreak this block §7| §ebreak from 10 64 10 to 20 70 20",
                 "§e• bring me the items §7| §eput them in the chest §7| §efight §7| §edon't fight §7| §edon't fight back §7| §eguard here §7| §ehelp me!",
                 "§e• status §7| §elevel §7| §eresume §7| §ecancel §7| §eyour name is ...",
                 "§6§lChain orders§r with §ethen§r: §7\"chop 20 logs then mine 64 stone then bring them to me\""};
@@ -1251,6 +1303,10 @@ public final class Talk {
             + "\"put <item> in the <furnace|smoker|blast furnace|machine name>\", \"collect from the <machine>\", \"trade with villagers for emeralds\", \"buy <item> from villagers\", \"sell <item> to villagers\".\n"
             + "- Building: \"build a <house|hotel|school|hospital|prison|library|church|barn|market|castle|tower|tree house|igloo|pyramid|bunker|mansion|lighthouse|desert house|nether fort|safe house|box house|secret house|house with a basement|storage house|bank|skyscraper|water elevator|windmill|pirate ship|"
             + "nether portal|creeper statue> [big|small] [3 floors] [with a pool] [modern|medieval|thai] [for 5 people]\" (any number of floors is fine, 20 or 50 too; \"for 5 people\" or \"for everyone\" makes a house with a bed for each of them: never refuse those), \"build <anything else>\" (it designs it), \"build a mine 40 deep\", \"place torches\", \"flatten the ground\", "
+            + "\"plant <n> [oak|birch|spruce|jungle|acacia|dark oak|cherry|mangrove] trees [grow them]\" (it gets saplings first when it has none; \"grow them\" uses bone meal), "
+            + "\"tear down this building\" (the one the player looks at), \"tear down the house you built\" (its own last build), "
+            + "\"break <n> minecraft:<block_id>\" (the nearest blocks of that kind), \"break this block\" (the one the player looks at), \"break from <x> <y> <z> to <x> <y> <z>\" (every block in that box). "
+            + "Tearing down and breaking only when the player clearly asks for it. "
             + "\"build an automatic door\", \"build an auto smelter\", \"build a light switch\", \"build a sugar cane farm\", \"build a super smelter\", \"build a note block song player\", \"build a pumpkin farm\", \"build a melon farm\", \"build a cobblestone generator\", \"build a flying machine\", \"build an item sorter\", \"build an iron farm\", \"build a mob farm\", \"build a crop farm\".\n"
             + "- Moving: \"come\", \"follow me\", \"stay\", \"wait 30 seconds\", \"go to <x> <y> <z>\", \"go home\", \"go back to the overworld\", \"cancel\" (stops what it is doing), \"resume\".\n"
             + "- Items it carries: \"give me <item>\", \"bring me the items\" (everything it collected), \"put things in the chest\", \"get <item> from the chest\", \"pick up the items\" (things lying on the ground), "

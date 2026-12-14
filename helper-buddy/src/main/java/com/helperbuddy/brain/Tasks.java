@@ -245,6 +245,9 @@ public final class Tasks {
             case "slay" -> (th ? "ล่า " : "hunting ") + count;
             case "pickup" -> (th ? "เก็บของ " : "picking up ") + count;
             case "fill" -> (th ? "ตักใส่ถัง " : "filling buckets ") + count;
+            case "plant" -> (th ? "ปลูกต้นไม้ " : "planting trees ") + count + "/" + spec.getInt("n");
+            case "wreck" -> (th ? "รื้อ " : "tearing down ") + count + "/" + spec.getInt("total");
+            case "breakblocks" -> (th ? "ทุบบล็อก " : "breaking ") + count + "/" + spec.getInt("total");
             default -> k;
         };
     }
@@ -282,6 +285,9 @@ public final class Tasks {
             case "fill" -> Errands.fill(this);
             case "travel" -> Errands.travel(this);
             case "slay" -> Errands.slay(this);
+            case "plant" -> Wreck.plant(this);
+            case "wreck" -> Wreck.wreck(this);
+            case "breakblocks" -> Wreck.breakBlocks(this);
             default -> done(true);
         }
     }

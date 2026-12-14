@@ -39,6 +39,9 @@ public final class SmokeTest {
     static HelperEntity h;
     /** the skills: fishing, trading, enchanting, brewing, a machine, end crystals */
     static HelperEntity hf, ht, he, hb, hm, hc;
+    /** planting trees, tearing down a hut, breaking glass by kind, clearing a box */
+    static HelperEntity hpl, hwr, hbr, har;
+    static BlockPos hut, glassAt, boxAt;
     static net.minecraft.world.entity.Entity crystal;
     static final boolean[] skillsOk = new boolean[4];
 
@@ -236,6 +239,10 @@ public final class SmokeTest {
         check("Japanese".equals(Nlu.parse("พูดภาษาญี่ปุ่นนะ").text) && "Spanish".equals(Nlu.parse("talk in spanish").text) && !Nlu.parse("ใช้ลาวาเผา").k.equals("lang"), "nlu any language");
         check(!com.helperbuddy.talk.Say.thai(null), "english by default");
         check(Nlu.parse("ฆ่ามังกร").k.equals("boss") && Nlu.parse("kill the dragon").k.equals("boss"), "nlu boss");
+        check(Nlu.parse("ปลูกต้นไม้ 10 ต้น").k.equals("planttree") && Nlu.parse("plant 5 birch trees").item.equals("minecraft:birch_sapling") && Nlu.parse("ปลูกข้าวสาลี").k.equals("farm"), "nlu planting trees");
+        check(Nlu.parse("รื้อบ้านที่เพิ่งสร้าง").home && Nlu.parse("tear down this building").k.equals("wreck"), "nlu tearing down");
+        check(Nlu.parse("ทุบกระจก 4 ก้อน").k.equals("breakblocks") && Nlu.parse("break this block").k.equals("breakblocks") && Nlu.parse("break from 1 2 3 to 4 5 6").pos != null
+                && Nlu.parse("ทำลายคริสตัล").k.equals("boss") && Nlu.parse("ฆ่าซอมบี้ 5 ตัว").k.equals("slay"), "nlu breaking blocks");
         check("smelter".equals(Nlu.parse("build an auto smelter").house.o.type) && "autodoor".equals(Nlu.parse("สร้างประตูอัตโนมัติ").house.o.type), "nlu redstone builds");
         check("canefarm".equals(Nlu.parse("สร้างฟาร์มอ้อย").house.o.type) && "canefarm".equals(Nlu.parse("build a sugar cane farm").house.o.type), "nlu sugar cane farm");
         Nlu.Intent ss = Nlu.parse("สร้างซูเปอร์สเมลเตอร์ 8 เตา");
@@ -413,6 +420,7 @@ public final class SmokeTest {
                 HelperBuddy.LOG.info("[smoke] mode {} status '{}' bag {}/36", h.mode(), h.status(), Bag.usedSlots(h));
                 startSkills(server.overworld());
                 startSmart(server.overworld());
+                startWorldJobs(server.overworld());
             }
             if (t == 820) {
                 BlockPos portal = com.helperbuddy.brain.Navigator.findPortal(server.overworld(), base, 128);
@@ -448,6 +456,7 @@ public final class SmokeTest {
                 check(skillsOk[3], "shooting the end crystal");
                 check(swift > 0, "brewing a potion of swiftness");
                 check(Bag.count(hm, Items.IRON_INGOT) > 0, "running a furnace (a machine)");
+                verifyWorldJobs(server.overworld());
                 HelperBuddy.LOG.info("SMOKE TEST OK");
                 h = null;
                 server.halt(false);
@@ -466,6 +475,63 @@ public final class SmokeTest {
         level.addFreshEntity(x);
         for (ItemStack st : bag) Bag.add(x, st);
         return x;
+    }
+
+    /** Planting trees, tearing down a hut with a chest in it, breaking 4 of 6 glass blocks, clearing a box. */
+    static void startWorldJobs(ServerLevel level) {
+        BlockPos pp = base.offset(36, 0, 0);
+        hpl = spawnHelper(level, pp, new ItemStack(Items.OAK_SAPLING, 4), new ItemStack(Items.BONE_MEAL, 16));
+        net.minecraft.nbt.CompoundTag plant = com.helperbuddy.brain.Wreck.plant("minecraft:oak_sapling", 4);
+        plant.putBoolean("grow", true);
+        hpl.brain().tasks().start(plant);
+        // a little plank hut with a chest inside
+        hut = base.offset(36, 0, -36);
+        var planks = net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState();
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++)
+                for (int y = 0; y < 4; y++) {
+                    boolean wall = x == 0 || x == 4 || z == 0 || z == 4 || y == 3;
+                    if (wall && !(z == 0 && x == 2 && y < 2)) level.setBlockAndUpdate(hut.offset(x, y, z), planks);
+                }
+        level.setBlockAndUpdate(hut.offset(2, 0, 2), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+        hwr = spawnHelper(level, hut.offset(2, 0, -2), new ItemStack(Items.IRON_AXE));
+        net.minecraft.nbt.CompoundTag wreck = com.helperbuddy.brain.Wreck.wreck(null, false);
+        wreck.putLong("seed", hut.offset(4, 1, 4).asLong());
+        hwr.brain().tasks().start(wreck);
+        // six glass blocks, four to break
+        glassAt = base.offset(36, 0, 36);
+        for (int x = 0; x < 6; x++) level.setBlockAndUpdate(glassAt.offset(x, 0, 3), net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState());
+        hbr = spawnHelper(level, glassAt, new ItemStack(Items.STONE_PICKAXE));
+        hbr.brain().tasks().start(com.helperbuddy.brain.Wreck.breakBlocks(null, "minecraft:glass", 4, null));
+        // a 3x2x3 box of cobblestone, cleared by its corners
+        boxAt = base.offset(-36, 0, 36);
+        for (BlockPos q : BlockPos.betweenClosed(boxAt.offset(2, 0, 2), boxAt.offset(4, 1, 4))) level.setBlockAndUpdate(q, net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState());
+        har = spawnHelper(level, boxAt, new ItemStack(Items.STONE_PICKAXE));
+        BlockPos a = boxAt.offset(2, 0, 2), b = boxAt.offset(4, 1, 4);
+        har.brain().tasks().start(com.helperbuddy.brain.Wreck.breakBlocks(null, null, null, new int[] {a.getX(), a.getY(), a.getZ(), b.getX(), b.getY(), b.getZ()}));
+    }
+
+    static int countBlocks(ServerLevel level, BlockPos from, BlockPos to, java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> f) {
+        int n = 0;
+        for (BlockPos q : BlockPos.betweenClosed(from, to)) if (f.test(level.getBlockState(q))) n++;
+        return n;
+    }
+
+    static void verifyWorldJobs(ServerLevel level) {
+        BlockPos pp = base.offset(36, 0, 0);
+        int saplings = countBlocks(level, pp.offset(-16, -2, -16), pp.offset(16, 2, 16), s -> s.is(net.minecraft.tags.BlockTags.SAPLINGS));
+        int logs = countBlocks(level, pp.offset(-16, 0, -16), pp.offset(16, 0, 16), s -> s.is(net.minecraft.world.level.block.Blocks.OAK_LOG));
+        int planks = countBlocks(level, hut, hut.offset(4, 3, 4), s -> s.is(net.minecraft.world.level.block.Blocks.OAK_PLANKS));
+        boolean chest = level.getBlockState(hut.offset(2, 0, 2)).is(net.minecraft.world.level.block.Blocks.CHEST);
+        int glass = countBlocks(level, glassAt.offset(0, 0, 3), glassAt.offset(5, 0, 3), s -> s.is(net.minecraft.world.level.block.Blocks.GLASS));
+        int cobble = countBlocks(level, boxAt.offset(2, 0, 2), boxAt.offset(4, 1, 4), s -> !s.isAir());
+        HelperBuddy.LOG.info("[smoke] planting: {} saplings and {} grown trees standing, {} saplings left in the bag ({}); tearing down: {} planks left, chest kept {}, {} planks in the bag ({}); "
+                        + "breaking glass: {} of 6 left ({}); clearing a box: {} blocks left ({})",
+                saplings, logs, Bag.count(hpl, Items.OAK_SAPLING), hpl.status(), planks, chest, Bag.count(hwr, Items.OAK_PLANKS), hwr.status(), glass, hbr.status(), cobble, har.status());
+        check(Bag.count(hpl, Items.OAK_SAPLING) == 0 && saplings + logs >= 3 && logs > 0, "planting trees (and bone meal grows them)");
+        check(planks == 0 && chest, "tearing down a hut, leaving the chest");
+        check(glass == 2, "breaking 4 of the 6 glass blocks");
+        check(cobble == 0, "clearing every block in a box");
     }
 
     /** One helper for each skill, each with what it needs, all at once. */

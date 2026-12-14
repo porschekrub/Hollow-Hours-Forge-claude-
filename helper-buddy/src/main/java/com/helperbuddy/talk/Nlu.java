@@ -932,6 +932,67 @@ public final class Nlu {
     static final String TRADE_FILL = "(แลกของ|แลกเปลี่ยน|แลก|ค้าขาย|เทรด|ซื้อ|ขาย|กับ|จาก|ให้|ชาวบ้าน|พ่อค้า|หน่อย|มา|เอา|ทั้งหมด|ทุกอย่าง|\\btrade\\b|\\bbarter\\b|\\bbuy\\b|\\bsell\\b"
             + "|\\bfrom\\b|\\bto\\b|\\bwith\\b|\\bthe\\b|\\bvillagers?\\b|\\btraders?\\b|\\bfor\\b|\\bsome\\b|\\bme\\b|\\ball\\b|\\d+|ชิ้น|อัน|ก้อน|pieces?)";
 
+    /** Tree kinds: sapling id and the words for it (dark oak before oak). */
+    static final String[][] SAPLINGS = {
+            {"minecraft:dark_oak_sapling", "(โอ๊คดำ|โอ๊คมืด|dark ?oak)"},
+            {"minecraft:cherry_sapling", "(ซากุระ|เชอร์รี่|เชอรี่|cherry)"},
+            {"minecraft:mangrove_propagule", "(โกงกาง|แมงโกรฟ|mangrove)"},
+            {"minecraft:birch_sapling", "(เบิร์ช|เบิช|birch)"},
+            {"minecraft:spruce_sapling", "(สปรูซ|ต้นสน|spruce|pine)"},
+            {"minecraft:jungle_sapling", "(ป่าดิบ|จังเกิ้ล|จังเกิล|jungle)"},
+            {"minecraft:acacia_sapling", "(อะคาเซีย|อาคาเซีย|acacia)"},
+            {"minecraft:oak_sapling", "(โอ๊ค|โอ๊ก|oak)"},
+    };
+
+    static final String STRUCTURE = "(บ้าน|ตึก|อาคาร|สิ่งก่อสร้าง|โครงสร้าง|ฐาน|หอ|กำแพง|ปราสาท|ฟาร์ม|สะพาน|กระท่อม|ที่(เธอ|นาย|แก|มึง|เอ็ง|คุณ)?(เพิ่ง)?สร้าง|ทั้งหลัง)";
+
+    /** Planting trees, tearing a building down, breaking blocks (or null). */
+    static Intent parseWreck(String t) {
+        String nt = numify(t);
+        if (test("ปลูกต้นไม้|ปลูกต้น(?!ข้าว)|ปลูกป่า|ปลูก(ต้น)?กล้า|ปลูกไม้|ลงต้นกล้า|\\bplant (\\d+ |some |a few |a |an |more )?([a-z]+ ){0,2}(trees?|saplings?|propagules?)\\b|plant a forest|grow (some |a few |\\d+ )?trees|reforest", nt)) {
+            Intent i = new Intent("planttree");
+            Matcher q = match("(\\d+)", nt);
+            if (q != null) i.n = Math.min(64, Integer.parseInt(q.group(1)));
+            for (String[] s : SAPLINGS) if (test(s[1], t)) {
+                i.item = s[0];
+                break;
+            }
+            i.full = has(t, "ให้โต", "โตเลย", "ใส่ปุ๋ย", "ผงกระดูก", "bone meal", "bonemeal", "grow them", "make them grow");
+            return i;
+        }
+        if (has(t, "คริสตัล", "crystal", "มังกร", "dragon", "wither", "วิเธอร์")) return null;
+        if (test("(ทำลาย|รื้อ|ทุบ|พัง|ถล่ม)(ทิ้ง)?(ให้หมด)?\\s*" + STRUCTURE + "|รื้อถอน|รื้อทิ้ง|\\bdemolish|\\b(tear|knock|pull|take) (it |this |that |them |the [a-z ]+ |my [a-z ]+ |your [a-z ]+ )?down\\b"
+                + "|\\b(destroy|wreck|dismantle|remove|break down) (the |this |that |my |your )?(whole )?(house|building|structure|base|tower|wall|castle|farm|bridge|hut|thing you built|build|whole thing)", t)) {
+            Intent i = new Intent("wreck");
+            i.home = test("ที่(เธอ|นาย|แก|มึง|เอ็ง|คุณ)?(เพิ่ง)?สร้าง|you (just )?(built|made)|your (house|build|building)", t);
+            return i;
+        }
+        boolean verb = test("ทุบ|ทำลาย|พัง|ขุดทิ้ง|\\bbreak|\\bdestroy|\\bsmash", t);
+        if (!verb) return null;
+        Matcher a = match("(-?\\d+)[\\s,]+(-?\\d+)[\\s,]+(-?\\d+)\\s*(ถึง|จนถึง|to|until|and|และ|กับ|-|ไป)\\s*(-?\\d+)[\\s,]+(-?\\d+)[\\s,]+(-?\\d+)", nt);
+        if (a != null) {
+            Intent i = new Intent("breakblocks");
+            i.pos = new int[6];
+            for (int k = 0; k < 3; k++) i.pos[k] = Integer.parseInt(a.group(k + 1));
+            for (int k = 0; k < 3; k++) i.pos[3 + k] = Integer.parseInt(a.group(k + 5));
+            return i;
+        }
+        boolean looked = test("บล็อ(ค|ก)(นี้|นั้น|อันนี้|อันนั้น|ตรงนี้|ตรงนั้น|ที่(ฉัน|เรา|ผม|กู|ข้า)?(มอง|ชี้|เล็ง))|\\b(this|that) block\\b|the block i'?m (looking at|pointing at)|what i'?m looking at", t);
+        String id = ItemWords.resolve(t.replaceAll("บล็อ(ค|ก)|\\bblocks?\\b", " "));
+        if (looked && id == null) return new Intent("breakblocks");
+        if (id != null && (has(t, "บล็อก", "บล็อค", "block", "ทุบ", "smash", "break") || test("(ทำลาย|พัง)", t))) {
+            for (String[] m : MOBS) if (id.endsWith(":" + m[0])) return null;
+            for (String[] m : CREATURES) if (id.endsWith(":" + m[0])) return null;
+            Intent i = new Intent("breakblocks");
+            i.item = id;
+            i.n = extractQty(t).n();
+            return i;
+        }
+        if (has(t, "ทำลายบล็อก", "ทำลายบล็อค", "ทุบบล็อก", "ทุบบล็อค", "break blocks", "break the blocks")) return new Intent("breakblocks");
+        return null;
+    }
+
+
     /** Fishing, trading, enchanting, brewing, machines, bosses (null: none of those). */
     static Intent parseSkills(String t) {
         String nt = numify(t);
@@ -1347,6 +1408,8 @@ public final class Nlu {
             i.house = parseHouse(t);
             return i;
         }
+        Intent wr = parseWreck(t);
+        if (wr != null) return wr;
         if (has(t, "หนังสือสั่งงาน", "หนังสือคำสั่ง", "สมุดสั่งงาน", "command book", "order book")) return new Intent("book");
         // things lying on the ground, and what was lost when the player died
         if (test("(เก็บของ|เอาของ|ไปเอาของ|หาของ).*(ที่|ตรงที่|ตอน)(ฉัน|เรา|ผม|กู|ข้า|หนู)?ตาย|ของที่(ฉัน|เรา|ผม|กู)?ตาย|(get|recover|fetch|bring|collect|grab|pick up|find) (back )?my (stuff|items|things|loot|gear)"
