@@ -220,7 +220,9 @@ public final class SmokeTest {
         HelperBuddy.LOG.info("[smoke] designer looks in a row: {}", looks);
         for (String[] t : new String[][] {{"สร้างบ้านลับ", "secrethouse"}, {"build a secret house", "secrethouse"}, {"ทำห้องลับให้หน่อย", "secrethouse"},
                 {"สร้างธนาคาร", "bank"}, {"build a bank", "bank"}, {"สร้างบ้านมีเบสเมนต์", "basement"}, {"build a house with a basement", "basement"},
-                {"สร้างห้องเก็บของ", "storage"}, {"build a storage room", "storage"}}) {
+                {"สร้างห้องเก็บของ", "storage"}, {"build a storage room", "storage"}, {"สร้างตึกระฟ้า", "skyscraper"}, {"build a skyscraper", "skyscraper"},
+                {"สร้างลิฟต์น้ำ", "elevator"}, {"build a water elevator", "elevator"}, {"สร้างกังหันลม", "windmill"}, {"build a windmill", "windmill"},
+                {"สร้างเรือโจรสลัด", "ship"}, {"build a pirate ship", "ship"}, {"สร้างเรือ", "ship"}}) {
             Nlu.Intent i = Nlu.parse(t[0]);
             check(i.k.equals("house") && i.house != null && t[1].equals(i.house.o.type), "nlu " + t[0] + " -> " + t[1] + " (got " + i.k + " " + (i.house == null ? "-" : i.house.o.type) + ")");
         }

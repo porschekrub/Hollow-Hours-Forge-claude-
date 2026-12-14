@@ -31,6 +31,8 @@ final class RedstoneSmoke {
     static BlockPos music, cane, smelter, fruit, cobble, fly, secret;
     static Gen.Plan musicPlan, canePlan, smelterPlan, fruitPlan, cobblePlan, flyPlan, secretPlan;
     static com.helperbuddy.gen.SecretGen.Secret secretAt;
+    static BlockPos tower;
+    static com.helperbuddy.gen.CityGen.Lift lift;
 
     static BlockPos toWorld(BlockPos origin, int x, int y, int z) {
         Direction l = FACING.getCounterClockWise();
@@ -126,6 +128,18 @@ final class RedstoneSmoke {
         secretPlan = HouseGen.generate(so);
         secretAt = com.helperbuddy.gen.SecretGen.secretOf(so);
         place(l, secret, secretPlan);
+        // a skyscraper with its water elevator, a windmill and a ship: every block must stand where the plan puts it
+        Gen.Opts to = new Gen.Opts();
+        to.type = "skyscraper";
+        to.variant = 0;
+        to.size = 0;
+        to.light = true;
+        to.furniture = true;
+        tower = base.offset(-6, 30, 58);
+        place(l, tower, HouseGen.generate(to));
+        lift = com.helperbuddy.gen.CityGen.liftOf(to);
+        place(l, base.offset(-6, 30, 40), plan("windmill", 1, null));
+        place(l, base.offset(-50, 30, 62), plan("ship", 0, null));
         SmokeTest.check(l.getBlockState(toWorld(fly, 1, 3, 3)).is(Blocks.STICKY_PISTON), "the flying machine waits on its pad");
         // music: the note blocks are tuned and play a harp (dirt under them); a redstone block in place of the button starts it
         for (Gen.Blk b : musicPlan.blocks)
@@ -199,6 +213,15 @@ final class RedstoneSmoke {
 
     /** The flying machine has flown; the cobblestone is there, mine it. */
     static void middle(ServerLevel l) {
+        int up = 0, down = 0;
+        for (int y = 1; y <= lift.top(); y++) {
+            BlockState a = l.getBlockState(toWorld(tower, lift.up(), y, lift.z())), b = l.getBlockState(toWorld(tower, lift.down(), y, lift.z()));
+            if (a.is(Blocks.BUBBLE_COLUMN) && !a.getValue(BlockStateProperties.DRAG)) up++;
+            if (b.is(Blocks.BUBBLE_COLUMN) && b.getValue(BlockStateProperties.DRAG)) down++;
+        }
+        HelperBuddy.LOG.info("[smoke] water elevator: {} of {} blocks push up, {} pull down", up, lift.top(), down);
+        SmokeTest.check(up == lift.top() && down == lift.top(), "the water elevator's bubble columns go all the way up");
+        SmokeTest.check(l.getBlockState(toWorld(tower, lift.up(), 1, lift.z() - 1)).getBlock() instanceof net.minecraft.world.level.block.DoorBlock, "the elevator has its doors");
         secretDoor(l, false, "after the lever is pulled");
         flipLever(l, false);
         int at = -1;

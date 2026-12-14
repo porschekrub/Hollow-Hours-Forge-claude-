@@ -325,6 +325,10 @@ public final class Nlu {
 
     // ================================================================== house description
     static final Object[][] NEW_TYPES = {
+            {"skyscraper", "(ตึกระฟ้า|ตึกสูง|ตึกออฟฟิศ|ตึกสำนักงาน|อาคารสูง|ตึกใหญ่|skyscraper|office (?:tower|building)|high.?rise|tower block)", true},
+            {"elevator", "(ลิฟต์น้ำ|ลิฟท์น้ำ|ลิฟต์|ลิฟท์|water (?:elevator|lift)|bubble (?:column )?(?:elevator|lift)|\\belevator\\b)", false},
+            {"windmill", "(กังหันลม|โรงสีลม|wind ?mill)", true},
+            {"ship", "(เรือโจรสลัด|เรือใบ|เรือสำเภา|เรือรบ|เรือสินค้า|เรือลำใหญ่|(?:สร้าง|ทำ|ต่อ)เรือ(?!น)|pirate ship|sailing ship|galleon|\\bship\\b)", false},
             {"bank", "(ธนาคาร|แบงค์|แบงก์|\\bbank\\b)", true},
             {"secrethouse", "(บ้านลับ|บ้านซ่อน|บ้านที่ซ่อน|ห้องลับ|ประตูลับ|ทางลับ|ทางเข้าลับ|ชั้นหนังสือลับ|secret (?:house|room|door|passage|entrance)|hidden (?:house|room|door|passage|entrance))", true},
             {"basement", "(เบสเมนต์|เบสเม้นต์|เบสเมน|เบสเม้น|ห้องใต้ถุน|บ้าน(?:ที่)?มีห้องใต้ดิน|basement)", true},
@@ -391,7 +395,7 @@ public final class Nlu {
     static final String[] TYPE_KEYS = {"โรงแรม", "โรงเรียน", "โรงพยาบาล", "ห้องสมุด", "รูปปั้น", "ประตูเนเธอร์", "เรือนจำ", "โรงนา", "ปราสาท", "ปิรามิด", "อิกลู",
             "หอคอย", "คฤหาสน์", "ประภาคาร", "ใต้ดิน", "บังเกอร์", "บ้านหรู", "หลบภัย", "ต้นไม้", "ทะเลทราย", "เนเธอร์", "แบล็กสโตน", "ดีพสเลท", "ควอตซ์",
             "โมเดิร์น", "ยุคกลาง", "castle", "pyramid", "igloo", "tower", "mansion", "lighthouse", "underground", "bunker", "treehouse", "shelter", "villa",
-            "luxury", "safehouse", "ธนาคาร", "บ้านลับ", "เบสเมนต์", "ห้องเก็บของ"};
+            "luxury", "safehouse", "ธนาคาร", "บ้านลับ", "เบสเมนต์", "ห้องเก็บของ", "ตึกระฟ้า", "ลิฟต์น้ำ", "กังหันลม", "เรือใบ"};
     static final Object[][] MAT_RE = {
             {1, "(อิฐหิน|หินอิฐ|stone ?brick|หิน|stone|cobble|แกรนิต|granite)"},
             {3, "(อิฐแดง|อิฐ|brick)"},
@@ -492,6 +496,12 @@ public final class Nlu {
                     break;
                 }
         }
+        if ("ship".equals(o.type) && o.variant == null && test("(สินค้า|merchant|trade|ใบขาว|white)", t0)) o.variant = 1;
+        if ("skyscraper".equals(o.type) && o.variant == null) {
+            if (test("(ดำ|black|dark)", t0)) o.variant = 1;
+            else if (test("(ขาว|white|office|ออฟฟิศ|สำนักงาน)", t0)) o.variant = 2;
+        }
+        if ("windmill".equals(o.type) && o.variant == null && test("(ดัตช์|ฮอลแลนด์|dutch|ใบแดง|red)", t0)) o.variant = 1;
         if ("fruitfarm".equals(o.type) && o.variant == null) {
             o.variant = test("(แตงโม|แตง|melon)", t0) ? 1 : 0;
             said.add(new L(com.helperbuddy.gen.RedstoneGen.FRUITS[o.variant][0], com.helperbuddy.gen.RedstoneGen.FRUITS[o.variant][1]));

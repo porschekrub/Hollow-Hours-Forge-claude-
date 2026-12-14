@@ -60,6 +60,10 @@ public final class ExtraGen {
             {"basement", "บ้านมีเบสเมนต์", "House with a basement"},
             {"storage", "บ้านเก็บของ", "Storage house"},
             {"bank", "ธนาคาร", "Bank"},
+            {"skyscraper", "ตึกระฟ้า (มีลิฟต์น้ำ)", "Skyscraper (water elevator)"},
+            {"elevator", "ลิฟต์น้ำ", "Water elevator"},
+            {"windmill", "กังหันลม", "Windmill"},
+            {"ship", "เรือใบ", "Sailing ship"},
     };
 
     public static final String[][] MATS = {
@@ -100,6 +104,10 @@ public final class ExtraGen {
             String[][] vs = SecretGen.VARIANTS.get(o.type);
             return vs[Math.floorMod(v, vs.length)][th ? 0 : 1];
         }
+        if (CityGen.isCityType(o.type)) {
+            String[][] vs = CityGen.VARIANTS.get(o.type);
+            return vs[Math.floorMod(v, vs.length)][th ? 0 : 1];
+        }
         if (MoreGen.isMoreType(o.type)) {
             String[][] vs = MoreGen.VARIANTS.get(o.type);
             return vs[v % vs.length][th ? 0 : 1];
@@ -117,6 +125,7 @@ public final class ExtraGen {
         if ("fruitfarm".equals(type)) return RedstoneGen.FRUITS.length;
         if (MoreGen.isMoreType(type)) return MoreGen.VARIANTS.get(type).length;
         if (SecretGen.isSecretType(type)) return SecretGen.VARIANTS.get(type).length;
+        if (CityGen.isCityType(type)) return CityGen.VARIANTS.get(type).length;
         return 1;
     }
 
@@ -889,6 +898,11 @@ public final class ExtraGen {
             case "storage":
             case "bank":
                 return SecretGen.generate(o);
+            case "skyscraper":
+            case "elevator":
+            case "windmill":
+            case "ship":
+                return CityGen.generate(o);
             default:
                 if (MoreGen.isMoreType(o.type)) return MoreGen.generate(o);
                 return boxHouse(o, o.type);
