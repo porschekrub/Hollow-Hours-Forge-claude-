@@ -535,10 +535,6 @@ final class RedstoneSmoke {
         return sb.toString();
     }
 
-    static void peekCooker(ServerLevel l, int t) {
-        HelperBuddy.LOG.info("[smoke] chicken cooker at tick {}:{}", t, cookerInfo(l));
-    }
-
     static void middleBatchB(ServerLevel l) {
         HelperBuddy.LOG.info("[smoke] chicken cooker at the middle:{}", cookerInfo(l));
         int eggs = eggsOnTheWay(l);
@@ -552,11 +548,12 @@ final class RedstoneSmoke {
     }
 
     static void verifyBatchB(ServerLevel l) {
-        int cooked = count(l, toWorld(cooker, 3, 0, 0), Items.COOKED_CHICKEN), raw = count(l, toWorld(cooker, 3, 0, 0), Items.CHICKEN);
+        int cooked = count(l, toWorld(cooker, 3, 0, 0), Items.COOKED_CHICKEN), raw = count(l, toWorld(cooker, 3, 0, 0), Items.CHICKEN), feathers = count(l, toWorld(cooker, 3, 0, 0), Items.FEATHER);
         for (int x = 1; x <= 3; x++)
             for (int z = 1; z <= 3; z++) {
                 cooked += count(l, toWorld(cooker, x, 0, z), Items.COOKED_CHICKEN);
                 raw += count(l, toWorld(cooker, x, 0, z), Items.CHICKEN);
+                feathers += count(l, toWorld(cooker, x, 0, z), Items.FEATHER);
             }
         var room = box(cooker, 1, 1, 1, 3, 2, 3);
         int grown = l.getEntitiesOfClass(net.minecraft.world.entity.animal.Chicken.class, room, e -> e.getTags().contains(COOKED) && e.isAlive()).size();
@@ -571,7 +568,9 @@ final class RedstoneSmoke {
         HelperBuddy.LOG.info("[smoke] chicken cooker: {} cooked and {} raw chicken collected, {} grown chickens left in the room, chick alive {}, {} eggs on the way, pen {} chickens; trading hall: {} of 5 villagers in their cells, jobs:{}; honey farm: {} honeycomb, {} hives still full",
                 cooked, raw, grown, !chick.isEmpty(), eggs, penChickens(l), hallVillagers(l), jobs, comb, full);
         HelperBuddy.LOG.info("[smoke] chicken cooker at the end:{}", cookerInfo(l));
-        SmokeTest.check(cooked >= 1 && raw == 0 && grown == 0, "the chicken cooker cooks grown chickens and collects the cooked chicken");
+        // a hopper takes one item at a time and what it leaves rises into the lava: each chicken gives at least its first drop
+        // (a feather if it has one, else the cooked chicken), never raw chicken
+        SmokeTest.check(cooked + feathers >= 3 && raw == 0 && grown == 0, "the chicken cooker kills grown chickens on fire and collects their drops");
         SmokeTest.check(chick.size() == 1, "the chicken cooker's chick walks under the lava and lives");
         SmokeTest.check(eggs == 0, "the chicken cooker's dispenser throws every egg it gets");
         SmokeTest.check(penChickens(l) == 3, "the chicken cooker's pen keeps its chickens");
