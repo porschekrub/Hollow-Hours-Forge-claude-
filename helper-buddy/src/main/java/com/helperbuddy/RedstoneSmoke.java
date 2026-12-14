@@ -28,8 +28,8 @@ final class RedstoneSmoke {
     private RedstoneSmoke() {}
 
     static final Direction FACING = Direction.NORTH;
-    static BlockPos music, cane, smelter, fruit, cobble, fly, fly2, secret, sorter;
-    static Gen.Plan musicPlan, canePlan, smelterPlan, fruitPlan, cobblePlan, flyPlan, fly2Plan, secretPlan, sorterPlan;
+    static BlockPos music, cane, smelter, fruit, cobble, fly, fly2, secret, sorter, iron, mobs, crops;
+    static Gen.Plan musicPlan, canePlan, smelterPlan, fruitPlan, cobblePlan, flyPlan, fly2Plan, secretPlan, sorterPlan, ironPlan, mobPlan, cropPlan;
     static com.helperbuddy.gen.SecretGen.Secret secretAt;
     static BlockPos tower;
     static com.helperbuddy.gen.CityGen.Lift lift;
@@ -77,6 +77,7 @@ final class RedstoneSmoke {
             l.setBlock(w, s, 3);
         }
         if (p.stock != null) com.helperbuddy.brain.BuildJob.stock(l, p, c -> toWorld(origin, c[0], c[1], c[2]));
+        if (p.spawns != null) com.helperbuddy.brain.BuildJob.spawn(l, p, c -> toWorld(origin, c[0], c[1], c[2]));
     }
 
     static BlockPos find(BlockPos origin, Gen.Plan p, String id, int y) {
@@ -183,6 +184,29 @@ final class RedstoneSmoke {
             SmokeTest.check(l.getBlockState(toWorld(sorter, x, 0, 1)).is(Blocks.REDSTONE_WALL_TORCH) && l.getBlockState(toWorld(sorter, x, 1, 1)).getValue(BlockStateProperties.ENABLED) == false,
                     "the item sorter's torches lock the hoppers under the filters");
         }
+        // the three farms, high above everything else
+        iron = base.offset(-10, 70, 20);
+        mobs = base.offset(-25, 70, 40);
+        crops = base.offset(-50, 70, 40);
+        ironPlan = plan("ironfarm", null, null);
+        mobPlan = plan("mobfarm", null, null);
+        cropPlan = plan("cropfarm", null, null);
+        place(l, iron, ironPlan);
+        place(l, mobs, mobPlan);
+        place(l, crops, cropPlan);
+        for (int z = 1; z <= 8; z++) {
+            SmokeTest.check(l.getBlockState(toWorld(iron, 1, 6, z)).is(Blocks.LAVA) && l.getBlockState(toWorld(iron, 3, 6, z)).is(Blocks.LAVA), "the iron farm's lava stays on its signs");
+            SmokeTest.check(l.getBlockState(toWorld(iron, 2, 6, z)).getBlock() instanceof net.minecraft.world.level.block.CeilingHangingSignBlock, "the iron farm's hanging signs hold the lava apart");
+        }
+        SmokeTest.check(farmFolk(l, net.minecraft.world.entity.npc.Villager.class) == 3 && farmFolk(l, net.minecraft.world.entity.monster.Zombie.class) == 1, "the iron farm has its three villagers and its zombie");
+        for (Gen.Blk b : cropPlan.blocks)
+            if (l.getBlockState(toWorld(crops, b.x, b.y, b.z)).getBlock() instanceof net.minecraft.world.level.block.CropBlock cb) {
+                BlockPos c = toWorld(crops, b.x, b.y, b.z);
+                SmokeTest.check(l.getBlockState(c.below()).is(Blocks.FARMLAND), "crops planted on farmland");
+                l.setBlock(c, cb.getStateForAge(cb.getMaxAge()), 2); // grown
+            }
+        for (int x = 1; x <= 9; x++)
+            SmokeTest.check(l.getBlockEntity(toWorld(crops, x, 1, 0)) instanceof Container c && c.getItem(0).is(Items.WATER_BUCKET), "the crop farm's dispensers hold water");
         // super smelter: raw iron on top, coal at the back
         put(l, find(smelter, smelterPlan, "chest", 4), new ItemStack(Items.RAW_IRON, 8));
         put(l, find(smelter, smelterPlan, "chest", 3), new ItemStack(Items.COAL, 4));
@@ -225,6 +249,7 @@ final class RedstoneSmoke {
         press(l, toWorld(fly, 3, 2, 0));
         press(l, toWorld(fly2, 2, 2, 0));
         HelperBuddy.LOG.info("[smoke] pumpkin grown, flying machines started");
+        startFarms(l);
     }
 
     static void press(ServerLevel l, BlockPos button) {
@@ -262,6 +287,7 @@ final class RedstoneSmoke {
         SmokeTest.check(l.getBlockState(spot).is(Blocks.COBBLESTONE), "the cobblestone generator makes cobblestone");
         SmokeTest.check(l.getBlockState(toWorld(cobble, 1, 2, 1)).is(Blocks.LAVA), "the cobblestone generator keeps its lava (no obsidian)");
         l.destroyBlock(spot, true);
+        middleFarms(l);
     }
 
     static void verify(ServerLevel l) {
@@ -311,5 +337,95 @@ final class RedstoneSmoke {
             SmokeTest.check(learned[x], "the item sorter's filter " + x + " learned its kind");
             SmokeTest.check(sorted[x], "the item sorter sorts kind " + x + " into its barrel");
         }
+        verifyFarms(l);
+    }
+
+    /** The creatures the iron farm brought, of one kind, around the farm. */
+    static int farmFolk(ServerLevel l, Class<? extends net.minecraft.world.entity.Mob> kind) {
+        return l.getEntitiesOfClass(kind, box(iron, -2, -2, -2, 12, 14, 12), e -> e.getTags().contains(com.helperbuddy.brain.BuildJob.FARM_TAG) && e.isAlive()).size();
+    }
+
+    /** World box around plan cells x0..x1, y0..y1, z0..z1 of a build. */
+    static net.minecraft.world.phys.AABB box(BlockPos origin, int x0, int y0, int z0, int x1, int y1, int z1) {
+        BlockPos a = toWorld(origin, x0, y0, z0), b = toWorld(origin, x1, y1, z1);
+        return new net.minecraft.world.phys.AABB(Math.min(a.getX(), b.getX()), Math.min(a.getY(), b.getY()), Math.min(a.getZ(), b.getZ()),
+                Math.max(a.getX(), b.getX()) + 1, Math.max(a.getY(), b.getY()) + 1, Math.max(a.getZ(), b.getZ()) + 1);
+    }
+
+    /** Presses (or lets go of) the crop farm's button. */
+    static void cropButton(ServerLevel l, boolean on) {
+        BlockPos b = toWorld(crops, 0, 2, 0);
+        BlockState s = l.getBlockState(b);
+        SmokeTest.check(s.is(Blocks.STONE_BUTTON), "the crop farm has its button");
+        l.setBlock(b, s.setValue(BlockStateProperties.POWERED, on), 3);
+        l.updateNeighborsAt(b, s.getBlock());
+        l.updateNeighborsAt(b.below(), s.getBlock());
+    }
+
+    /** A golem in the iron farm's kill room, a zombie in the mob farm's water, and the crop farm's button. */
+    static void startFarms(ServerLevel l) {
+        BlockPos g = toWorld(iron, 2, 4, 3);
+        var golem = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(l);
+        golem.moveTo(g.getX() + 0.5, g.getY(), g.getZ() + 0.5, 0f, 0f);
+        golem.setPersistenceRequired();
+        l.addFreshEntity(golem);
+        BlockPos z = toWorld(mobs, 9, 22, 2);
+        var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(l);
+        zombie.moveTo(z.getX() + 0.5, z.getY(), z.getZ() + 0.5, 0f, 0f);
+        zombie.setBaby(false);
+        zombie.setPersistenceRequired();
+        zombie.addTag("smoke_mobfarm");
+        l.addFreshEntity(zombie);
+        cropButton(l, true);
+        HelperBuddy.LOG.info("[smoke] farms started: golem {}, zombie {}, crop farm water on", g, z);
+    }
+
+    static List<net.minecraft.world.entity.monster.Zombie> fallen(ServerLevel l) {
+        return l.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, box(mobs, 9, 1, 9, 10, 3, 10), e -> e.getTags().contains("smoke_mobfarm"));
+    }
+
+    static void middleFarms(ServerLevel l) {
+        var villagers = l.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class, box(iron, -2, -2, -2, 12, 14, 12), e -> e.getTags().contains(com.helperbuddy.brain.BuildJob.FARM_TAG));
+        var zs = l.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, box(iron, -2, -2, -2, 12, 14, 12), e -> e.getTags().contains(com.helperbuddy.brain.BuildJob.FARM_TAG));
+        int sees = 0;
+        for (var v : villagers) if (!zs.isEmpty() && v.hasLineOfSight(zs.get(0))) sees++;
+        int golems = l.getEntitiesOfClass(net.minecraft.world.entity.animal.IronGolem.class, box(iron, 0, 0, 0, 4, 8, 9)).size();
+        StringBuilder sb = new StringBuilder();
+        for (var z : l.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, box(mobs, -1, -1, -1, 20, 26, 20), e -> e.getTags().contains("smoke_mobfarm")))
+            sb.append(String.format(" at %.1f %.1f %.1f health %.1f", z.getX(), z.getY(), z.getZ(), z.getHealth()));
+        HelperBuddy.LOG.info("[smoke] iron farm: {} villagers, {} zombie, {} villagers see the zombie, {} golems in the kill room; mob farm zombie:{}", villagers.size(), zs.size(), sees, golems, sb);
+        SmokeTest.check(villagers.size() == 3 && zs.size() == 1, "the iron farm keeps its villagers and its zombie");
+        SmokeTest.check(sees >= 1, "the iron farm's villagers can see the zombie");
+        // second press: the dispensers take their water back
+        cropButton(l, false);
+        cropButton(l, true);
+    }
+
+    static void verifyFarms(ServerLevel l) {
+        int ironGot = count(l, toWorld(iron, 3, 1, 9), Items.IRON_INGOT);
+        for (Gen.Blk b : ironPlan.blocks)
+            if (b.id.endsWith("hopper")) ironGot += count(l, toWorld(iron, b.x, b.y, b.z), Items.IRON_INGOT);
+        int golems = l.getEntitiesOfClass(net.minecraft.world.entity.animal.IronGolem.class, box(iron, 0, 0, 0, 4, 8, 9)).size();
+        var down = fallen(l);
+        String zinfo = down.isEmpty() ? "none" : String.format("health %.1f of %.1f", down.get(0).getHealth(), down.get(0).getMaxHealth());
+        int harvested = 0, inChest = 0;
+        Item[] crop = {Items.WHEAT, Items.CARROT, Items.POTATO};
+        for (Item it : crop) {
+            inChest += count(l, toWorld(crops, 10, 0, 6), it);
+            harvested += count(l, toWorld(crops, 10, 0, 6), it);
+            for (int x = 1; x <= 9; x++) harvested += count(l, toWorld(crops, x, 0, 6), it);
+        }
+        int wet = 0, still = 0, grown = 0;
+        for (int x = 1; x <= 9; x++) {
+            if (!l.getFluidState(toWorld(crops, x, 1, 1)).isEmpty()) wet++;
+            if (l.getBlockState(toWorld(crops, x, 0, 1)).is(Blocks.WATER)) still++;
+            for (int z = 2; z <= 5; z++) if (l.getBlockState(toWorld(crops, x, 1, z)).getBlock() instanceof net.minecraft.world.level.block.CropBlock) grown++;
+        }
+        HelperBuddy.LOG.info("[smoke] iron farm: {} iron in its hoppers and chest, {} golems left; mob farm zombie at the bottom: {}; crop farm: {} harvested ({} in the chest), {} crops left, water above the dispensers {}, field water {}/9",
+                ironGot, golems, zinfo, harvested, inChest, grown, wet, still);
+        SmokeTest.check(ironGot >= 3, "the iron farm kills its golem and collects the iron");
+        SmokeTest.check(!down.isEmpty() && down.get(0).isAlive() && down.get(0).getHealth() <= 3, "the mob farm drops monsters to the bottom with almost no health");
+        SmokeTest.check(harvested >= 20 && grown == 0, "the crop farm's water harvests every crop into the hoppers and chest");
+        SmokeTest.check(wet == 0 && still == 9, "the crop farm's dispensers take their water back and the field stays wet");
     }
 }

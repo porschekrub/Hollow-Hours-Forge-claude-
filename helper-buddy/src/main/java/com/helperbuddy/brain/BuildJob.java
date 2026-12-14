@@ -902,6 +902,33 @@ public final class BuildJob {
         }
     }
 
+    /** Tag of the creatures a farm needs (the helper leaves them alone). */
+    public static final String FARM_TAG = "helperbuddy_farm";
+
+    /** Brings the plan's creatures (an iron farm's villagers, rested, and its zombie, kept and named), once the build is done. */
+    public static void spawn(Level l, Gen.Plan p, java.util.function.Function<int[], BlockPos> at) {
+        if (!(l instanceof ServerLevel sl)) return;
+        for (Gen.Spawn sp : p.spawns) {
+            BlockPos w = at.apply(new int[] {sp.x(), sp.y(), sp.z()});
+            var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(new net.minecraft.resources.ResourceLocation("minecraft", sp.type()));
+            if (!(type.create(sl) instanceof net.minecraft.world.entity.Mob m)) continue;
+            m.moveTo(w.getX() + 0.5, w.getY() + (l.getBlockState(w).getBlock() instanceof net.minecraft.world.level.block.BedBlock ? 0.6 : 0.0), w.getZ() + 0.5, 0f, 0f);
+            if (m instanceof net.minecraft.world.entity.npc.Villager v) {
+                v.finalizeSpawn(sl, sl.getCurrentDifficultyAt(w), net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED, null, null);
+                // slept just now: a villager only calls golems if it has slept in the last day
+                v.getBrain().setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.LAST_SLEPT, l.getGameTime());
+            }
+            if (m instanceof net.minecraft.world.entity.monster.Zombie z) z.setBaby(false);
+            m.setPersistenceRequired();
+            m.addTag(FARM_TAG);
+            if (sp.name() != null) {
+                m.setCustomName(net.minecraft.network.chat.Component.literal(sp.name()));
+                m.setCustomNameVisible(false);
+            }
+            sl.addFreshEntity(m);
+        }
+    }
+
     void finish() {
         Level l = h.level();
         BlockPos door = toWorld((int) Math.floor(plan.doorX), 1, 0);
@@ -910,6 +937,16 @@ public final class BuildJob {
         String n = name(true), ne = name(false);
         Say.owner(h, "§a§lสร้าง" + n + "เสร็จแล้ว!§r ขอให้มีความสุขกับที่ใหม่นะครับ", "§a§lThe " + ne + " is finished!§r Enjoy your new place");
         if (plan.stock != null) stock(l, plan, c -> toWorld(c[0], c[1], c[2]));
+        if (plan.spawns != null) spawn(l, plan, c -> toWorld(c[0], c[1], c[2]));
+        if (opts != null && "ironfarm".equals(opts.type))
+            Say.owner(h, "ผมพาชาวบ้าน 3 คนขึ้นเตียงในห้องกระจก กับซอมบี้ 1 ตัวในห้องข้างๆ แล้ว ซอมบี้ทำให้ชาวบ้านกลัวจนเรียกโกเล็มออกมาในห้องข้างล่าง โกเล็มโดนลาวาแล้วเหล็กจะไหลลงหีบหน้าฟาร์ม อยู่ใกล้ๆ ฟาร์ม (ไม่เกินประมาณ 100 บล็อก) มันถึงจะทำงานนะ อย่าทุบกระจกหรือฆ่าซอมบี้ตัวนั้น",
+                    "I brought 3 villagers to the beds in the glass room and a zombie into the cell next to them. The zombie scares the villagers, they call iron golems into the room below, the lava gets them and the iron flows into the chest at the front. It only works while you are near (about 100 blocks). Don't break the glass or kill that zombie");
+        if (opts != null && "mobfarm".equals(opts.type))
+            Say.owner(h, "ฟาร์มม็อบต้องมืดสนิทนะ ม็อบจะเกิดบนพื้นข้างบน น้ำพาไปตกช่องกลาง ลงมาเหลือเลือดนิดเดียว ตีผ่านช่องข้างล่างได้ XP เยอะ ของดรอปลงหีบ ไปยืนรอห่างๆ (อย่างน้อย 24 บล็อกจากพื้นข้างบน) ม็อบถึงจะเกิด",
+                    "The mob farm has to stay dark. Monsters spawn on the floor up top, the water carries them to the hole in the middle and they land with almost no health: hit them through the slit at the bottom for lots of XP; drops go into the chest. Wait at least 24 blocks away from the top floor, or nothing spawns");
+        if (opts != null && "cropfarm".equals(opts.type))
+            Say.owner(h, "พอผักโตแล้วกดปุ่มทีนึง น้ำจะไหลเก็บผักลงหีบ แล้วกดอีกทีเพื่อเก็บน้ำกลับ จากนั้นปลูกใหม่ได้เลย (หรือสั่งผมว่า \"ทำฟาร์ม\")",
+                    "When the crops are grown, press the button once: water washes them into the chest. Press it again to take the water back, then plant again (or tell me \"farm\")");
         if (opts != null && "sorter".equals(opts.type))
             Say.owner(h, "ใส่ของในหีบบนสุดได้เลย ตัวกรองแต่ละช่องจะจำของชนิดแรกที่ผ่านมา แล้วคัดชนิดนั้นลงถังไม้ข้างล่าง (เก็บไว้ในตัวกรอง 18 ชิ้น) ของที่ไม่มีช่องรับไปหีบท้ายแถว อย่าเอาไม้ \"" + com.helperbuddy.gen.RedstoneGen.FILLER + "\" ออกนะ",
                     "Put things in the chest on top. Each filter keeps the first kind that comes past and sorts it into the barrel below (18 stay in the filter); what no filter takes ends in the chest at the end. Leave the \"" + com.helperbuddy.gen.RedstoneGen.FILLER + "\" sticks where they are");

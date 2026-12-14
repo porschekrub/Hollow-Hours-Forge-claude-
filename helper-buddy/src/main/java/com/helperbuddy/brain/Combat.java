@@ -128,6 +128,8 @@ public final class Combat {
         if (e instanceof OwnableEntity o && o.getOwnerUUID() != null && o.getOwnerUUID().equals(h.ownerId())) return false;
         // what its owner attacks, or orders it to attack, it attacks (like a tamed wolf): villagers and golems too
         if (explicit) return true;
+        // the zombie that scares an iron farm's villagers, and the villagers there
+        if (e.getTags().contains(com.helperbuddy.brain.BuildJob.FARM_TAG)) return false;
         if (e instanceof AbstractVillager || e instanceof IronGolem || e instanceof SnowGolem) return false;
         if (e instanceof TamableAnimal t && t.isTame()) return false;
         if (e instanceof OwnableEntity o && o.getOwnerUUID() != null) return false;

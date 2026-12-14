@@ -5,6 +5,7 @@ import com.helperbuddy.gen.Gen.Ctx;
 import com.helperbuddy.gen.Gen.Ex;
 import com.helperbuddy.gen.Gen.Opts;
 import com.helperbuddy.gen.Gen.Plan;
+import com.helperbuddy.gen.Gen.Spawn;
 import com.helperbuddy.gen.Gen.St;
 import com.helperbuddy.gen.Gen.Stock;
 
@@ -473,6 +474,193 @@ public final class RedstoneGen {
         return p;
     }
 
+
+    // ------------------------------------------------------------------ farms
+    public static final String FARM_ZOMBIE = "ซอมบี้ประจำฟาร์ม / farm zombie";
+
+    /**
+     * Iron farm: three villagers on beds in a glass pod see a zombie in a cell across a one-block slot, panic and call
+     * iron golems. A golem can only spawn in the kill room next to the pod (everything else is glass, leaves or a bed with
+     * no head room), where water pushes it along the floor under lava held up by signs: it burns, and its iron floats
+     * onto hoppers that lead into a chest at the front.
+     *
+     * Kill room: x 1..3, z 1..8, floor y = 3, water y = 4 (sources at z = 1), wall signs y = 5, lava y = 6 at x = 1 and 3
+     * (hanging signs between them at x = 2), glass roof y = 7. Pod: x 6..8 (walls 5 and 9), beds z 3..4 at y = 8, glass
+     * roof y = 11, the zombie at (7, 9, 7). The villagers sleep 8 blocks above the ground, so no golem spawns outside.
+     */
+    static Plan ironFarm(Opts o) {
+        int W = 10, D = 10;
+        Ctx ctx = new Ctx();
+        String stone = M + "stone_bricks", glass = M + "glass";
+        // kill room: base, walls and floor
+        for (int x = 0; x <= 4; x++)
+            for (int z = 0; z <= 9; z++)
+                for (int y = 0; y <= 6; y++) {
+                    boolean inside = x >= 1 && x <= 3 && z >= 1 && z <= 8;
+                    if (inside && y >= 4) continue;
+                    if (x == 3 && z == 8 && (y == 1 || y == 2)) continue; // hopper chain
+                    if (x == 3 && z == 9 && (y == 1 || y == 2)) continue; // chest, glass over it
+                    ctx.put(x, y, z, y == 4 && (x == 0 || x == 4) && z >= 2 && z <= 7 ? glass : stone, 1);
+                }
+        for (int x = 1; x <= 3; x++) ctx.put(x, 3, 8, M + "hopper", 2, St.f(x < 3 ? "px" : "down"));
+        ctx.put(3, 2, 8, M + "hopper", 2);
+        ctx.put(3, 1, 8, M + "hopper", 2, St.f("pz"));
+        ctx.put(3, 1, 9, M + "chest", 2, St.f("pz"));
+        ctx.put(3, 2, 9, glass, 2); // a chest opens under glass
+        // roof of the kill room, floor of the pod
+        for (int x = 0; x <= 9; x++)
+            for (int z = 0; z <= 9; z++)
+                if (x <= 4 || z >= 2 && z <= 8) ctx.put(x, 7, z, glass, 2);
+        for (int z = 1; z <= 8; z++) {
+            ctx.put(1, 5, z, M + "oak_wall_sign", 3, St.f("px"), Ex.item(M + "oak_sign"));
+            ctx.put(3, 5, z, M + "oak_wall_sign", 3, St.f("nx"), Ex.item(M + "oak_sign"));
+            ctx.put(2, 6, z, M + "oak_hanging_sign", 3);
+            ctx.put(1, 6, z, M + "lava", 5);
+            ctx.put(3, 6, z, M + "lava", 5);
+        }
+        for (int x = 1; x <= 3; x++) ctx.put(x, 4, 1, M + "water", 4);
+        // pod: three beds in glass, open at head height toward the zombie
+        for (int x = 5; x <= 9; x++)
+            for (int z = 2; z <= 5; z++)
+                for (int y = 8; y <= 11; y++) {
+                    boolean in = x >= 6 && x <= 8 && z >= 3 && z <= 4;
+                    if (in && y <= 10) continue;
+                    if (z == 5 && y == 10 && x >= 6 && x <= 8) continue; // the slot the villagers look through
+                    ctx.put(x, y, z, glass, y == 11 ? 4 : 3);
+                }
+        for (int x = 6; x <= 8; x++) {
+            ctx.put(x, 8, 3, M + "red_bed", 3, St.bed("pz", false));
+            ctx.put(x, 8, 4, M + "red_bed", 3, St.bed("pz", true));
+        }
+        // the zombie's cell, under leaves so the sun never burns it (and no golem can spawn on top)
+        for (int x = 5; x <= 9; x++)
+            for (int z = 6; z <= 8; z++) {
+                for (int y = 8; y <= 10; y++) {
+                    if (x == 7 && z == 7 && y >= 9) continue; // the zombie stands here
+                    if (z == 6 && y == 10 && x >= 6 && x <= 8) continue; // the line of sight
+                    ctx.put(x, y, z, stone, 3);
+                }
+                ctx.put(x, 11, z, M + "oak_leaves", 4);
+            }
+        List<Spawn> spawns = new ArrayList<>();
+        for (int x = 6; x <= 8; x++) spawns.add(new Spawn(x, 8, 3, "villager", null));
+        spawns.add(new Spawn(7, 9, 7, "zombie", FARM_ZOMBIE));
+        Plan p = Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(3));
+        p.spawns = spawns;
+        return p;
+    }
+
+    /**
+     * Mob farm (dark room): an 18 x 18 dark platform 21 blocks up. Monsters spawn on four raised pads, walk off into the
+     * water channels between them, and the water carries them into the 2 x 2 hole in the middle. They fall 21 blocks onto
+     * carpets over hoppers and land with almost no health, for one or two hits through the slit at the bottom (lots of
+     * XP); what they drop goes into the chest.
+     *
+     * Platform: floor y = 21 (x, z 1..18), pads y = 22, channels x 9..10 and z 9..10 with water sources at their ends,
+     * roof y = 25, walls at 0 and 19. Shaft x, z 9..10 down to carpets at y = 1 over hoppers at y = 0, chest at (11, 0, 9).
+     */
+    static Plan mobFarm(Opts o) {
+        int W = 20, D = 20, F = 21;
+        Ctx ctx = new Ctx();
+        String stone = M + "stone_bricks", cob = M + "cobblestone";
+        for (int x = 0; x <= 19; x++)
+            for (int z = 0; z <= 19; z++) {
+                boolean wall = x == 0 || x == 19 || z == 0 || z == 19;
+                boolean hole = x >= 9 && x <= 10 && z >= 9 && z <= 10;
+                boolean chan = x >= 9 && x <= 10 || z >= 9 && z <= 10;
+                if (!hole) ctx.put(x, F, z, cob, 1);
+                if (wall) for (int y = F + 1; y <= F + 3; y++) ctx.put(x, y, z, stone, 2);
+                else if (!chan) ctx.put(x, F + 1, z, cob, 2);
+                ctx.put(x, F + 4, z, stone, 3);
+            }
+        for (int i : new int[] {9, 10}) {
+            ctx.put(i, F + 1, 1, M + "water", 4);
+            ctx.put(i, F + 1, 18, M + "water", 4);
+            ctx.put(1, F + 1, i, M + "water", 4);
+            ctx.put(18, F + 1, i, M + "water", 4);
+        }
+        // shaft
+        for (int y = 0; y < F; y++)
+            for (int x = 8; x <= 11; x++)
+                for (int z = 8; z <= 11; z++) {
+                    boolean in = x >= 9 && x <= 10 && z >= 9 && z <= 10;
+                    if (in) continue;
+                    if (x == 11 && (z == 9 || z == 10) && y <= 2) continue; // the slit and the chest
+                    ctx.put(x, y, z, stone, 1);
+                }
+        ctx.put(11, 0, 9, M + "chest", 1, St.f("px"));
+        ctx.put(11, 0, 10, stone, 1);
+        for (int z = 9; z <= 10; z++) {
+            ctx.put(11, 1, z, M + "glass", 2);
+            ctx.put(11, 2, z, M + "smooth_stone_slab", 2, St.half("bottom")); // half a block open above it: hit them there
+        }
+        ctx.put(9, 0, 9, M + "hopper", 2, St.f("px"));
+        ctx.put(9, 0, 10, M + "hopper", 2, St.f("px"));
+        ctx.put(10, 0, 10, M + "hopper", 2, St.f("nz"));
+        ctx.put(10, 0, 9, M + "hopper", 2, St.f("px"));
+        for (int x = 9; x <= 10; x++)
+            for (int z = 9; z <= 10; z++) ctx.put(x, 1, z, M + "red_carpet", 3);
+        return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(11));
+    }
+
+    /** {block id, Thai, English} of the crops a crop farm grows. */
+    public static final String[][] CROPS = {{"wheat", "ข้าวสาลี", "wheat"}, {"carrots", "แครอท", "carrots"}, {"potatoes", "มันฝรั่ง", "potatoes"}};
+
+    static int cropWidth(Opts o) {
+        return o.w == null ? 9 : Math.max(3, Math.min(15, o.w));
+    }
+
+    /**
+     * Crop farm with a water harvester: rows of wheat, carrots and potatoes on farmland. Press the button and dispensers
+     * pour water over the field: it breaks the crops and carries them onto hoppers that fill a chest. Press again and the
+     * dispensers take the water back, ready to plant again.
+     *
+     * x 1..n (walls 0 and n + 1). z 0 = dispensers (dust on top, button at x 0), z 1 = water that keeps the field wet
+     * (the dispensers pour above it), z 2..5 = farmland + crops, z 6 = hoppers into the chest at (n + 1, 0, 6), z 7 = wall.
+     * variant: null mixed rows, 0 wheat, 1 carrots, 2 potatoes.
+     */
+    static Plan cropFarm(Opts o) {
+        int n = cropWidth(o), W = n + 2, D = 8;
+        Ctx ctx = new Ctx();
+        String stone = M + "stone_bricks";
+        for (int x = 0; x <= n + 1; x++) {
+            boolean wall = x == 0 || x == n + 1;
+            ctx.put(x, 0, 0, stone, 1);
+            ctx.put(x, 0, 7, stone, 1);
+            ctx.put(x, 1, 7, stone, 1);
+            if (wall) {
+                for (int z = 1; z <= 5; z++) {
+                    ctx.put(x, 0, z, stone, 1);
+                    ctx.put(x, 1, z, stone, 1);
+                }
+                ctx.put(x, 1, 0, stone, 1);
+                if (x == 0) {
+                    ctx.put(0, 0, 6, stone, 1);
+                    ctx.put(0, 1, 6, stone, 1);
+                } else {
+                    ctx.put(x, 0, 6, M + "chest", 2, St.f("px"));
+                    ctx.put(x, 1, 6, M + "glass", 2); // holds the water, the chest still opens
+                }
+                continue;
+            }
+            ctx.put(x, 0, 1, M + "water", 3);
+            for (int z = 2; z <= 5; z++) {
+                ctx.put(x, 0, z, M + "farmland", 1);
+                int c = o.variant != null ? Math.max(0, Math.min(2, o.variant)) : (z - 2) % 3;
+                ctx.put(x, 1, z, M + CROPS[c][0], 4, null, c == 0 ? Ex.item(M + "wheat_seeds") : null);
+            }
+            ctx.put(x, 0, 6, M + "hopper", 2, St.f("px"));
+            ctx.put(x, 1, 0, M + "dispenser", 2, St.f("pz"));
+            ctx.put(x, 2, 0, M + "redstone_wire", 4);
+        }
+        ctx.put(0, 2, 0, M + "stone_button", 4, St.fh("nz", "floor"));
+        Plan p = Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(0));
+        List<Stock> stock = new ArrayList<>();
+        for (int x = 1; x <= n; x++) stock.add(new Stock(x, 1, 0, 0, M + "water_bucket", 1, null));
+        p.stock = stock;
+        return p;
+    }
+
     public static Plan generate(Opts o) {
         return switch (o.type) {
             case "smelter" -> smelter(o);
@@ -484,6 +672,9 @@ public final class RedstoneGen {
             case "cobblegen" -> cobbleGen(o);
             case "flyingmachine" -> flyingMachine(o);
             case "sorter" -> itemSorter(o);
+            case "ironfarm" -> ironFarm(o);
+            case "mobfarm" -> mobFarm(o);
+            case "cropfarm" -> cropFarm(o);
             default -> autoDoor(o);
         };
     }

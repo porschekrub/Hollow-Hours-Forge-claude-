@@ -320,7 +320,12 @@ public final class Gen {
         public Integer floors;
         /** Items the helper puts in a container once the build is done (an item sorter's filter hoppers). */
         public List<Stock> stock;
+        /** Creatures the helper brings once the build is done (an iron farm's villagers and its zombie). */
+        public List<Spawn> spawns;
     }
+
+    /** A creature (entity id without the namespace) standing at x y z once the build is done, with a name when not null. */
+    public record Spawn(int x, int y, int z, String type, String name) {}
 
     /** count of an item (id) in one slot of the container at x y z, with a name when not empty. */
     public record Stock(int x, int y, int z, int slot, String item, int count, String name) {}

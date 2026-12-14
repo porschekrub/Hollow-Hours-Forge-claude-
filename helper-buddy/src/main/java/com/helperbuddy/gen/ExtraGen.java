@@ -58,6 +58,9 @@ public final class ExtraGen {
             {"cobblegen", "เครื่องปั๊มหิน", "Cobblestone generator"},
             {"flyingmachine", "เครื่องบินสไลม์", "Slime flying machine"},
             {"sorter", "เครื่องคัดแยกของ", "Item sorter"},
+            {"ironfarm", "ฟาร์มเหล็ก", "Iron farm"},
+            {"mobfarm", "ฟาร์มม็อบ/XP", "Mob/XP farm"},
+            {"cropfarm", "ฟาร์มผักอัตโนมัติ", "Crop farm"},
             {"secrethouse", "บ้านลับ (ประตูลับ)", "Secret house (hidden door)"},
             {"basement", "บ้านมีเบสเมนต์", "House with a basement"},
             {"storage", "บ้านเก็บของ", "Storage house"},
@@ -117,6 +120,7 @@ public final class ExtraGen {
         if ("statue".equals(o.type)) return StatueGen.modelOf(o).name(th);
         if ("music".equals(o.type)) return th ? RedstoneGen.songOf(o).th() : RedstoneGen.songOf(o).en();
         if ("fruitfarm".equals(o.type)) return RedstoneGen.FRUITS[Math.floorMod(v, RedstoneGen.FRUITS.length)][th ? 0 : 1];
+        if ("cropfarm".equals(o.type) && o.variant != null) return RedstoneGen.CROPS[Math.floorMod(o.variant, RedstoneGen.CROPS.length)][th ? 1 : 2];
         return null;
     }
 
@@ -883,6 +887,9 @@ public final class ExtraGen {
             case "cobblegen":
             case "flyingmachine":
             case "sorter":
+            case "ironfarm":
+            case "mobfarm":
+            case "cropfarm":
                 return RedstoneGen.generate(o);
             case "igloo":
                 return igloo(o);

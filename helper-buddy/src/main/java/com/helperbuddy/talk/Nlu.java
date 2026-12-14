@@ -343,6 +343,9 @@ public final class Nlu {
             {"canefarm", "(ฟาร์มอ้อย|ไร่อ้อย|อ้อยอัตโนมัติ|อ้อยออโต้|sugar ?cane farm|cane farm|auto ?sugar ?cane)", false},
             {"music", "(เครื่องเล่นเพลง|เครื่องทำเพลง|เครื่องดนตรีเรดสโตน|กล่องดนตรี|เพลงโน้ตบล็อก|เพลงโน๊ตบล็อก|เพลงโน้ตบล็อค|เพลงเรดสโตน|note ?block (?:song|music|player|machine)|music (?:box|machine|player)|song (?:player|machine)|noteblock song|redstone music)", false},
             {"fruitfarm", "(ฟาร์มฟักทอง|ฟาร์มแตงโม|ฟาร์มแตง|ไร่ฟักทอง|ไร่แตงโม|ฟักทองอัตโนมัติ|แตงโมอัตโนมัติ|pumpkin farm|melon farm|auto ?pumpkin|auto ?melon)", false},
+            {"ironfarm", "(ฟาร์มเหล็ก|ฟาร์มไอรอน|ฟาร์มโกเล็ม|ฟาร์มโกเลม|ไอรอนฟาร์ม|iron ?farm|(?:iron )?golem farm)", true},
+            {"mobfarm", "(ฟาร์มม็อบ|ฟาร์มมอบ|ฟาร์มมอนสเตอร์|ฟาร์มมอน|ฟาร์ม ?xp|ฟาร์ม ?exp|ฟาร์มเอ็กซ์พี|ฟาร์มเลเวล|ฟาร์มเวล|ฟาร์มประสบการณ์|mob ?farm|monster farm|xp ?farm|exp ?farm|experience farm|mob grinder|dark ?room farm)", true},
+            {"cropfarm", "(ฟาร์มผัก|ฟาร์มพืช|ฟาร์มข้าวสาลี|ฟาร์มข้าว|ฟาร์มแครอท|ฟาร์มมันฝรั่ง|ฟาร์มกดปุ่ม|crop farm|wheat farm|carrot farm|potato farm|vegetable farm|veggie farm)", false},
             {"flyingmachine", "(เครื่องบินสไลม์|เครื่องบินเรดสโตน|เครื่องบินลูกสูบ|เครื่องบินได้|เครื่องบินอัตโนมัติ|เครื่องจักรบิน|ยานสไลม์|flying ?machine|slime ?(?:block )?(?:flying )?machine|piston ?(?:flying )?machine|redstone (?:plane|airship))", false},
             {"cobblegen", "(เครื่องปั๊มหิน|เครื่องปั้มหิน|เครื่องทำหิน|เครื่องผลิตหิน|ปั๊มหิน|cobble(?:stone)? ?gen(?:erator)?|stone generator|rock generator)", false},
             {"lamp", "(ไฟเปิดปิด|สวิตช์ไฟ|สวิทช์ไฟ|โคมไฟเรดสโตน|ไฟเรดสโตน|ไฟพื้น|light switch|redstone lamps?|lamp switch|floor lights?)", true},
@@ -509,6 +512,20 @@ public final class Nlu {
         if ("fruitfarm".equals(o.type) && o.variant == null) {
             o.variant = test("(แตงโม|แตง|melon)", t0) ? 1 : 0;
             said.add(new L(com.helperbuddy.gen.RedstoneGen.FRUITS[o.variant][0], com.helperbuddy.gen.RedstoneGen.FRUITS[o.variant][1]));
+        }
+        if ("cropfarm".equals(o.type)) {
+            if (o.variant == null) {
+                boolean w = test("(ข้าวสาลี|wheat)", t0), c = test("(แครอท|carrot)", t0), pt = test("(มันฝรั่ง|potato)", t0);
+                if (w && !c && !pt) o.variant = 0;
+                else if (c && !w && !pt) o.variant = 1;
+                else if (pt && !w && !c) o.variant = 2;
+                if (o.variant != null) said.add(new L(com.helperbuddy.gen.RedstoneGen.CROPS[o.variant][1], com.helperbuddy.gen.RedstoneGen.CROPS[o.variant][2]));
+            }
+            Matcher fm = match("(\\d+)\\s*(?:ช่อง|คอลัมน์|แถว|blocks? wide|wide|columns?|rows?)", n);
+            if (fm != null) {
+                o.w = Math.max(3, Math.min(15, Integer.parseInt(fm.group(1))));
+                said.add(new L("กว้าง " + o.w, o.w + " wide"));
+            }
         }
         if ("sorter".equals(o.type)) {
             Matcher fm = match("(\\d+)\\s*(?:ช่อง|ชนิด|อย่าง|แบบ|kinds?|slots?|items?|types?)", n);
@@ -1322,6 +1339,14 @@ public final class Nlu {
         if (t.equals("?") || t.equals("ช่วย") || has(t, "help", "ทำอะไรได้", "คำสั่ง", "วิธีใช้", "สอนใช้", "ใช้ยังไง", "สั่งอะไรได้", "what can you do", "commands"))
             return new Intent("help");
         if (has(t, "ยกเลิก", "cancel", "abort", "nevermind", "never mind", "forget it")) return new Intent("cancel");
+        // building a farm ("สร้างฟาร์มเหล็ก", "build a wheat farm") is a build, not farming, mining or hunting
+        String farmType = matchNewType(t);
+        if ("ironfarm".equals(farmType) || "mobfarm".equals(farmType)
+                || "cropfarm".equals(farmType) && has(t, "สร้าง", "build", "construct", "create", "อัตโนมัติ", "ออโต้", "auto")) {
+            Intent i = new Intent("house");
+            i.house = parseHouse(t);
+            return i;
+        }
         if (has(t, "หนังสือสั่งงาน", "หนังสือคำสั่ง", "สมุดสั่งงาน", "command book", "order book")) return new Intent("book");
         // things lying on the ground, and what was lost when the player died
         if (test("(เก็บของ|เอาของ|ไปเอาของ|หาของ).*(ที่|ตรงที่|ตอน)(ฉัน|เรา|ผม|กู|ข้า|หนู)?ตาย|ของที่(ฉัน|เรา|ผม|กู)?ตาย|(get|recover|fetch|bring|collect|grab|pick up|find) (back )?my (stuff|items|things|loot|gear)"
@@ -1477,7 +1502,7 @@ public final class Nlu {
                 "คฤหาสน์", "mansion", "villa", "วิลล่า", "หลบภัย", "safe house", "safehouse", "เซฟเฮ", "shelter", "อีกหลัง", "ที่หลบภัย", "ที่พัก", "base", "cabin",
                 "cottage", "hut", "กระท่อม", "building", "อาคาร", "ตึก", "farmhouse", "ฟาร์มเฮาส์")
                 && !has(t, "กลับบ้าน", "go home", "กลับไปบ้าน", "ไปบ้าน", "ถึงบ้าน", "home base");
-        if ((matchNewType(t) != null && !has(t, "ขุดแร่", "ตัดไม้", "กลับบ้าน")) || houseWords) {
+        if ((matchNewType(t) != null && !has(t, "ขุดแร่", "ตัดไม้", "กลับบ้าน") && !"cropfarm".equals(matchNewType(t))) || houseWords) {
             Intent i = new Intent("house");
             i.house = parseHouse(t);
             return i;
