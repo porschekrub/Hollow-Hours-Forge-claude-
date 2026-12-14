@@ -64,6 +64,15 @@ public final class Actions {
             }
             case "gather" -> say(p, h, "collect " + a.getString("what"));
             case "talk" -> Talk.handle(p, h, a.getString("text"));
+            case "trait_next" -> {
+                com.helperbuddy.talk.MoodCore.Trait[] all = com.helperbuddy.talk.MoodCore.Trait.values();
+                Talk.handle(p, h, "personality " + all[(h.feelings().trait().ordinal() + 1) % all.length].id(), false);
+            }
+            case "sulk_next" -> {
+                int n = (h.feelings().sulk + 1) % 4;
+                Talk.handle(p, h, new String[] {"never sulk", "sulk a little", "sulk normally", "sulk easily"}[n], false);
+            }
+            case "pranks_toggle" -> Talk.handle(p, h, h.feelings().pranks ? "no pranks" : "pranks ok", false);
             case "toggle" -> {
                 String k = a.getString("k");
                 h.settings.set(k, !h.settings.get(k));

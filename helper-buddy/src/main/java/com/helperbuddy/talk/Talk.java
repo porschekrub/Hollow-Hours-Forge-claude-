@@ -173,11 +173,53 @@ public final class Talk {
         // with a real AI set up, it reads every typed sentence first (orders, chat, questions); the built-in brain is the
         // fallback when the AI can't be reached. Menu buttons stay on the built-in brain (instant, exact).
         if (typed) Persona.observe(p, text);
-        if (typed && AiBridge.enabled() && HBConfig.AI_FOR_COMMANDS.get() && !instant(text)) {
+        boolean ai = typed && AiBridge.enabled() && HBConfig.AI_FOR_COMMANDS.get() && !instant(text);
+        // what it feels: kind words cheer it up, insults hurt (the AI says it in its own words, the built-in brain here)
+        MoodCore.Heard heard = MoodCore.hear(text);
+        boolean answered = typed && h.brain().pranks().hear(p, heard, !ai);
+        Nlu.Intent kind = Nlu.parse(text);
+        if (!h.brain().pranks().order(p, kind.k, text, heard)) return;
+        if (ai) {
             aiUnderstand(p, h, text, true);
             return;
         }
+        // just kind words (it has already answered them)
+        if (answered && (kind.k.equals("thanks") || kind.k.equals("hello") || kind.k.equals("unknown"))) return;
         local(p, h, text, true);
+    }
+
+    /** Its character: "random", a trait id, or "?" (which one is it). */
+    static void cmdTrait(ServerPlayer p, HelperEntity h, @Nullable String what) {
+        com.helperbuddy.entity.Feelings f = h.feelings();
+        if (what == null || what.equals("?")) {
+            say(p, h, "ผมนิสัย" + f.trait().th + " ตอนนี้" + f.feel().th + " (เปลี่ยนได้ เช่น \"นิสัยขี้อ้อน\" หรือ \"นิสัยสุ่ม\")",
+                    "I'm " + f.trait().en + ", feeling " + f.feel().en + " right now (you can change it: \"personality clingy\" or \"personality random\")");
+            return;
+        }
+        MoodCore.Trait t = what.equals("random") ? MoodCore.Trait.random(Persona.R) : MoodCore.Trait.of(what);
+        if (t == null) return;
+        f.trait = t;
+        f.chosen = !what.equals("random");
+        // a new character settles in slowly: the mood moves halfway toward its usual self
+        f.mood = (f.mood + t.base) / 2;
+        String[] l = switch (t) {
+            case CHEERFUL -> new String[] {"เย้! ต่อไปนี้ผมจะร่าเริงสุดๆ", "Yay! Sunshine mode on!"};
+            case LAZY -> new String[] {"ได้... หาวว ขอนอนก่อนนะ", "Okay... *yawn*... can I nap first?"};
+            case GRUMPY -> new String[] {"เหอะ ก็ได้ ขี้บ่นก็ขี้บ่น", "Hmph. Fine. Grumpy it is."};
+            case PLAYFUL -> new String[] {"อิอิ ระวังตัวไว้ให้ดีนะ", "Hehe, better watch your back."};
+            case SHY -> new String[] {"อ...อืม ได้ครับ", "O-okay..."};
+            case CLINGY -> new String[] {"ต่อไปนี้จะติดคุณแจเลย ห้ามทิ้งกันนะ", "I'm sticking to you now. Don't you dare leave me!"};
+        };
+        say(p, h, l[0] + (what.equals("random") ? " (สุ่มได้นิสัย" + t.th + ")" : ""), l[1] + (what.equals("random") ? " (rolled: " + t.en + ")" : ""));
+    }
+
+    /** "How are you feeling?": its mood in its own words. */
+    static boolean feelingAnswer(ServerPlayer p, HelperEntity h, String text) {
+        if (!MoodCore.hear(text).asksFeeling()) return false;
+        com.helperbuddy.entity.Feelings f = h.feelings();
+        String[] l = MoodCore.feelingLine(f.feel(), f.trait(), f.bond, Persona.R);
+        say(p, h, l[0], l[1]);
+        return true;
     }
 
     static net.minecraft.nbt.CompoundTag plantSpec(Nlu.Intent it) {
@@ -194,6 +236,7 @@ public final class Talk {
 
     /** The built-in Thai/English brain. */
     static void local(ServerPlayer p, HelperEntity h, String text, boolean allowAi) {
+        if (feelingAnswer(p, h, text)) return;
         // questions first (knowledge / small talk)
         if (Nlu.isQuestion(text)) {
             String kb = SmallTalk.reply(Nlu.norm(text), ctx(h, p), th(p));
@@ -219,10 +262,10 @@ public final class Talk {
     }
 
     static final List<String> NOT_ORDERS = List.of("help", "status", "level", "hello", "thanks", "hungry", "book", "name", "repeat", "cancel", "resume",
-            "locate", "remember", "recall", "forget", "persona", "chatty", "lang", "whatis", "around", "mods", "speed", "outfit");
+            "locate", "remember", "recall", "forget", "persona", "chatty", "lang", "whatis", "around", "mods", "speed", "outfit", "trait", "pranks", "sulk");
     /** answered or done on the spot, also in the middle of a chain of orders */
     static final List<String> QUERY = List.of("help", "status", "level", "hello", "thanks", "hungry", "book", "name", "remember", "recall", "forget", "persona", "chatty", "lang", "whatis",
-            "around", "mods", "speed", "outfit", "fightback");
+            "around", "mods", "speed", "outfit", "fightback", "trait", "pranks", "sulk");
     static final List<String> PLAN_ONLY = List.of("goto", "wait", "deposit", "eat", "cook", "guard");
 
     static SmallTalk.Ctx ctx(HelperEntity h, ServerPlayer p) {
@@ -412,6 +455,19 @@ public final class Talk {
                 h.settings.set("chatty", it.on);
                 if (it.on) say(p, h, "ได้ครับ คุยเล่นได้เหมือนเดิมแล้วนะ", "Alright, small talk is back on");
                 else say(p, h, "ได้ครับ ต่อไปนี้ผมจะพูดเท่าที่จำเป็น", "Got it. I'll only say what's needed from now on");
+            }
+            case "trait" -> cmdTrait(p, h, it.text);
+            case "pranks" -> {
+                h.feelings().pranks = it.on;
+                if (!it.on) h.brain().pranks().cancel(true);
+                say(p, h, it.on ? "เย้! เตรียมตัวโดนแกล้งได้เลย อิอิ" : "โอเค ไม่แกล้งแล้วก็ได้... (เสียดาย)", it.on ? "Yes! Watch your back, hehe" : "Okay, no more pranks... (boo)");
+            }
+            case "sulk" -> {
+                int n = it.n == null ? 2 : Math.max(0, Math.min(3, it.n));
+                h.feelings().sulk = n;
+                if (n == 0) h.feelings().mood = Math.max(h.feelings().mood, 0);
+                say(p, h, n == 0 ? "ได้ครับ ต่อไปนี้ไม่งอนแล้ว สั่งอะไรก็ทำ" : "ได้ครับ ต่อไปนี้" + MoodCore.SULK_NAMES[n][0] + "นะ",
+                        n == 0 ? "Okay, no more sulking. Whatever you say goes" : "Okay, from now on I " + MoodCore.SULK_NAMES[n][1]);
             }
             case "persona" -> {
                 h.setPersona(it.text);
@@ -1317,7 +1373,7 @@ public final class Talk {
             + "\"where is my home\", \"where did i die\", \"where is <player name>\", \"where am i\", \"where are you\". Leading the way (it walks ahead of the player, any distance): \"take me to ...\" with the same "
             + "endings, \"take me to the nether\", \"take me to the end\", \"take me there\" (the place asked about last).\n"
             + "- About the helper: \"status\", \"speed up\", \"speed max\" (works as fast as it can), \"speed down\", \"speed normal\", \"outfit <blue|red|green|purple|orange|black|knight|ninja|chef|pirate|astronaut|"
-            + "wizard|santa|farmer|robot|miner|doctor|police|random>\", \"your name is <name>\", \"be polite\", \"be sassy\", \"be rude\", \"talk like me\", \"be quiet\" (talks only when needed), \"you can talk\", \"speak <language>\", "
+            + "wizard|santa|farmer|robot|miner|doctor|police|random>\", \"your name is <name>\", \"be polite\", \"be sassy\", \"be rude\", \"talk like me\", \"personality <cheerful|lazy|grumpy|playful|shy|clingy|random>\" (its character), \"no pranks\", \"pranks ok\", \"never sulk\", \"sulk a little\", \"sulk normally\", \"sulk easily\", \"be quiet\" (talks only when needed), \"you can talk\", \"speak <language>\", "
             + "\"remember that <fact>\", \"what do you remember\", \"forget <fact>\", \"what is this\" (what the player holds or looks at), \"what's around\", \"what mods\".\n"
             + "RULES:\n"
             + "1. If the player wants anything done, ALWAYS give commands. Pick the most likely meaning yourself instead of asking back; never refuse something these commands can do, however it was phrased "
@@ -1369,7 +1425,10 @@ public final class Talk {
                 + (h.level() == p.level() ? ", " + (int) h.distanceTo(p) + " blocks from the player" : ", another dimension than the player")
                 + ", working speed: " + HelperEntity.SPEED_NAMES[h.speedLevel()][1] + ", outfit: " + h.outfitName(false) + ".";
         if (!h.settings.get("chatty")) me += " The player asked the helper to talk less: keep \"reply\" empty unless they asked a question.";
-        return " " + personaForAi(h, p) + me + " " + Knowledge.forAi(p, h) + (mem.isEmpty() ? "" : " " + mem);
+        com.helperbuddy.entity.Feelings f = h.feelings();
+        String feel = " " + MoodCore.forAi(f.trait(), f.mood, f.bond, f.sulk, f.pranks && HBConfig.TROLLING.get(), f.favourite.replace("minecraft:", "").replace('_', ' '))
+                + (HBConfig.MIX_ENGLISH.get() ? " When speaking Thai, mixing in a few everyday English words the way Thai people do is welcome (not every sentence)." : "");
+        return " " + personaForAi(h, p) + feel + me + " " + Knowledge.forAi(p, h) + (mem.isEmpty() ? "" : " " + mem);
     }
 
     /** The AI was set up anew in the game: forget what failed with the old settings. */

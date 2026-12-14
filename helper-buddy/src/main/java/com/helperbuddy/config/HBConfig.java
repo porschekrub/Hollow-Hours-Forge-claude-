@@ -14,7 +14,7 @@ public final class HBConfig {
     public static final ForgeConfigSpec.BooleanValue AI_ENABLED, AI_FOR_COMMANDS, AI_FOR_CHAT, AI_FOR_BUILDING;
     public static final ForgeConfigSpec.ConfigValue<String> STYLE, VOICE, VOICE_MODEL, VOICE_NAME, VOICE_PROVIDER, VOICE_KEY;
     public static final ForgeConfigSpec.BooleanValue THAI_VOICE_DOWNLOAD;
-    public static final ForgeConfigSpec.BooleanValue TROLLING, BANTER, MEMORY, KEEP_LOADED, EXPLORE, LISTEN;
+    public static final ForgeConfigSpec.BooleanValue TROLLING, MIX_ENGLISH, BANTER, MEMORY, KEEP_LOADED, EXPLORE, LISTEN;
     public static final ForgeConfigSpec.DoubleValue TROLL_CHANCE, VOICE_VOLUME;
     public static final ForgeConfigSpec.ConfigValue<String> AI_PROVIDER, AI_KEY, AI_MODEL, AI_URL;
     public static final ForgeConfigSpec.IntValue AI_TIMEOUT, AI_MAX_BUILD, AI_BUILDS_PER_DAY, AI_COMMANDS_PER_DAY;
@@ -49,8 +49,10 @@ public final class HBConfig {
         STYLE = b.comment("How helpers talk (each helper can be told otherwise in chat: \"be polite\" / \"be sassy\" / \"be rude\"):",
                 "auto = it talks the way you do (polite when you are polite, cheeky when you are casual, rough when you swear at it),",
                 "polite = always nice, sassy = cheeky, teases you a little, rude = rough, swears now and then").define("talkStyle", "auto");
-        TROLLING = b.comment("Sassy / rude helpers sometimes play tricks (with Hollow Hours: when a ghost comes it may dig a hole and hide instead of helping)").define("trolling", true);
+        TROLLING = b.comment("Helpers sometimes play tricks: hide and jump out at you, sneak up looking spooky, nibble a cake, pinch a snack and give it back, beg for a treat, change clothes "
+                + "(and sassy / rude ones with Hollow Hours may dig a hole and hide from a ghost). Each helper can also be told \"no pranks\". They never break your builds").define("trolling", true);
         TROLL_CHANCE = b.comment("How often a trick happens when it can (0 - 1)").defineInRange("trickChance", 0.1, 0.0, 1.0);
+        MIX_ENGLISH = b.comment("Helpers speaking Thai mix in a few everyday English words now and then (ok, chill, no way ...), like people do").define("mixEnglish", true);
         BANTER = b.comment("Helpers near each other talk to each other now and then (a few lines, every half hour or so)").define("helpersTalk", true);
         MEMORY = b.comment("Helpers remember you across every world and server on this computer (config/helperbuddy-memory.json)").define("memory", true);
         b.pop();

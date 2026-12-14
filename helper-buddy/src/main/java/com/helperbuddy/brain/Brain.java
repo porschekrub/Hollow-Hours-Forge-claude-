@@ -35,6 +35,7 @@ public final class Brain {
     final Tasks tasks;
     final FarmJob farm;
     final Antics antics;
+    final Pranks pranks;
     private final Map<String, Long> cooldowns = new HashMap<>();
     long t;
     private int followTpCd;
@@ -55,6 +56,7 @@ public final class Brain {
         tasks = new Tasks(this);
         farm = new FarmJob(this);
         antics = new Antics(this);
+        pranks = new Pranks(this);
         load(h.jobs);
     }
 
@@ -106,6 +108,10 @@ public final class Brain {
         return antics;
     }
 
+    public Pranks pranks() {
+        return pranks;
+    }
+
     public ServerLevel level() {
         return (ServerLevel) h.level();
     }
@@ -147,6 +153,7 @@ public final class Brain {
         if (t % 20 == 0) updateStatus();
         if (t % 20 == 7) watchdog();
         if (antics.tick()) return;
+        if (pranks.tick()) return;
         care.tick();
         plan.tick();
         if (t % 10 == 3) combat.scan();
@@ -426,6 +433,7 @@ public final class Brain {
         h.jobs.remove("goto");
         h.jobs.remove("guide");
         antics.endHide();
+        pranks.cancel(true);
         h.setWorking(false);
     }
 

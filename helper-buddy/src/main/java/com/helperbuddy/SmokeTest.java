@@ -149,6 +149,7 @@ public final class SmokeTest {
 
     static void staticChecks() {
         aiToolChecks();
+        moodChecks();
         // every block of every building exists in Java
         Set<String> missing = new TreeSet<>();
         int plans = 0, blocks = 0;
@@ -635,6 +636,52 @@ public final class SmokeTest {
                 level.setBlock(pp.offset(x, y, 0), net.minecraft.world.level.block.Blocks.NETHER_PORTAL.defaultBlockState()
                         .setValue(net.minecraft.world.level.block.NetherPortalBlock.AXIS, Direction.Axis.X), 2 | 16);
         HelperBuddy.LOG.info("[smoke] skills started");
+    }
+
+    /** Characters, moods, sulking and making up: the pure parts. */
+    static void moodChecks() {
+        java.util.Random r = new java.util.Random(7);
+        com.helperbuddy.talk.MoodCore.Heard h = com.helperbuddy.talk.MoodCore.hear("ขอโทษนะ เก่งมากเลย");
+        check(h.sorry() && h.praise(), "mood hears sorry and praise");
+        check(com.helperbuddy.talk.MoodCore.hear("โง่จริงๆ").insult(), "mood hears an insult");
+        check(!com.helperbuddy.talk.MoodCore.hear("ไม่ได้ว่าโง่นะ").insult(), "a denied insult is no insult");
+        check(com.helperbuddy.talk.MoodCore.hear("เป็นไงบ้าง").asksFeeling(), "mood hears how are you");
+        check(com.helperbuddy.talk.MoodCore.moodDelta(com.helperbuddy.talk.MoodCore.hear("sorry, you're awesome"), com.helperbuddy.talk.MoodCore.Trait.GRUMPY, -80) > 0, "making up raises the mood");
+        // never refuses safety orders, never when it never sulks, never in a good mood
+        for (String safe : new String[]{"come", "follow", "stay", "cancel", "rescue", "fight"})
+            for (int i = 0; i < 200; i++)
+                check(com.helperbuddy.talk.MoodCore.decide(safe, -100, com.helperbuddy.talk.MoodCore.Trait.GRUMPY, 3, false, false, 0, r) != com.helperbuddy.talk.MoodCore.Answer.REFUSE, "never refuses " + safe);
+        int refused = 0;
+        for (int i = 0; i < 400; i++) {
+            check(com.helperbuddy.talk.MoodCore.decide("chop", -100, com.helperbuddy.talk.MoodCore.Trait.GRUMPY, 0, false, false, 0, r) != com.helperbuddy.talk.MoodCore.Answer.REFUSE, "never refuses when told never to sulk");
+            check(com.helperbuddy.talk.MoodCore.decide("chop", 40, com.helperbuddy.talk.MoodCore.Trait.LAZY, 3, false, false, 0, r) != com.helperbuddy.talk.MoodCore.Answer.REFUSE, "never refuses in a good mood");
+            check(com.helperbuddy.talk.MoodCore.decide("chop", -100, com.helperbuddy.talk.MoodCore.Trait.GRUMPY, 3, true, false, 0, r) != com.helperbuddy.talk.MoodCore.Answer.REFUSE, "asking again always works");
+            if (com.helperbuddy.talk.MoodCore.decide("chop", -90, com.helperbuddy.talk.MoodCore.Trait.GRUMPY, 3, false, false, 0, r) == com.helperbuddy.talk.MoodCore.Answer.REFUSE) refused++;
+        }
+        check(refused > 40 && refused < 300, "a furious helper sometimes says no (" + refused + " of 400)");
+        // moods come back slowly, not all at once
+        int m = -80;
+        int after = com.helperbuddy.talk.MoodCore.drift(m, com.helperbuddy.talk.MoodCore.Trait.CHEERFUL, 50);
+        check(after > m && after - m <= 5, "the mood comes back slowly (" + m + " -> " + after + ")");
+        check(Nlu.parse("นิสัยแบบขี้อ้อน").k.equals("trait") && "clingy".equals(Nlu.parse("นิสัยแบบขี้อ้อน").text), "nlu trait th");
+        check("lazy".equals(Nlu.parse("personality lazy").text), "nlu trait en");
+        check("random".equals(Nlu.parse("นิสัยสุ่มเลย").text), "nlu trait random");
+        check(Nlu.parse("อย่าแกล้งนะ").k.equals("pranks") && !Nlu.parse("อย่าแกล้งนะ").on, "nlu no pranks");
+        check(Nlu.parse("ห้ามงอน").k.equals("sulk") && Nlu.parse("ห้ามงอน").n == 0, "nlu never sulk");
+        check(Nlu.parse("ตัดไม้ 20 ท่อน").k.equals("chop"), "pranks words don't break chop");
+        // it's all saved
+        com.helperbuddy.entity.Feelings f = new com.helperbuddy.entity.Feelings();
+        f.born(r);
+        f.trait = com.helperbuddy.talk.MoodCore.Trait.SHY;
+        f.mood = -33;
+        f.bond = 77;
+        f.sulk = 1;
+        f.pranks = true;
+        com.helperbuddy.entity.Feelings g = new com.helperbuddy.entity.Feelings();
+        g.load(f.save());
+        check(g.trait == com.helperbuddy.talk.MoodCore.Trait.SHY && g.mood == -33 && g.bond == 77 && g.sulk == 1 && g.pranks && g.favourite.equals(f.favourite), "feelings are saved");
+        check(!com.helperbuddy.talk.MoodCore.forAi(com.helperbuddy.talk.MoodCore.Trait.GRUMPY, -50, 30, 2, true, "minecraft:cake").isEmpty(), "the AI hears the mood");
+        HelperBuddy.LOG.info("[smoke] moods: characters, sulking, making up and saving work ({} of 400 furious asks refused)", refused);
     }
 
     static void check(boolean ok, String what) {

@@ -380,7 +380,7 @@ public class HelperScreen extends Screen {
         setInitialFocus(talkBox);
         btn(262, 160, 50, "ส่ง", "Send", b -> sendTalk());
         String[][] ex = {{"ตัดไม้ 20 ท่อน แล้วเอามาให้", "chop 20 logs then bring them to me"}, {"สร้างโรงแรม 3 ชั้น", "build a hotel with 3 floors"},
-                {"ขุดเพชรจนกระเป๋าเต็ม", "mine diamonds until your bag is full"}, {"คราฟต์คบเพลิง 16 อัน", "craft 16 torches"}};
+                {"ขุดเพชรจนกระเป๋าเต็ม", "mine diamonds until your bag is full"}};
         int y = 40;
         for (String[] e : ex) {
             final String s = th() ? e[0] : e[1];
@@ -390,6 +390,15 @@ public class HelperScreen extends Screen {
             });
             y += 22;
         }
+        // its character: picked at random when it was born, yours to change
+        CompoundTag fe = d.getCompound("feel");
+        String[] sulks = th() ? new String[] {"ไม่งอนเลย", "งอนนิดหน่อย", "งอนปกติ", "งอนง่าย"} : new String[] {"never", "a little", "normal", "easily"};
+        y = 108;
+        btn(8, y, 150, "นิสัย: §b" + fe.getString("traitTh") + " §7>", "Character: §b" + fe.getString("traitEn") + " §7>", b -> act("trait_next"));
+        btn(162, y, 150, "งอน: §b" + sulks[Math.max(0, Math.min(3, fe.getInt("sulk")))] + " §7>", "Sulks: §b" + sulks[Math.max(0, Math.min(3, fe.getInt("sulk")))] + " §7>", b -> act("sulk_next"));
+        y += 22;
+        boolean pr = fe.getBoolean("pranks");
+        btn(8, y, 150, "แกล้งเล่น: " + (pr ? "§aเปิด" : "§7ปิด"), "Pranks: " + (pr ? "§aON" : "§7OFF"), b -> act("pranks_toggle"));
     }
 
     // ------------------------------------------------------------------ AI: which one, its key, the language and the way of talking
@@ -859,6 +868,9 @@ public class HelperScreen extends Screen {
         g.drawString(font, t("§fพิมพ์คุยหรือสั่งงานเป็นประโยคธรรมดา (ไทยหรืออังกฤษ)", "§fTalk or give orders in plain sentences (Thai or English)"), left + 8, top + 8, 0xFFFFFF);
         g.drawString(font, t("§7สั่งหลายอย่างต่อกันได้ด้วย \"แล้ว\"  • ตัวอย่าง:", "§7Chain orders with \"then\"  • Examples:"), left + 8, top + 22, 0xFFFFFF);
         if (d.getBoolean("ai")) g.drawString(font, t("§bAI เปิดอยู่: ผมเข้าใจได้แทบทุกประโยค", "§bAI is on: I understand almost anything"), left + 8, top + 184, 0xFFFFFF);
+        CompoundTag fe = d.getCompound("feel");
+        if (fe.contains("trait")) g.drawString(font, t("§7อารมณ์: §f" + fe.getString("feelTh") + " §7ความชอบคุณ: §f" + fe.getInt("bond") + "/100",
+                "§7Mood: §f" + fe.getString("feelEn") + " §7Likes you: §f" + fe.getInt("bond") + "/100"), left + 166, top + 136, 0xFFFFFF);
     }
 
     @Override

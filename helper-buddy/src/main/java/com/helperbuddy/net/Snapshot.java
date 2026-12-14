@@ -39,6 +39,19 @@ public final class Snapshot {
         t.put("tool", Compat.saveStack(h.tool()));
         t.putInt("bagUsed", Bag.usedSlots(h));
         t.putInt("bagSize", h.bag.getContainerSize());
+        // its character and mood
+        com.helperbuddy.entity.Feelings fe = h.feelings();
+        CompoundTag feel = new CompoundTag();
+        feel.putString("trait", fe.trait().id());
+        feel.putString("traitTh", fe.trait().th);
+        feel.putString("traitEn", fe.trait().en);
+        feel.putString("feelTh", fe.feel().th);
+        feel.putString("feelEn", fe.feel().en);
+        feel.putInt("mood", fe.mood);
+        feel.putInt("bond", fe.bond);
+        feel.putInt("sulk", fe.sulk);
+        feel.putBoolean("pranks", fe.pranks);
+        t.put("feel", feel);
         CompoundTag flags = new CompoundTag();
         for (Map.Entry<String, Boolean> e : h.settings.flags().entrySet()) flags.putBoolean(e.getKey(), e.getValue());
         t.put("flags", flags);

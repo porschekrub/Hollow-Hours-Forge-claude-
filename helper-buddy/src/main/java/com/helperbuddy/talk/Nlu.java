@@ -1092,6 +1092,53 @@ public final class Nlu {
                 return i;
             }
         }
+        // its character, its pranks, how easily it sulks
+        if (test("(อย่า|ห้าม|เลิก|ไม่ต้อง|หยุด)(แอบ)?แกล้ง|ไม่เอา(การ)?แกล้ง|\\bno (more )?(pranks|tricks)\\b|stop (pranking|playing tricks|the pranks)|don'?t prank", t)) {
+            Intent i = new Intent("pranks");
+            i.on = false;
+            return i;
+        }
+        if (test("แกล้ง(ได้|เล่นได้|ได้เลย|ได้นะ)|(เล่น)?แกล้งกันได้|you can prank|pranks? (are )?(ok|fine|on)|prank me|play tricks", t)) {
+            Intent i = new Intent("pranks");
+            i.on = true;
+            return i;
+        }
+        if (test("(อย่า|ห้าม|เลิก|ไม่ต้อง)(งอน|โกรธ|เหวี่ยง)|ไม่งอน(เลย|แล้ว)?(นะ)?$|\\bnever sulk|don'?t sulk|no sulking|stop sulking forever|always obey", t)) {
+            Intent i = new Intent("sulk");
+            i.n = 0;
+            return i;
+        }
+        if (test("งอน(ได้|ง่าย|เยอะ|บ่อย|ปกติ|ตามปกติ)|เอาแต่ใจ(ได้)?|ขี้งอน|sulk (more|easily|whenever|normally|sometimes)|you can sulk|be moody|have moods", t)) {
+            Intent i = new Intent("sulk");
+            i.n = test("ง่าย|เยอะ|บ่อย|ขี้งอน|more|easily", t) ? 3 : 2;
+            return i;
+        }
+        if (test("งอน(น้อย|นิดหน่อย|น้อยๆ|น้อยลง)|sulk (less|a little)", t)) {
+            Intent i = new Intent("sulk");
+            i.n = 1;
+            return i;
+        }
+        Matcher tm = match("(?:นิสัย|ลักษณะนิสัย|บุคลิก|personality|character)\\s*(?:แบบ|เป็น|ให้เป็น|ให้|=|:|is|to)?\\s*(\\S+(?:\\s\\S+)?)", t);
+        if (tm == null) tm = match("^(?:เป็น|ทำตัว|ทำตัวให้|be)\\s*(?:คน|a |an )?(ร่าเริง|ขี้เกียจ|ขี้บ่น|ขี้แกล้ง|ขี้อาย|ขี้อ้อน|ขี้เล่น|ซน|cheerful|lazy|grumpy|playful|shy|clingy)", t);
+        if (tm != null) {
+            String w = tm.group(1).replaceAll("(หน่อย|นะ|ครับ|ค่ะ|ดิ|สิ|ที|please)+$", "").trim();
+            if (test("^(สุ่ม|random|any|อะไรก็ได้)", w)) {
+                Intent i = new Intent("trait");
+                i.text = "random";
+                return i;
+            }
+            MoodCore.Trait tr = MoodCore.Trait.find(w);
+            if (tr != null) {
+                Intent i = new Intent("trait");
+                i.text = tr.id();
+                return i;
+            }
+            if (test("(อะไร|ยังไง|ไง|แบบไหน|what|\\?)", w) || w.isEmpty()) {
+                Intent i = new Intent("trait");
+                i.text = "?";
+                return i;
+            }
+        }
         // how much it talks
         if (test("เงียบ|หุบปาก|พูดน้อย|พูดมาก|พูดเยอะ(ไป|เกิน|จัง)|เลิกพูด|หยุดพูด|ไม่ต้องพูด|อย่าพูด|ไม่ต้องคุย|รำคาญ|\\b(be )?quiet\\b|shut up|talk less|stop talking|too chatty|talk too much|\\bsilence\\b|less talk", t)
                 && !test("ไม่ต้องเงียบ|เลิกเงียบ|don'?t be quiet", t)) {

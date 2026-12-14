@@ -75,6 +75,8 @@ public class HelperEntity extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(HelperEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> SITTING = SynchedEntityData.defineId(HelperEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> WORKING = SynchedEntityData.defineId(HelperEntity.class, EntityDataSerializers.BOOLEAN);
+    /** a prank: it looks spooky for a moment */
+    private static final EntityDataAccessor<Boolean> SCARY = SynchedEntityData.defineId(HelperEntity.class, EntityDataSerializers.BOOLEAN);
 
     public static final int MAX_LEVEL = 4;
     public static final int[] LEVEL_XP = {0, 150, 450, 1000};
@@ -131,6 +133,7 @@ public class HelperEntity extends PathfinderMob implements GeoEntity {
     /** the mod's own voice it speaks with (VoiceCatalog id; "" = one picked by its id) */
     private String modVoice = "";
     public final Settings settings = new Settings();
+    private final Feelings feelings = new Feelings();
     public final SimpleContainer bag = new SimpleContainer(36);
     private float xp;
     @Nullable
@@ -183,6 +186,7 @@ public class HelperEntity extends PathfinderMob implements GeoEntity {
         entityData.define(SKIN, 0);
         entityData.define(SITTING, false);
         entityData.define(WORKING, false);
+        entityData.define(SCARY, false);
     }
 
     @Override
@@ -267,6 +271,20 @@ public class HelperEntity extends PathfinderMob implements GeoEntity {
 
     public String rawName() {
         return entityData.get(HNAME);
+    }
+
+    /** Its character and mood (a random character the first time it is asked). */
+    public Feelings feelings() {
+        if (feelings.trait == null) feelings.born(new java.util.Random(getUUID().getLeastSignificantBits()));
+        return feelings;
+    }
+
+    public boolean scary() {
+        return entityData.get(SCARY);
+    }
+
+    public void setScary(boolean s) {
+        entityData.set(SCARY, s);
     }
 
     public int skin() {
@@ -453,7 +471,9 @@ public class HelperEntity extends PathfinderMob implements GeoEntity {
         if (src.getEntity() instanceof Player p && isOwner(p)) {
             // the owner tapping it: a little hop, no damage (and a remark)
             if (onGround()) setDeltaMovement(getDeltaMovement().add(0, 0.25, 0));
-            if (brain().cooldown("hitByOwner", 20 * 8) && getRandom().nextInt(3) == 0) brain().antics().quip("hitByOwner");
+            boolean spoke = brain().cooldown("hitByOwner", 20 * 8) && getRandom().nextInt(3) == 0;
+            if (spoke) brain().antics().quip("hitByOwner");
+            brain().pranks().hitByOwner(!spoke);
             return false;
         }
         boolean r = super.hurt(src, amount);
@@ -612,6 +632,7 @@ public class HelperEntity extends PathfinderMob implements GeoEntity {
             Care.feed(sp, this, held);
             return InteractionResult.CONSUME;
         }
+        if (!p.isShiftKeyDown() && brain().pranks().gift(sp, held)) return InteractionResult.CONSUME;
         if (p.isShiftKeyDown()) {
             openBag(sp);
             return InteractionResult.CONSUME;
@@ -656,6 +677,7 @@ public class HelperEntity extends PathfinderMob implements GeoEntity {
         t.putString("HName", rawName());
         t.putString("Mode", mode().name());
         t.put("Settings", settings.save());
+        t.put("Feelings", feelings().save());
         t.putFloat("Xp", xp);
         t.putBoolean("KO", isKO());
         t.putFloat("KoHp", koHp);
@@ -683,6 +705,7 @@ public class HelperEntity extends PathfinderMob implements GeoEntity {
         setHelperName(t.getString("HName"));
         entityData.set(MODE, Mode.of(t.getString("Mode")).name());
         settings.load(t.getCompound("Settings"));
+        feelings.load(t.getCompound("Feelings"));
         xp = t.getFloat("Xp");
         entityData.set(LEVEL, levelFromXp(xp));
         entityData.set(KO, t.getBoolean("KO"));

@@ -16,6 +16,8 @@ public class HelperModel extends GeoModel<HelperEntity> {
     static final ResourceLocation MODEL = HelperBuddy.id("geo/entity/helper.geo.json");
     static final ResourceLocation ANIMS = HelperBuddy.id("animations/entity/helper.animation.json");
     static final ResourceLocation[] TEX = new ResourceLocation[HelperEntity.SKINS];
+    /** the look it puts on to scare its owner (a prank) */
+    static final ResourceLocation SCARY = HelperBuddy.id("textures/entity/helper/helper_scary.png");
 
     static {
         for (int i = 0; i < TEX.length; i++) TEX[i] = HelperBuddy.id("textures/entity/helper/helper_" + i + ".png");
@@ -28,6 +30,7 @@ public class HelperModel extends GeoModel<HelperEntity> {
 
     @Override
     public ResourceLocation getTextureResource(HelperEntity h) {
+        if (h.scary()) return SCARY;
         return TEX[Mth.clamp(h.skin(), 0, TEX.length - 1)];
     }
 

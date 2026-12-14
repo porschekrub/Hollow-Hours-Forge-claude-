@@ -643,6 +643,97 @@ public final class ClientSmoke {
             }
             return t >= 30;
         });
+        // its character and moods: a grumpy helper in a foul mood sometimes says no, asking again always works, safety
+        // orders are never refused, a gift of its favourite cheers it up, and its pranks (cake, snack, spook) work
+        final Vec3 moodSpot = origin.add(-48 * (builds.length + 3), 0, 0);
+        final String[] mood = {null};
+        final net.minecraft.core.BlockPos[] cake = {null};
+        final int[] phase = {0}, phaseAt = {0};
+        STEPS.add(t -> {
+            if (t == 0) server(sp -> {
+                clearHelpers(sp);
+                sp.teleportTo(sp.serverLevel(), moodSpot.x, moodSpot.y, moodSpot.z, 0f, 10f);
+                HelperEntity h = spawn(sp, moodSpot.add(1.5, 0, -1), 2);
+                if (h == null) {
+                    mood[0] = "no helper for the mood test";
+                    return;
+                }
+                com.helperbuddy.talk.Persona.R.setSeed(11);
+                com.helperbuddy.entity.Feelings f = h.feelings();
+                f.trait = com.helperbuddy.talk.MoodCore.Trait.GRUMPY;
+                f.sulk = 3;
+                f.pranks = true;
+                // a refusal, sooner or later
+                boolean said = false;
+                for (int i = 0; i < 40 && !said; i++) {
+                    f.mood = -90;
+                    f.refusedAt = -1;
+                    f.refusedText = "";
+                    f.refusals.clear();
+                    said = !h.brain().pranks().order(sp, "chop", "chop some wood", com.helperbuddy.talk.MoodCore.hear("chop some wood"));
+                }
+                if (!said) mood[0] = "a furious grumpy helper never said no in 40 asks";
+                else if (!h.brain().pranks().order(sp, "chop", "chop some wood", com.helperbuddy.talk.MoodCore.hear("chop some wood"))) mood[0] = "asking again did not work";
+                for (int i = 0; i < 30 && mood[0] == null; i++) {
+                    f.mood = -100;
+                    if (!h.brain().pranks().order(sp, "come", "come here", com.helperbuddy.talk.MoodCore.hear("come here"))) mood[0] = "it refused to come";
+                }
+                // a gift of its favourite
+                f.mood = -50;
+                net.minecraft.world.item.Item fav = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(HelperBuddy.rl(f.favourite));
+                int had = Bag.count(h, fav);
+                if (mood[0] == null && !h.brain().pranks().gift(sp, new ItemStack(fav, 3))) mood[0] = "a gift of its favourite was not taken (" + f.favourite + ")";
+                else if (mood[0] == null && (f.mood != -10 || Bag.count(h, fav) != had + 1)) mood[0] = "a gift did not cheer it up or did not go in its bag (mood " + f.mood + ")";
+                // the player's settings by words
+                Talk.handle(sp, h, "personality clingy", true);
+                Talk.handle(sp, h, "never sulk", true);
+                if (mood[0] == null && (f.trait() != com.helperbuddy.talk.MoodCore.Trait.CLINGY || f.sulk != 0)) mood[0] = "its character or sulking can't be set by words (" + f.trait() + ", " + f.sulk + ")";
+                Talk.handle(sp, h, "no pranks", true);
+                if (mood[0] == null && f.pranks) mood[0] = "\"no pranks\" did not turn the pranks off";
+                f.pranks = true;
+                f.mood = 20;
+                // a cake lying around
+                cake[0] = h.blockPosition().offset(2, 0, 1);
+                sp.serverLevel().setBlockAndUpdate(cake[0], net.minecraft.world.level.block.Blocks.CAKE.defaultBlockState());
+                com.helperbuddy.brain.Pranks.Prank.last = "";
+                if (mood[0] == null && !h.brain().pranks().startPrank(sp, 2)) mood[0] = "it did not find the cake";
+            });
+            // the cake (it may walk around a little first)
+            if (phase[0] == 0 && t > 5 && com.helperbuddy.brain.Pranks.Prank.last.startsWith("cake")) {
+                phase[0] = 1;
+                server(sp -> {
+                    HelperEntity h = first(sp);
+                    if (h == null || mood[0] != null) return;
+                    net.minecraft.world.level.block.state.BlockState c = sp.serverLevel().getBlockState(cake[0]);
+                    if (c.is(net.minecraft.world.level.block.Blocks.CAKE) && c.getValue(net.minecraft.world.level.block.CakeBlock.BITES) == 0) mood[0] = "it said it ate the cake but the cake is whole";
+                    // a snack from the player's pocket
+                    sp.getInventory().setItem(20, new ItemStack(Items.BREAD, 4));
+                    if (mood[0] == null && (!h.brain().pranks().startPrank(sp, 3) || !h.brain().pranks().holdingSnack())) mood[0] = "it did not pinch a snack";
+                    h.brain().pranks().giveBackNow();
+                    if (mood[0] == null && h.brain().pranks().holdingSnack()) mood[0] = "it kept holding the snack";
+                    com.helperbuddy.brain.Pranks.Prank.last = "";
+                    if (mood[0] == null) h.brain().pranks().startPrank(sp, 1);
+                    phase[0] = 2;
+                    phaseAt[0] = t;
+                });
+            }
+            if (phase[0] == 2 && t == phaseAt[0] + 20) shot("mood_spook");
+            if (phase[0] == 2 && mood[0] == null && "scare".equals(com.helperbuddy.brain.Pranks.Prank.last)) {
+                server(sp -> {
+                    HelperEntity h = first(sp);
+                    if (h != null) h.feelings().pranks = false;
+                    clearHelpers(sp);
+                    if (cake[0] != null) sp.serverLevel().removeBlock(cake[0], false);
+                });
+                HelperBuddy.LOG.info("[client smoke] moods: says no when furious, asking again works, never refuses to come, gifts cheer it up, settings by words, cake, snack and spook pranks work");
+                return true;
+            }
+            if (mood[0] != null || t >= 2000) {
+                fail(mood[0] != null ? mood[0] : phase[0] == 0 ? "the cake prank never ate the cake" : "the spook prank never jumped out (" + com.helperbuddy.brain.Pranks.Prank.last + ")");
+                return true;
+            }
+            return false;
+        });
     }
 
     /** Glass blocks still standing where the AI-orders test put two. */

@@ -110,6 +110,7 @@ public final class Say {
         boolean thai = thai(p);
         boolean plain = !h.settings.get("chatty") || serious(p, h, thai ? th : en);
         String line = thai ? Persona.th(st, th, Persona.R, plain) : Persona.en(st, en, Persona.R, plain);
+        if (thai && !plain && com.helperbuddy.config.HBConfig.MIX_ENGLISH.get()) line = MoodCore.mixEnglish(line, Persona.R, 0.15f);
         emit(p, h, line);
     }
 
