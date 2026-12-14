@@ -28,8 +28,8 @@ final class RedstoneSmoke {
     private RedstoneSmoke() {}
 
     static final Direction FACING = Direction.NORTH;
-    static BlockPos music, cane, smelter, fruit, cobble, fly, secret;
-    static Gen.Plan musicPlan, canePlan, smelterPlan, fruitPlan, cobblePlan, flyPlan, secretPlan;
+    static BlockPos music, cane, smelter, fruit, cobble, fly, fly2, secret;
+    static Gen.Plan musicPlan, canePlan, smelterPlan, fruitPlan, cobblePlan, flyPlan, fly2Plan, secretPlan;
     static com.helperbuddy.gen.SecretGen.Secret secretAt;
     static BlockPos tower;
     static com.helperbuddy.gen.CityGen.Lift lift;
@@ -44,8 +44,7 @@ final class RedstoneSmoke {
         o.type = type;
         o.variant = variant;
         o.w = w;
-        // the flying machine is not in the build list yet (still an experiment): ask its generator directly
-        return "flyingmachine".equals(type) ? com.helperbuddy.gen.ExtraGen.generateExtra(o) : HouseGen.generate(o);
+        return HouseGen.generate(o);
     }
 
     /** Puts a plan in the world block by block, in the helper's order (phase, then height). */
@@ -106,7 +105,8 @@ final class RedstoneSmoke {
         smelter = base.offset(-35, 30, 5);
         fruit = base.offset(-50, 30, 5);
         cobble = base.offset(-50, 30, 20);
-        fly = base.offset(-56, 30, 30); // flies north along its own column
+        fly = base.offset(-56, 30, 30); // flies along its own column (north or south)
+        fly2 = base.offset(-56, 52, 45); // the same machine started from its other button, high above the rest
         musicPlan = plan("music", 0, null);
         canePlan = plan("canefarm", null, 7);
         smelterPlan = plan("supersmelter", null, 4);
@@ -115,10 +115,12 @@ final class RedstoneSmoke {
         place(l, smelter, smelterPlan);
         fruitPlan = plan("fruitfarm", 0, 3);
         cobblePlan = plan("cobblegen", null, null);
-        flyPlan = plan("flyingmachine", null, null);
+        flyPlan = plan("flyingmachine", 0, null);
+        fly2Plan = plan("flyingmachine", 1, null);
         place(l, fruit, fruitPlan);
         place(l, cobble, cobblePlan);
         place(l, fly, flyPlan);
+        place(l, fly2, fly2Plan);
         secret = base.offset(-34, 30, 42);
         Gen.Opts so = new Gen.Opts();
         so.type = "secrethouse";
@@ -140,7 +142,8 @@ final class RedstoneSmoke {
         lift = com.helperbuddy.gen.CityGen.liftOf(to);
         place(l, base.offset(-6, 30, 40), plan("windmill", 1, null));
         place(l, base.offset(-50, 30, 62), plan("ship", 0, null));
-        SmokeTest.check(l.getBlockState(toWorld(fly, 1, 3, 3)).is(Blocks.STICKY_PISTON), "the flying machine waits on its pad");
+        SmokeTest.check(l.getBlockState(toWorld(fly, 3, 2, 1)).is(Blocks.STICKY_PISTON) && l.getBlockState(toWorld(fly, 4, 2, 2)).is(Blocks.STICKY_PISTON), "the flying machine waits where it was built");
+        SmokeTest.check(!l.getBlockState(toWorld(fly, 4, 3, 1)).getValue(BlockStateProperties.POWERED), "the flying machine did not start while it was built");
         // music: the note blocks are tuned and play a harp (dirt under them); a redstone block in place of the button starts it
         for (Gen.Blk b : musicPlan.blocks)
             if (b.id.endsWith("note_block")) {
@@ -204,11 +207,23 @@ final class RedstoneSmoke {
         SmokeTest.check(l.getBlockState(stem).is(Blocks.PUMPKIN_STEM) && l.getBlockState(stem.below()).is(Blocks.FARMLAND), "pumpkin stem planted on farmland");
         l.setBlock(stem.relative(FACING), Blocks.PUMPKIN.defaultBlockState(), 3);
         l.setBlock(stem, Blocks.ATTACHED_PUMPKIN_STEM.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, FACING), 3); // what a stem does when it grows a pumpkin
-        BlockPos button = toWorld(fly, 1, 2, 0);
+        press(l, toWorld(fly, 7, 2, 1));
+        press(l, toWorld(fly2, 0, 2, 2));
+        HelperBuddy.LOG.info("[smoke] pumpkin grown, flying machines started");
+    }
+
+    static void press(ServerLevel l, BlockPos button) {
         BlockState b = l.getBlockState(button);
         SmokeTest.check(b.is(Blocks.STONE_BUTTON), "the flying machine has its button");
         l.setBlock(button, b.setValue(BlockStateProperties.POWERED, true), 3);
-        HelperBuddy.LOG.info("[smoke] pumpkin grown, flying machine started");
+    }
+
+    /** How far (along plan z) the flying machine's first sticky piston is from where it was built, or null if gone. */
+    static Integer flown(ServerLevel l, BlockPos origin) {
+        for (int d = 0; d <= 120; d++)
+            for (int z : new int[] {1 + d, 1 - d})
+                if (l.getBlockState(toWorld(origin, 3, 2, z)).is(Blocks.STICKY_PISTON)) return z - 1;
+        return null;
     }
 
     /** The flying machine has flown; the cobblestone is there, mine it. */
@@ -224,34 +239,31 @@ final class RedstoneSmoke {
         SmokeTest.check(l.getBlockState(toWorld(tower, lift.up(), 1, lift.z() - 1)).getBlock() instanceof net.minecraft.world.level.block.DoorBlock, "the elevator has its doors");
         secretDoor(l, false, "after the lever is pulled");
         flipLever(l, false);
-        int at = -1;
-        for (int z = 0; z <= 90; z++)
-            if (l.getBlockState(toWorld(fly, 1, 3, z)).is(Blocks.STICKY_PISTON)) {
-                at = z;
-                break;
-            }
-        // still being worked on: not in the build list yet, so only logged (see trace)
-        HelperBuddy.LOG.info("[smoke] flying machine (experiment): sticky piston {} blocks ahead of where it was built", at - 3);
+        Integer a = flown(l, fly), b2 = flown(l, fly2);
+        HelperBuddy.LOG.info("[smoke] flying machine: right button {} blocks, left button {} blocks (along z)", a, b2);
+        SmokeTest.check(a != null && Math.abs(a) >= 8, "the flying machine flies (right button)");
+        SmokeTest.check(b2 != null && Math.abs(b2) >= 8, "the flying machine flies (left button)");
+        SmokeTest.check(a != null && b2 != null && Integer.signum(a) == -Integer.signum(b2), "the two buttons fly it opposite ways");
         BlockPos spot = toWorld(cobble, 1, 2, 2);
         SmokeTest.check(l.getBlockState(spot).is(Blocks.COBBLESTONE), "the cobblestone generator makes cobblestone");
         SmokeTest.check(l.getBlockState(toWorld(cobble, 1, 2, 1)).is(Blocks.LAVA), "the cobblestone generator keeps its lava (no obsidian)");
         l.destroyBlock(spot, true);
     }
 
-    /** Logs the flying machine's column, tick by tick, right after it is started. */
+    /** Logs the flying machine's two rows (sticky piston columns), tick by tick, right after it is started. */
     static void trace(ServerLevel l, int t) {
         StringBuilder sb = new StringBuilder();
-        for (int y = 3; y >= 2; y--) {
-            sb.append(" y").append(y).append(':');
-            for (int z = 0; z <= 9; z++) {
-                BlockState s = l.getBlockState(toWorld(fly, 1, y, z));
-                String n = s.isAir() ? "." : s.is(Blocks.SLIME_BLOCK) ? "S" : s.is(Blocks.STICKY_PISTON) ? "T" : s.is(Blocks.PISTON) ? "P"
-                        : s.is(Blocks.OBSERVER) ? "O" : s.is(Blocks.PISTON_HEAD) ? "h" : s.is(Blocks.MOVING_PISTON) ? "m" : s.is(Blocks.STONE_BUTTON) ? "b" : "#";
-                if (s.hasProperty(BlockStateProperties.EXTENDED) && s.getValue(BlockStateProperties.EXTENDED)) n = n.toLowerCase();
-                if (s.is(Blocks.OBSERVER) && s.getValue(BlockStateProperties.POWERED)) n = "0";
-                sb.append(n);
+        for (BlockPos o : new BlockPos[] {fly, fly2})
+            for (int x = 3; x <= 4; x++) {
+                sb.append(" x").append(x).append(':');
+                for (int z = -6; z <= 9; z++) {
+                    BlockState s = l.getBlockState(toWorld(o, x, 2, z));
+                    String n = s.isAir() ? "." : s.is(Blocks.SLIME_BLOCK) ? "S" : s.is(Blocks.STICKY_PISTON) ? "T" : s.is(Blocks.PISTON_HEAD) ? "h"
+                            : s.is(Blocks.MOVING_PISTON) ? "m" : "#";
+                    if (s.hasProperty(BlockStateProperties.EXTENDED) && s.getValue(BlockStateProperties.EXTENDED)) n = "t";
+                    sb.append(n);
+                }
             }
-        }
         HelperBuddy.LOG.info("[smoke] fly t={}{}", t, sb);
     }
 

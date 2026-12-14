@@ -342,6 +342,7 @@ public final class Nlu {
             {"canefarm", "(ฟาร์มอ้อย|ไร่อ้อย|อ้อยอัตโนมัติ|อ้อยออโต้|sugar ?cane farm|cane farm|auto ?sugar ?cane)", false},
             {"music", "(เครื่องเล่นเพลง|เครื่องทำเพลง|เครื่องดนตรีเรดสโตน|กล่องดนตรี|เพลงโน้ตบล็อก|เพลงโน๊ตบล็อก|เพลงโน้ตบล็อค|เพลงเรดสโตน|note ?block (?:song|music|player|machine)|music (?:box|machine|player)|song (?:player|machine)|noteblock song|redstone music)", false},
             {"fruitfarm", "(ฟาร์มฟักทอง|ฟาร์มแตงโม|ฟาร์มแตง|ไร่ฟักทอง|ไร่แตงโม|ฟักทองอัตโนมัติ|แตงโมอัตโนมัติ|pumpkin farm|melon farm|auto ?pumpkin|auto ?melon)", false},
+            {"flyingmachine", "(เครื่องบินสไลม์|เครื่องบินเรดสโตน|เครื่องบินลูกสูบ|เครื่องบินได้|เครื่องบินอัตโนมัติ|เครื่องจักรบิน|ยานสไลม์|flying ?machine|slime ?(?:block )?(?:flying )?machine|piston ?(?:flying )?machine|redstone (?:plane|airship))", false},
             {"cobblegen", "(เครื่องปั๊มหิน|เครื่องปั้มหิน|เครื่องทำหิน|เครื่องผลิตหิน|ปั๊มหิน|cobble(?:stone)? ?gen(?:erator)?|stone generator|rock generator)", false},
             {"lamp", "(ไฟเปิดปิด|สวิตช์ไฟ|สวิทช์ไฟ|โคมไฟเรดสโตน|ไฟเรดสโตน|ไฟพื้น|light switch|redstone lamps?|lamp switch|floor lights?)", true},
             {"prison", "(คุก|เรือนจำ|ที่คุมขัง|ห้องขัง|สถานีตำรวจ|\\bprison\\b|\\bjail\\b|\\bcell ?block\\b|police)", true},

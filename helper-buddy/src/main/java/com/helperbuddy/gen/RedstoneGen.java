@@ -377,32 +377,38 @@ public final class RedstoneGen {
 
     // ------------------------------------------------------------------ flying machine
     /**
-     * Slime block flying machine (Java): flies straight ahead (pz) until something stops it. Press the button behind it:
-     * the back observer sees it and fires the piston, which pushes the front half (two slime blocks, a sticky piston and
-     * an observer); the front observer fires when it moves and the sticky piston pulls the back half after it (two
-     * slime blocks, the piston and the back observer), whose observer fires when it moves... and so on. It starts on
-     * a stone launch pad; nothing stands under its slime blocks (slime would drag it along).
+     * Slime block flying machine (Java), the two-way observer engine: two rows side by side, each a sticky piston, two
+     * slime blocks and an observer, with a lamp and a second observer on top. Each row's sticky piston faces the other
+     * row's slime block. Press a button: its observer lights the lamp, the lamp's observer powers the sticky piston from
+     * above, which pushes the other row; that row's observers fire when they land and its piston pulls the first row
+     * after it... and so on, until something stops it. Variant 0 starts it from the button at the right (x 7), 1 from
+     * the one at the left (x 0): the two fly opposite ways along z.
      *
-     * Along z: 0 button, 1 back observer, 2 piston (on the pad), 3 and 4 the front half (in the air).
+     * The rows lie along x at z 1 and 2, two blocks above the ground; the buttons stand on stone posts that the machine
+     * leaves behind. Observers come last, so nothing they watch changes while it is built.
      */
     static Plan flyingMachine(Opts o) {
-        int W = 3, D = 6;
+        int W = 8, D = 4, y = 2;
         Ctx ctx = new Ctx();
-        String pad = M + "smooth_stone";
-        for (int z = 0; z <= 2; z++) {
-            ctx.put(1, 0, z, pad, 1);
-            ctx.put(1, 1, z, pad, 1);
-        }
-        ctx.put(1, 2, 0, M + "stone_button", 2); // before the observer, so placing it does not launch the machine
-        ctx.put(1, 2, 1, M + "observer", 3, St.f("nz")); // watches the button, its back powers the piston
-        ctx.put(1, 2, 2, M + "piston", 3, St.f("pz"));
-        ctx.put(1, 3, 1, M + "slime_block", 3);
-        ctx.put(1, 3, 2, M + "slime_block", 3);
-        ctx.put(1, 2, 3, M + "slime_block", 3);
-        ctx.put(1, 2, 4, M + "slime_block", 3);
-        ctx.put(1, 3, 3, M + "sticky_piston", 3, St.f("nz")); // pulls the back half
-        ctx.put(1, 3, 4, M + "observer", 3, St.f("pz")); // its back powers the sticky piston
-        return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(0));
+        boolean left = o.variant != null && Math.floorMod(o.variant, 2) == 1;
+        int bx = left ? 0 : 7, bz = left ? 2 : 1;
+        ctx.put(bx, 0, bz, M + "stone", 1);
+        ctx.put(bx, 1, bz, M + "stone", 1);
+        ctx.put(bx, y, bz, M + "stone_button", 2);
+        // row at z 1 pushes towards +z, row at z 2 towards -z
+        ctx.put(3, y, 1, M + "sticky_piston", 3, St.f("pz"));
+        ctx.put(4, y, 1, M + "slime_block", 3);
+        ctx.put(5, y, 1, M + "slime_block", 3);
+        ctx.put(5, y + 1, 1, M + "redstone_lamp", 3);
+        ctx.put(2, y, 2, M + "slime_block", 3);
+        ctx.put(3, y, 2, M + "slime_block", 3);
+        ctx.put(4, y, 2, M + "sticky_piston", 3, St.f("nz"));
+        ctx.put(2, y + 1, 2, M + "redstone_lamp", 3);
+        ctx.put(6, y, 1, M + "observer", 4, St.f("px")); // watches the right button, lights its slime block and lamp
+        ctx.put(4, y + 1, 1, M + "observer", 4, St.f("px")); // watches the lamp, powers the sticky piston from above
+        ctx.put(1, y, 2, M + "observer", 4, St.f("nx"));
+        ctx.put(3, y + 1, 2, M + "observer", 4, St.f("nx"));
+        return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(bx));
     }
 
     public static Plan generate(Opts o) {
