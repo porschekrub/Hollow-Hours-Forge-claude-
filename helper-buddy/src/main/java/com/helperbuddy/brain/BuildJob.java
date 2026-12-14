@@ -881,7 +881,8 @@ public final class BuildJob {
             l.blockUpdated(o, os.getBlock());
             return true;
         }
-        BlockState s = Block.updateFromNeighbourShapes(want, l, w);
+        // An observer placed by hand never fires on its own; reshaping it here would make it pulse and start machines half built.
+        BlockState s = want.getBlock() instanceof net.minecraft.world.level.block.ObserverBlock ? want : Block.updateFromNeighbourShapes(want, l, w);
         if (s.isAir()) return false; // cannot stand there (a flower without ground, a lantern without a ceiling)
         l.setBlock(w, s, 3);
         return true;

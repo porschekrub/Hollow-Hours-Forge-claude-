@@ -71,7 +71,7 @@ final class RedstoneSmoke {
                     continue;
                 }
             }
-            BlockState s = Block.updateFromNeighbourShapes(want, l, w);
+            BlockState s = want.getBlock() instanceof net.minecraft.world.level.block.ObserverBlock ? want : Block.updateFromNeighbourShapes(want, l, w);
             if (s.isAir() && b.optional()) continue; // furniture the helper may leave out
             SmokeTest.check(!s.isAir(), "redstone build: " + b.id + " can stand at " + b.x + " " + b.y + " " + b.z);
             l.setBlock(w, s, 3);
@@ -278,12 +278,6 @@ final class RedstoneSmoke {
         BlockState btn = l.getBlockState(toWorld(fly, 7, 2, 1));
         sb.append(" btn:").append(btn.is(Blocks.STONE_BUTTON) ? (btn.getValue(BlockStateProperties.POWERED) ? "1" : "0") : "?");
         HelperBuddy.LOG.info("[smoke] fly t={}{}", t, sb);
-        // if copy 1 has not moved, power its first sticky piston straight from a redstone block (is the push itself fine?)
-        if (t == 430 && l.getBlockState(toWorld(fly, 3, 2, 1)).is(Blocks.STICKY_PISTON) && l.getBlockState(toWorld(fly, 3, 2, 2)).is(Blocks.SLIME_BLOCK)) {
-            HelperBuddy.LOG.info("[smoke] fly: not moved, powering the sticky piston directly");
-            l.setBlock(toWorld(fly, 3, 3, 1), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
-        }
-        if (t == 436) l.setBlock(toWorld(fly, 3, 3, 1), Blocks.AIR.defaultBlockState(), 3);
     }
 
     static void verify(ServerLevel l) {
