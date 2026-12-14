@@ -41,7 +41,8 @@ final class RedstoneSmoke {
         o.type = type;
         o.variant = variant;
         o.w = w;
-        return HouseGen.generate(o);
+        // the flying machine is not in the build list yet (still an experiment): ask its generator directly
+        return "flyingmachine".equals(type) ? com.helperbuddy.gen.ExtraGen.generateExtra(o) : HouseGen.generate(o);
     }
 
     /** Puts a plan in the world block by block, in the helper's order (phase, then height). */
