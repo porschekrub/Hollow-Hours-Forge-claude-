@@ -56,7 +56,6 @@ public final class ExtraGen {
             {"music", "เครื่องเล่นเพลงโน้ตบล็อก", "Note block song player"},
             {"fruitfarm", "ฟาร์มฟักทอง/แตงโม", "Pumpkin/melon farm"},
             {"cobblegen", "เครื่องปั๊มหิน", "Cobblestone generator"},
-            {"flyingmachine", "เครื่องบินสไลม์", "Slime flying machine"},
     };
 
     public static final String[][] MATS = {

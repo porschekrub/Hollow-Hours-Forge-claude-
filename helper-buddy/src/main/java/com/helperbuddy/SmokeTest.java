@@ -176,7 +176,6 @@ public final class SmokeTest {
         Nlu.Intent ff = Nlu.parse("สร้างฟาร์มแตงโม");
         check("fruitfarm".equals(ff.house.o.type) && Integer.valueOf(1).equals(ff.house.o.variant) && Integer.valueOf(0).equals(Nlu.parse("build a pumpkin farm").house.o.variant), "nlu pumpkin/melon farm");
         check("cobblegen".equals(Nlu.parse("สร้างเครื่องปั๊มหิน").house.o.type) && "cobblegen".equals(Nlu.parse("build a cobblestone generator").house.o.type), "nlu cobblestone generator");
-        check("flyingmachine".equals(Nlu.parse("สร้างเครื่องบินสไลม์").house.o.type) && "flyingmachine".equals(Nlu.parse("build a flying machine").house.o.type), "nlu flying machine");
         Nlu.Intent mu = Nlu.parse("สร้างเครื่องเล่นเพลง จิงเกิ้ลเบล");
         check("music".equals(mu.house.o.type) && Integer.valueOf(2).equals(mu.house.o.variant) && "music".equals(Nlu.parse("build a note block song player").house.o.type), "nlu song player");
         byte[] pcm = new byte[] {0, 0, (byte) 0xE8, 0x03, 0x18, (byte) 0xFC, (byte) 0xFF, 0x7F};
@@ -278,6 +277,7 @@ public final class SmokeTest {
             if (t == 360) h.setMode(Mode.CHOP);
             if (t == 380) RedstoneSmoke.build(server.overworld(), base);
             if (t == 400) RedstoneSmoke.start(server.overworld());
+            if (t >= 399 && t <= 440) RedstoneSmoke.trace(server.overworld(), t);
             if (t == 700) RedstoneSmoke.middle(server.overworld());
             if (t == 420) {
                 h.brain().work().setGather(new String[] {"sand", "dirt"});
