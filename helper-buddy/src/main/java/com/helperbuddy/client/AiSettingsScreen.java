@@ -30,7 +30,7 @@ public class AiSettingsScreen extends Screen {
     private EditBox key, model, url;
 
     public AiSettingsScreen(Screen parent) {
-        super(Component.literal(t("AI ออกแบบสิ่งก่อสร้าง", "AI designs")));
+        super(Component.literal(t("AI ของผู้ช่วย (สั่งงาน + ออกแบบ)", "Helper AI (orders + designs)")));
         this.parent = parent;
     }
 
@@ -62,7 +62,7 @@ public class AiSettingsScreen extends Screen {
     }
 
     int top() {
-        return Math.max(32, height / 2 - 96);
+        return Math.max(32, height / 2 - 100);
     }
 
     @Override
@@ -114,14 +114,20 @@ public class AiSettingsScreen extends Screen {
         model.setResponder(v -> HBConfig.AI_MODEL.set(v.trim()));
         addRenderableWidget(model);
 
-        addRenderableWidget(new SettingsScreen.IntSlider(x, y + 104, half, t("ต่อวัน", "Per day"), HBConfig.AI_BUILDS_PER_DAY, 0, 100,
+        toggle(x, y + 104, half, t("AI สั่งงาน", "AI orders"), HBConfig.AI_FOR_COMMANDS,
+                t("ทุกคำสั่งที่พิมพ์ส่งให้ AI คิดก่อน (ปลูกต้นไม้ รื้อบ้าน ทุบบล็อก หาของ สร้าง ...) ถ้า AI ไม่ตอบ ใช้สมองในตัวแทน",
+                        "Every typed order goes to the AI first (plant trees, tear down, break blocks, get things, build ...); the built-in brain answers when the AI can't"));
+        addRenderableWidget(new SettingsScreen.IntSlider(x + w - half, y + 104, half, t("สั่งงาน/วัน", "Orders/day"), HBConfig.AI_COMMANDS_PER_DAY, 0, 500,
+                n -> n == 0 ? t("ไม่จำกัด", "no limit") : n + t(" ครั้ง", ""),
+                t("ผู้เล่นแต่ละคนส่งคำสั่งให้ AI ได้กี่ครั้งต่อวัน เลื่อนไปซ้ายสุด = ไม่จำกัด ครบแล้วใช้สมองในตัวแทน", "Orders each player may send to the AI in a day; all the way left = no limit. After that the built-in brain answers")));
+        addRenderableWidget(new SettingsScreen.IntSlider(x, y + 128, half, t("ออกแบบ/วัน", "Designs/day"), HBConfig.AI_BUILDS_PER_DAY, 0, 100,
                 n -> n == 0 ? t("ไม่จำกัด", "no limit") : n + t(" ครั้ง", " designs"),
                 t("ผู้เล่นแต่ละคนให้ AI ออกแบบได้กี่ครั้งต่อวัน เลื่อนไปซ้ายสุด = ไม่จำกัด (AI ส่วนใหญ่คิดเงินทุกครั้ง)", "AI designs each player may ask for in a day; all the way left = no limit (most AIs charge for each)")));
-        addRenderableWidget(new SettingsScreen.IntSlider(x + w - half, y + 104, half, t("ใหญ่สุด", "Largest"), HBConfig.AI_MAX_BUILD, 8, 64,
+        addRenderableWidget(new SettingsScreen.IntSlider(x + w - half, y + 128, half, t("ใหญ่สุด", "Largest"), HBConfig.AI_MAX_BUILD, 8, 64,
                 n -> n + t(" บล็อก", " blocks"), t("ขนาดใหญ่สุดของแบบ (บล็อกต่อด้าน)", "Largest design (blocks per side)")));
-        addRenderableWidget(new SettingsScreen.IntSlider(x, y + 128, half, t("รอคำตอบ", "Wait"), HBConfig.AI_TIMEOUT, 5, 120,
+        addRenderableWidget(new SettingsScreen.IntSlider(x, y + 152, half, t("รอคำตอบ", "Wait"), HBConfig.AI_TIMEOUT, 5, 120,
                 n -> n + t(" วินาที", " s"), t("รอ AI ตอบนานสุดกี่วินาที", "Seconds to wait for the AI")));
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(x + w - half, y + 128, half, 20).build());
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(x + w - half, y + 152, half, 20).build());
     }
 
     void toggle(int x, int y, int w, String name, ForgeConfigSpec.BooleanValue v, String tip) {
@@ -160,7 +166,7 @@ public class AiSettingsScreen extends Screen {
         g.drawCenteredString(font, title, width / 2, y - 22, 0xFF55AAFF);
         String note = local(provider()) ? t("เปิด Ollama ไว้ในเครื่องตอนเล่นด้วยนะ", "Keep Ollama running while you play")
                 : t("key เก็บอยู่ในไฟล์ config บนเครื่องนี้ ไม่ส่งไปที่อื่นนอกจาก AI ที่เลือก", "The key stays in the config file here and only goes to the AI you picked");
-        g.drawCenteredString(font, Component.literal(note), width / 2, y + 156, 0xFF888888);
+        g.drawCenteredString(font, Component.literal(note), width / 2, y + 178, 0xFF888888);
         super.render(g, mouseX, mouseY, partial);
     }
 }

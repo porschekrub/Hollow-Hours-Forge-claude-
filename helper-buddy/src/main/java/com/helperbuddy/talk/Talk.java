@@ -1332,6 +1332,18 @@ public final class Talk {
             + "6. A reply is ONE short sentence (two when really needed), plain text, no lists, no emoji, in the reply language given below. Do not repeat the question, do not add jokes or remarks nobody asked for.\n"
             + "7. If what they want truly cannot be done with these commands, say so honestly in one sentence and name the closest thing the helper can do.";
 
+    /** The same, for an AI that acts by calling tools (function calling) instead of writing JSON. */
+    static final String JSON_HEAD = "Reply with JSON only: {\"commands\":[\"...\"],\"reply\":\"...\"}.\n";
+    static final String AI_TOOLS = AI_COMMANDS.replace(JSON_HEAD, "Act by calling the tools: each call is one order for the body and they run in the order you call them (at most 8). "
+            + "The typed tools cover the common orders; for every other order call the \"command\" tool with one of the exact forms below. "
+            + "The plain text you write (outside tool calls) is the \"reply\" the rules speak of: what the helper says aloud.\n");
+
+    /** Models that refused tools (provider|model|url): their answers are read as JSON text instead. */
+    public static final java.util.Set<String> NO_TOOLS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    static final java.util.Set<String> NO_TOOLS_TOLD = new java.util.HashSet<>();
+    /** Players told today that their AI orders for the day are used up (uuid|day). */
+    static final java.util.Set<String> LIMIT_TOLD = new java.util.HashSet<>();
+
     /** The helper's personality, for the AI. */
     static String personaForAi(HelperEntity h, ServerPlayer p) {
         // the player wrote how it should talk: that is its whole personality, and every answer is said that way
@@ -1363,6 +1375,8 @@ public final class Talk {
     /** The AI was set up anew in the game: forget what failed with the old settings. */
     public static void aiChanged() {
         AI_FAIL_TOLD.clear();
+        NO_TOOLS.clear();
+        NO_TOOLS_TOLD.clear();
         HISTORY.clear();
         VoiceTts.reset();
     }
@@ -1391,8 +1405,20 @@ public final class Talk {
     static void aiAsk(ServerPlayer p, HelperEntity h, String text, boolean fallbackLocal, @Nullable String before, @Nullable String fix) {
         MinecraftServer server = p.server;
         UUID hid = h.getUUID();
+        // each player may send so many orders to the AI in a day (Config); after that the built-in brain answers
+        if (before == null && !AiDesign.takeOrder(p.getUUID())) {
+            if (LIMIT_TOLD.add(p.getUUID() + "|" + java.time.LocalDate.now())) {
+                int n = HBConfig.AI_COMMANDS_PER_DAY.get();
+                p.sendSystemMessage(Component.literal(Say.t(p, "§7[Helper Buddy] วันนี้ส่งคำสั่งให้ AI ครบ " + n + " ครั้งแล้ว ใช้สมองในตัวไปก่อนจนถึงพรุ่งนี้ (เปลี่ยนจำนวนได้ที่ Mods > Helper Buddy > Config > AI)",
+                        "§7[Helper Buddy] That's all " + n + " AI orders for today; the built-in brain answers until tomorrow (the number is in Mods > Helper Buddy > Config > AI)")));
+            }
+            local(p, h, text, false);
+            return;
+        }
         Say.hint(p, "กำลังคิด...", "thinking...");
-        String sys = AI_COMMANDS + "\nReply language: " + lang(p, text) + ". The helper is called " + h.helperName() + ". Helper status: " + h.mode().label(false) + ", health " + (int) h.shownHp() + "/" + h.maxHp()
+        String who = AiBridge.who();
+        boolean tools = !NO_TOOLS.contains(who);
+        String tail = "\nReply language: " + lang(p, text) + ". The helper is called " + h.helperName() + ". Helper status: " + h.mode().label(false) + ", health " + (int) h.shownHp() + "/" + h.maxHp()
                 + ", level " + h.helperLevel() + "." + contextForAi(h, p);
         List<AiBridge.Msg> hist = HISTORY.computeIfAbsent(hid, k -> new ArrayList<>());
         List<AiBridge.Msg> msgs = new ArrayList<>(hist);
@@ -1401,15 +1427,30 @@ public final class Talk {
             msgs.add(new AiBridge.Msg("assistant", before));
             msgs.add(new AiBridge.Msg("user", fix));
         }
-        AiBridge.send(sys, msgs, 1500, 0.2).thenAccept(res -> server.execute(() -> {
+        String sysJson = AI_COMMANDS + tail;
+        // the helper's actions as tools first; a model that can't use tools answers in JSON text instead
+        java.util.concurrent.CompletableFuture<String> ask = !tools ? AiBridge.send(sysJson, msgs, 1500, 0.2)
+                : AiBridge.sendTools(AI_TOOLS + tail, msgs, 1500, 0.2).thenCompose(r -> {
+                    if (r == null) return java.util.concurrent.CompletableFuture.completedFuture((String) null);
+                    if (r.noTools()) {
+                        NO_TOOLS.add(who);
+                        return AiBridge.send(sysJson, msgs, 1500, 0.2);
+                    }
+                    return java.util.concurrent.CompletableFuture.completedFuture(AiTools.asCommands(r).toString());
+                });
+        ask.thenAccept(res -> server.execute(() -> {
             ServerPlayer pl = server.getPlayerList().getPlayer(p.getUUID());
             HelperEntity hh = Helpers.byUuid(server, hid);
             if (pl == null || hh == null) return;
+            if (NO_TOOLS.contains(who) && NO_TOOLS_TOLD.add(who))
+                pl.sendSystemMessage(Component.literal(Say.t(pl, "§7[Helper Buddy] รุ่น " + AiBridge.modelName() + " ใช้เครื่องมือ (tools) ไม่ได้ ผมเลยอ่านคำตอบแบบข้อความแทน ยังสั่งได้ทุกอย่าง แต่ถ้าอยากให้แม่นขึ้นใช้รุ่นที่รองรับ tools เช่น " + AiBridge.OLLAMA_DEFAULT,
+                        "§7[Helper Buddy] The model " + AiBridge.modelName() + " can't use tools, so I read its answers as text. Every order still works; for better results pick a model with tool support such as " + AiBridge.OLLAMA_DEFAULT)));
+            if (res == null && before == null) AiDesign.giveBackOrder(pl.getUUID());
             JsonObject o = AiBridge.jsonIn(res);
             if (o == null) {
                 if (res == null && AI_FAIL_TOLD.add(pl.getUUID()))
-                    pl.sendSystemMessage(Component.literal(Say.t(pl, "§7[Helper Buddy] เชื่อมต่อ AI ไม่ได้ (เช็ก apiKey ในไฟล์ config หรือดูรายละเอียดใน logs/latest.log) ตอนนี้ใช้สมองในตัวแทน",
-                            "§7[Helper Buddy] The AI could not be reached (check apiKey in the config file, details in logs/latest.log). Using the built-in brain")));
+                    pl.sendSystemMessage(Component.literal(Say.t(pl, "§7[Helper Buddy] เชื่อมต่อ AI ไม่ได้ (เช็ก key และรุ่นที่ Mods > Helper Buddy > Config > AI หรือดูรายละเอียดใน logs/latest.log) ตอนนี้ใช้สมองในตัวแทน",
+                            "§7[Helper Buddy] The AI could not be reached (check the key and model in Mods > Helper Buddy > Config > AI, details in logs/latest.log). Using the built-in brain")));
                 // no answer (or one that is not JSON): the built-in brain takes the player's own words
                 if (fallbackLocal || !Nlu.parse(text).k.equals("unknown")) {
                     local(pl, hh, text, false);

@@ -530,6 +530,124 @@ public final class ClientSmoke {
             }
             return t >= 302;
         });
+        // every typed order goes to the AI first (a stand-in answers here): its tool calls run as the body's own orders, a
+        // model that can't use tools is read as text, the day's number of AI orders is kept, and when the AI can't be
+        // reached the built-in brain does the order
+        final Vec3 ordSpot = origin.add(-48 * (builds.length + 2), 0, 0);
+        final String[] ord = {null};
+        final Object[] ordSaved = new Object[7];
+        final int[] calls = {0};
+        final String[] lastSys = {""};
+        STEPS.add(t -> {
+            if (t == 0) server(sp -> {
+                clearHelpers(sp);
+                sp.teleportTo(sp.serverLevel(), ordSpot.x, ordSpot.y, ordSpot.z, 0f, 10f);
+                HelperEntity h = spawn(sp, ordSpot.add(1.5, 0, -1), 3);
+                if (h == null) {
+                    ord[0] = "no helper for the AI orders";
+                    return;
+                }
+                com.helperbuddy.brain.Bag.add(h, new ItemStack(Items.BIRCH_SAPLING, 2));
+                ordSaved[0] = HBConfig.AI_ENABLED.get();
+                ordSaved[1] = HBConfig.AI_FOR_COMMANDS.get();
+                ordSaved[2] = HBConfig.AI_PROVIDER.get();
+                ordSaved[3] = HBConfig.AI_KEY.get();
+                ordSaved[4] = HBConfig.AI_URL.get();
+                ordSaved[5] = HBConfig.AI_COMMANDS_PER_DAY.get();
+                ordSaved[6] = HBConfig.AI_MODEL.get();
+                HBConfig.AI_ENABLED.set(true);
+                HBConfig.AI_FOR_COMMANDS.set(true);
+                HBConfig.AI_PROVIDER.set("anthropic");
+                HBConfig.AI_KEY.set("test-key");
+                HBConfig.AI_URL.set("");
+                HBConfig.AI_MODEL.set("");
+                HBConfig.AI_COMMANDS_PER_DAY.set(3);
+                Talk.aiChanged();
+                AiBridge.stub = (sys, msgs) -> {
+                    calls[0]++;
+                    lastSys[0] = sys;
+                    return java.util.concurrent.CompletableFuture.completedFuture("{\"tool_calls\":[{\"name\":\"plant_trees\",\"args\":{\"kind\":\"birch\",\"count\":2}}],\"reply\":\"\"}");
+                };
+                Talk.handle(sp, h, "ช่วยปลูกต้นเบิร์ชหน่อยสองต้นนะ", true);
+            });
+            if (t == 6) server(sp -> {
+                HelperEntity h = first(sp);
+                if (h == null) return;
+                if (calls[0] != 1 || !lastSys[0].contains("Act by calling the tools")) ord[0] = "a typed order was not sent to the AI with its tools (" + calls[0] + " asks)";
+                else if (!h.brain().tasks().kind().equals("plant") && Bag.count(h, Items.BIRCH_SAPLING) == 2) ord[0] = "the AI's plant_trees call did not start planting (" + h.brain().tasks().kind() + ")";
+                for (int i = 0; i < 2; i++) sp.serverLevel().setBlockAndUpdate(h.blockPosition().offset(3 + i, 0, 2), net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState());
+                // a model that can't use tools: asked again the text way
+                AiBridge.stub = (sys, msgs) -> {
+                    calls[0]++;
+                    lastSys[0] = sys;
+                    return java.util.concurrent.CompletableFuture.completedFuture(sys.contains("Act by calling the tools") ? "{\"no_tools\":true}" : "{\"commands\":[\"break 1 minecraft:glass\"],\"reply\":\"\"}");
+                };
+                Talk.handle(sp, h, "พังกระจกให้ทีอันนึง", true);
+            });
+            if (t == 12) server(sp -> {
+                HelperEntity h = first(sp);
+                if (h == null || ord[0] != null) return;
+                if (calls[0] != 3 || !Talk.NO_TOOLS.contains(AiBridge.who())) ord[0] = "a model without tools was not asked again the text way (" + calls[0] + " asks)";
+                else if (!h.brain().tasks().kind().equals("breakblocks") && Bag.count(h, Items.GLASS) == 0 && glassLeft(sp, h) == 2) ord[0] = "the AI's text answer did not start breaking blocks (" + h.brain().tasks().kind() + ")";
+                else if (com.helperbuddy.talk.AiDesign.ordersLeft(sp.getUUID()) != 1) ord[0] = "AI orders are not counted (" + com.helperbuddy.talk.AiDesign.ordersLeft(sp.getUUID()) + " left of 3)";
+                // the AI can't be reached: the built-in brain does it, and the order is not counted
+                AiBridge.stub = (sys, msgs) -> {
+                    calls[0]++;
+                    return java.util.concurrent.CompletableFuture.completedFuture(null);
+                };
+                Talk.handle(sp, h, "follow me around please", true);
+            });
+            if (t == 18) server(sp -> {
+                HelperEntity h = first(sp);
+                if (h == null || ord[0] != null) return;
+                if (h.mode() != Mode.FOLLOW) ord[0] = "when the AI can't be reached the built-in brain does not take the order (" + h.mode() + ")";
+                else if (com.helperbuddy.talk.AiDesign.ordersLeft(sp.getUUID()) != 1) ord[0] = "an AI order that never came back was counted";
+                Talk.aiChanged();
+                AiBridge.stub = (sys, msgs) -> {
+                    calls[0]++;
+                    return java.util.concurrent.CompletableFuture.completedFuture("{\"tool_calls\":[{\"name\":\"command\",\"args\":{\"order\":\"stay\"}}]}");
+                };
+                Talk.handle(sp, h, "อยู่ตรงนั้นแหละไม่ต้องตามแล้ว", true);
+            });
+            if (t == 24) server(sp -> {
+                HelperEntity h = first(sp);
+                if (h == null || ord[0] != null) return;
+                if (h.mode() != Mode.STAY) ord[0] = "the AI's command call did not run (" + h.mode() + ")";
+                // the day's orders are used up: the built-in brain answers without asking the AI
+                int before = calls[0];
+                Talk.handle(sp, h, "follow me around please", true);
+                if (calls[0] != before) ord[0] = "the AI was asked after the day's orders were used up";
+                else if (h.mode() != Mode.FOLLOW) ord[0] = "after the day's AI orders the built-in brain does not take the order";
+            });
+            if (t == 28) {
+                server(sp -> {
+                    AiBridge.stub = null;
+                    clearHelpers(sp);
+                    HBConfig.AI_ENABLED.set((Boolean) ordSaved[0]);
+                    HBConfig.AI_FOR_COMMANDS.set((Boolean) ordSaved[1]);
+                    HBConfig.AI_PROVIDER.set((String) ordSaved[2]);
+                    HBConfig.AI_KEY.set((String) ordSaved[3]);
+                    HBConfig.AI_URL.set((String) ordSaved[4]);
+                    HBConfig.AI_COMMANDS_PER_DAY.set((Integer) ordSaved[5]);
+                    HBConfig.AI_MODEL.set((String) ordSaved[6]);
+                    Talk.aiChanged();
+                });
+                HelperBuddy.LOG.info("[client smoke] AI orders: {} ({} asks)", ord[0] == null ? "tool calls run, a model without tools is read as text, the day's number is kept, the built-in brain covers" : ord[0], calls[0]);
+                if (ord[0] != null) {
+                    fail(ord[0]);
+                    return true;
+                }
+            }
+            return t >= 30;
+        });
+    }
+
+    /** Glass blocks still standing where the AI-orders test put two. */
+    private static int glassLeft(ServerPlayer sp, HelperEntity h) {
+        int n = 0;
+        for (net.minecraft.core.BlockPos q : net.minecraft.core.BlockPos.betweenClosed(h.blockPosition().offset(-12, -3, -12), h.blockPosition().offset(12, 3, 12)))
+            if (sp.serverLevel().getBlockState(q).is(net.minecraft.world.level.block.Blocks.GLASS)) n++;
+        return n;
     }
 
     private static HelperEntity first(ServerPlayer sp) {

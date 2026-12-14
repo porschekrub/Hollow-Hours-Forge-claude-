@@ -54,7 +54,8 @@ public final class AiBridge {
         return switch (provider()) {
             case "anthropic" -> "claude-haiku-5-5";
             case "openai" -> "gpt-4o-mini";
-            case "ollama" -> "llama3.1";
+            // understands Thai, can use tools, runs on an ordinary gaming PC (the Ollama screen offers others)
+            case "ollama" -> OLLAMA_DEFAULT;
             case "openrouter" -> "openrouter/auto";
             case "groq" -> "llama-3.3-70b-versatile";
             default -> "gemini-flash-lite-latest";
@@ -127,6 +128,89 @@ public final class AiBridge {
             lastError = String.valueOf(e.getMessage() == null ? e : e.getMessage());
             return CompletableFuture.completedFuture(null);
         }
+    }
+
+    /** The Ollama model used when none is set. */
+    public static final String OLLAMA_DEFAULT = "qwen3.5:4b";
+
+    /**
+     * Asks with the helper's actions as tools (function calling). Completes with null on failure (never throws); with a
+     * reply whose noTools is true when the model can't use tools (many small Ollama models), so the text way is used.
+     */
+    public static CompletableFuture<AiTools.Reply> sendTools(String system, List<Msg> msgs, int maxTokens, double temperature) {
+        java.util.function.BiFunction<String, List<Msg>, CompletableFuture<String>> st = stub;
+        if (st != null) return st.apply(system, msgs).thenApply(AiTools::readStub);
+        String prov = provider();
+        boolean gem = prov.equals("gemini") && HBConfig.AI_URL.get().isBlank(), anth = prov.equals("anthropic");
+        try {
+            JsonObject body = new JsonObject();
+            String key = HBConfig.AI_KEY.get().trim();
+            HttpRequest.Builder rb;
+            if (gem) {
+                body.add("systemInstruction", parts(system));
+                JsonArray contents = new JsonArray();
+                for (Msg m : msgs) {
+                    JsonObject c = parts(m.text);
+                    c.addProperty("role", m.role.equals("assistant") ? "model" : "user");
+                    contents.add(c);
+                }
+                body.add("contents", contents);
+                body.add("tools", AiTools.gemini());
+                JsonObject gen = new JsonObject();
+                gen.addProperty("maxOutputTokens", Math.max(maxTokens, 2048));
+                gen.addProperty("temperature", temperature);
+                body.add("generationConfig", gen);
+                rb = HttpRequest.newBuilder(URI.create(geminiBase + model().replaceFirst("^models/", "") + ":generateContent")).header("x-goog-api-key", key);
+            } else {
+                body.addProperty("model", model());
+                body.addProperty("max_tokens", maxTokens);
+                body.addProperty("temperature", temperature);
+                JsonArray arr = new JsonArray();
+                if (anth) body.addProperty("system", system);
+                else arr.add(msg("system", system));
+                for (Msg m : msgs) arr.add(msg(m.role, m.text));
+                body.add("messages", arr);
+                body.add("tools", anth ? AiTools.anthropic() : AiTools.openAi());
+                rb = HttpRequest.newBuilder(URI.create(url()));
+                if (anth) rb.header("x-api-key", key).header("anthropic-version", "2023-06-01");
+                else if (!key.isEmpty()) rb.header("authorization", "Bearer " + key);
+            }
+            HttpRequest rq = rb.timeout(Duration.ofSeconds(Math.max(3, HBConfig.AI_TIMEOUT.get()))).header("content-type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
+            return client().sendAsync(rq, HttpResponse.BodyHandlers.ofString()).thenApply(r -> {
+                if (r.statusCode() / 100 != 2) {
+                    String b = r.body() == null ? "" : r.body();
+                    // "registry.ollama.ai/library/gemma3:4b does not support tools", "tools are not supported", ...
+                    if (r.statusCode() == 400 && b.toLowerCase(Locale.ROOT).matches("(?s).*(tool|function).*")) {
+                        HelperBuddy.LOG.info("[Helper Buddy] the AI model {} can't use tools, reading its answers as text: {}", model(), trim(b, 200));
+                        return new AiTools.Reply("", List.of(), true);
+                    }
+                    HelperBuddy.LOG.warn("[Helper Buddy] AI request failed ({}): {}", r.statusCode(), trim(b, 300));
+                    lastError = r.statusCode() + " " + trim(b, 200);
+                    return (AiTools.Reply) null;
+                }
+                lastError = "";
+                try {
+                    return gem ? AiTools.readGemini(r.body()) : anth ? AiTools.readAnthropic(r.body()) : AiTools.readOpenAi(r.body());
+                } catch (Exception e) {
+                    HelperBuddy.LOG.warn("[Helper Buddy] AI reply could not be read: {}", trim(r.body(), 300));
+                    return null;
+                }
+            }).exceptionally(e -> {
+                HelperBuddy.LOG.warn("[Helper Buddy] AI request failed: {}", e.toString());
+                lastError = String.valueOf(e.getMessage() == null ? e : e.getMessage());
+                return null;
+            });
+        } catch (Exception e) {
+            HelperBuddy.LOG.warn("[Helper Buddy] AI request could not be sent: {}", e.toString());
+            lastError = String.valueOf(e.getMessage() == null ? e : e.getMessage());
+            return CompletableFuture.completedFuture(null);
+        }
+    }
+
+    /** Which provider, model and address answer now (a model that can't use tools is remembered by this). */
+    public static String who() {
+        return provider() + "|" + model() + "|" + HBConfig.AI_URL.get().trim();
     }
 
     /** Tests answer in place of a real AI here (there is no key on the build server); null in a real game. */

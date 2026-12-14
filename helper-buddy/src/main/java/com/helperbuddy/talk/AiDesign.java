@@ -236,6 +236,31 @@ public final class AiDesign {
         return true;
     }
 
+    /** Orders and chats this player may still send to the AI today (Integer.MAX_VALUE without a limit). */
+    public static synchronized int ordersLeft(UUID player) {
+        int n = HBConfig.AI_COMMANDS_PER_DAY.get();
+        if (n <= 0) return Integer.MAX_VALUE;
+        load();
+        return Math.max(0, n - USED.getOrDefault("orders:" + player, 0));
+    }
+
+    /** Counts one order sent to the AI; false (nothing counted) when today's number is used up. */
+    public static synchronized boolean takeOrder(UUID player) {
+        if (ordersLeft(player) <= 0) return false;
+        if (HBConfig.AI_COMMANDS_PER_DAY.get() <= 0) return true;
+        USED.merge("orders:" + player, 1, Integer::sum);
+        save();
+        return true;
+    }
+
+    /** An order the AI never answered is not counted. */
+    public static synchronized void giveBackOrder(UUID player) {
+        if (HBConfig.AI_COMMANDS_PER_DAY.get() <= 0) return;
+        load();
+        USED.computeIfPresent("orders:" + player, (k, v) -> v <= 1 ? null : v - 1);
+        save();
+    }
+
     /** A design that did not come back is not counted. */
     public static synchronized void giveBack(UUID player) {
         if (HBConfig.AI_BUILDS_PER_DAY.get() <= 0) return;

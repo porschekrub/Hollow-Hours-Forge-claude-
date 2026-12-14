@@ -63,6 +63,11 @@ public final class Tasks {
         return spec != null;
     }
 
+    /** The kind of job running ("plant", "breakblocks" ...), "" when none. */
+    public String kind() {
+        return spec == null ? "" : spec.getString("kind");
+    }
+
     // ------------------------------------------------------------------ specs
     public static CompoundTag spec(String kind) {
         CompoundTag t = new CompoundTag();

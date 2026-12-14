@@ -108,7 +108,47 @@ public final class SmokeTest {
         }
     }
 
+    /** Every tool the AI can call becomes an order the body understands. */
+    static void aiToolChecks() {
+        String[][] cases = {
+                {"get_item", "{\"item_id\":\"oak_log\",\"count\":5}", "get 5 minecraft:oak_log"},
+                {"get_item", "{\"item_id\":\"minecraft:diamond\",\"until_full\":true}", "get full minecraft:diamond"},
+                {"plant_trees", "{\"kind\":\"dark oak\",\"count\":3,\"grow\":true}", "plant 3 dark oak trees grow them"},
+                {"plant_trees", "{}", "plant trees"},
+                {"build", "{\"what\":\"a modern house with 3 floors\"}", "build a modern house with 3 floors"},
+                {"build", "{\"what\":\"an iron farm\"}", "build an iron farm"},
+                {"tear_down", "{\"which\":\"looked_at\"}", "tear down this building"},
+                {"tear_down", "{\"which\":\"your_last_build\"}", "tear down the house you built"},
+                {"break_blocks", "{\"block_id\":\"glass\",\"count\":4}", "break 4 minecraft:glass"},
+                {"break_blocks", "{\"looked_at\":true}", "break this block"},
+                {"break_blocks", "{\"from\":[1,2,3],\"to\":[4,5,6]}", "break from 1 2 3 to 4 5 6"},
+                {"kill", "{\"mob_id\":\"zombie\",\"count\":5}", "kill 5 minecraft:zombie"},
+                {"craft", "{\"item\":\"crafting table\"}", "craft crafting table"},
+                {"find_place", "{\"what\":\"village\"}", "where is the village"},
+                {"find_place", "{\"what\":\"stronghold\",\"lead\":true}", "take me to the stronghold"},
+                {"find_place", "{\"what\":\"my home\"}", "where is my home"},
+                {"go_to", "{\"x\":10,\"y\":70,\"z\":-20}", "go to 10 70 -20"},
+                {"command", "{\"order\":\"follow me\"}", "follow me"},
+                {"command", "{\"order\":\"chop wood\"}", "chop wood"}};
+        for (String[] c : cases) {
+            String got = com.helperbuddy.talk.AiTools.order(new com.helperbuddy.talk.AiTools.Call(c[0], com.google.gson.JsonParser.parseString(c[1]).getAsJsonObject()));
+            check(c[2].equals(got), "AI tool " + c[0] + " " + c[1] + " gives \"" + got + "\", not \"" + c[2] + "\"");
+            check(!Nlu.parse(got).k.equals("unknown"), "the body understands the AI tool order \"" + got + "\"");
+        }
+        check(com.helperbuddy.talk.AiTools.defs().size() == 10, "10 AI tools");
+        // an OpenAI-style answer with two calls (arguments as a JSON string), and an Anthropic one
+        var r = com.helperbuddy.talk.AiTools.readOpenAiForTest("{\"choices\":[{\"message\":{\"content\":null,\"tool_calls\":[{\"type\":\"function\",\"function\":{\"name\":\"get_item\",\"arguments\":\"{\\\"item_id\\\":\\\"minecraft:oak_sapling\\\",\\\"count\\\":4}\"}},"
+                + "{\"type\":\"function\",\"function\":{\"name\":\"plant_trees\",\"arguments\":\"{\\\"count\\\":4}\"}}]}}]}");
+        check(com.helperbuddy.talk.AiTools.asCommands(r).toString().equals("{\"commands\":[\"get 4 minecraft:oak_sapling\",\"plant 4 trees\"],\"reply\":\"\"}"), "reading an OpenAI tool answer: " + com.helperbuddy.talk.AiTools.asCommands(r));
+        var a = com.helperbuddy.talk.AiTools.readAnthropicForTest("{\"content\":[{\"type\":\"text\",\"text\":\"On it\"},{\"type\":\"tool_use\",\"id\":\"x\",\"name\":\"tear_down\",\"input\":{\"which\":\"looked_at\"}}]}");
+        check(com.helperbuddy.talk.AiTools.asCommands(a).toString().equals("{\"commands\":[\"tear down this building\"],\"reply\":\"On it\"}"), "reading a Claude tool answer: " + com.helperbuddy.talk.AiTools.asCommands(a));
+        var g = com.helperbuddy.talk.AiTools.readGeminiForTest("{\"candidates\":[{\"content\":{\"parts\":[{\"functionCall\":{\"name\":\"break_blocks\",\"args\":{\"block_id\":\"minecraft:glass\",\"count\":2}}}]}}]}");
+        check(com.helperbuddy.talk.AiTools.asCommands(g).toString().equals("{\"commands\":[\"break 2 minecraft:glass\"],\"reply\":\"\"}"), "reading a Gemini tool answer: " + com.helperbuddy.talk.AiTools.asCommands(g));
+        HelperBuddy.LOG.info("[smoke] AI tools: {} tools, every call becomes an order the body understands", com.helperbuddy.talk.AiTools.defs().size());
+    }
+
     static void staticChecks() {
+        aiToolChecks();
         // every block of every building exists in Java
         Set<String> missing = new TreeSet<>();
         int plans = 0, blocks = 0;

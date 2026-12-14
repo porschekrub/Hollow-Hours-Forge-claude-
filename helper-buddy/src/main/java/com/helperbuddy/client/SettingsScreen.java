@@ -82,9 +82,9 @@ public class SettingsScreen extends Screen {
                 t("ของรอบๆ หมดแล้วเดินไปหาต่อที่ไกลขึ้น", "When nothing is left nearby, it walks on to look further"));
         toggle(x + w - half, y + 152, half, t("แจกสัญญาตอนเข้าเกม", "Contract on first join"), HBConfig.GIVE_CONTRACT_ON_JOIN,
                 t("ผู้เล่นได้สัญญาผู้ช่วย 1 ใบตอนเข้าเกมครั้งแรก", "Every player gets one contract the first time they join"));
-        addRenderableWidget(Button.builder(Component.literal(t("AI ออกแบบสิ่งก่อสร้าง...", "AI designs...")), b -> {
+        addRenderableWidget(Button.builder(Component.literal(t("AI สั่งงาน + ออกแบบ...", "AI orders + designs...")), b -> {
             if (minecraft != null) minecraft.setScreen(new AiSettingsScreen(this));
-        }).tooltip(Tooltip.create(Component.literal(t("ให้ AI ออกแบบของที่ไม่มีแบบแปลน เลือกได้ Claude, Gemini, OpenAI หรือ Ollama", "Let an AI design builds with no plan: Claude, Gemini, OpenAI or Ollama"))))
+        }).tooltip(Tooltip.create(Component.literal(t("ให้ AI คิดทุกคำสั่งและออกแบบของที่ไม่มีแบบแปลน เลือกได้ Claude, Gemini, OpenAI หรือ Ollama", "Let an AI understand every order and design builds with no plan: Claude, Gemini, OpenAI or Ollama"))))
                 .bounds(x, y + 196, half, 20).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(x + w - half, y + 196, half, 20).build());
     }
