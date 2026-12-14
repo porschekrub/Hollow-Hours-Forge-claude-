@@ -194,6 +194,12 @@ final class RedstoneSmoke {
         place(l, iron, ironPlan);
         place(l, mobs, mobPlan);
         place(l, crops, cropPlan);
+        // the test world is peaceful, which removes every monster: swap the farm's zombie for one that stays
+        for (var z : l.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, box(iron, -2, -2, -2, 12, 14, 12))) {
+            BlockPos at = z.blockPosition();
+            z.discard();
+            stayingZombie(l, at, com.helperbuddy.brain.BuildJob.FARM_TAG);
+        }
         for (int z = 1; z <= 8; z++) {
             SmokeTest.check(l.getBlockState(toWorld(iron, 1, 6, z)).is(Blocks.LAVA) && l.getBlockState(toWorld(iron, 3, 6, z)).is(Blocks.LAVA), "the iron farm's lava stays on its signs");
             SmokeTest.check(l.getBlockState(toWorld(iron, 2, 6, z)).getBlock() instanceof net.minecraft.world.level.block.CeilingHangingSignBlock, "the iron farm's hanging signs hold the lava apart");
@@ -370,14 +376,24 @@ final class RedstoneSmoke {
         golem.setPersistenceRequired();
         l.addFreshEntity(golem);
         BlockPos z = toWorld(mobs, 9, 22, 2);
-        var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(l);
-        zombie.moveTo(z.getX() + 0.5, z.getY(), z.getZ() + 0.5, 0f, 0f);
-        zombie.setBaby(false);
-        zombie.setPersistenceRequired();
-        zombie.addTag("smoke_mobfarm");
-        l.addFreshEntity(zombie);
+        stayingZombie(l, z, "smoke_mobfarm");
         cropButton(l, true);
         HelperBuddy.LOG.info("[smoke] farms started: golem {}, zombie {}, crop farm water on", g, z);
+    }
+
+    /** A zombie that a peaceful world keeps (the smoke test runs on peaceful). */
+    static void stayingZombie(ServerLevel l, BlockPos at, String tag) {
+        var zombie = new net.minecraft.world.entity.monster.Zombie(net.minecraft.world.entity.EntityType.ZOMBIE, l) {
+            @Override
+            protected boolean shouldDespawnInPeaceful() {
+                return false;
+            }
+        };
+        zombie.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0f, 0f);
+        zombie.setBaby(false);
+        zombie.setPersistenceRequired();
+        zombie.addTag(tag);
+        l.addFreshEntity(zombie);
     }
 
     static List<net.minecraft.world.entity.monster.Zombie> fallen(ServerLevel l) {
