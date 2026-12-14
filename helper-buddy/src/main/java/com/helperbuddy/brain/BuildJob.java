@@ -288,11 +288,13 @@ public final class BuildJob {
     // ------------------------------------------------------------------ variety
     /** Fills the options the player did not choose with random ones, so no two houses look the same. */
     public static void randomize(Gen.Opts o, RandomSource r) {
+        String t = o.type == null ? "standard" : o.type;
+        // houses: mostly the designer (16 looks, never the same one twice in a row), sometimes a classic style
+        if (t.equals("standard") && o.style == null) o.style = r.nextInt(10) < 8 ? 4 : r.nextInt(4);
+        if (t.equals("standard") && o.style == 4) o.variant = com.helperbuddy.gen.DesignGen.pickVariant(o.variant, r::nextInt);
         if (o.variant == null) o.variant = r.nextInt(1000);
         if (o.wood == null) o.wood = r.nextInt(8);
-        String t = o.type == null ? "standard" : o.type;
         if (t.equals("standard")) {
-            if (o.style == null) o.style = r.nextInt(4);
             if (o.roof == null) o.roof = r.nextInt(3) == 0 ? 0 : r.nextInt(7);
             if (o.porch == null && r.nextBoolean()) o.porch = true;
             if (o.chimney == null && r.nextInt(3) == 0) o.chimney = true;

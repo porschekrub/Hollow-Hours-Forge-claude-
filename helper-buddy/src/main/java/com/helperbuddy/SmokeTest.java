@@ -111,7 +111,7 @@ public final class SmokeTest {
                         o.chimney = true;
                         o.light = true;
                         o.furniture = true;
-                        for (int style = 0; style < (type[0].equals("standard") ? 4 : 1); style++) {
+                        for (int style = 0; style < (type[0].equals("standard") ? 4 : 1); style++) { // the designer (style 4) has its own loop below
                             o.style = style;
                             Gen.Plan p = HouseGen.generate(o);
                             plans++;
@@ -125,6 +125,31 @@ public final class SmokeTest {
                         }
                     }
         }
+        // designer houses: every theme, several layouts, every size and floor count
+        int n = com.helperbuddy.gen.DesignGen.THEMES.length;
+        for (int v = 0; v < n * 8; v++)
+            for (int size = 0; size <= 2; size++)
+                for (int fl = 1; fl <= 3; fl++) {
+                    Gen.Opts o = new Gen.Opts();
+                    o.type = "standard";
+                    o.style = 4;
+                    o.variant = v + n * v * 7;
+                    o.size = size;
+                    o.floors = fl;
+                    o.light = true;
+                    o.furniture = true;
+                    o.pool = v % 2 == 0;
+                    o.chimney = v % 3 == 0;
+                    Gen.Plan p = HouseGen.generate(o);
+                    plans++;
+                    for (Gen.Blk b : p.blocks) {
+                        blocks++;
+                        if (BlockMap.state(b, Direction.NORTH) == null) missing.add(b.id);
+                        String it = b.placeItem();
+                        if (it != null && BlockMap.item(it) == null) missing.add("item " + it);
+                    }
+                    if (BlockMap.state(p.fillBlock, null, Direction.NORTH) == null) missing.add("fill " + p.fillBlock);
+                }
         HelperBuddy.LOG.info("[smoke] {} plans, {} blocks checked", plans, blocks);
         check(missing.isEmpty(), "unknown blocks: " + missing);
         // the built-in brain
@@ -175,6 +200,24 @@ public final class SmokeTest {
         check("supersmelter".equals(ss.house.o.type) && Integer.valueOf(8).equals(ss.house.o.w) && "supersmelter".equals(Nlu.parse("build a super smelter").house.o.type), "nlu super smelter");
         Nlu.Intent ff = Nlu.parse("สร้างฟาร์มแตงโม");
         check("fruitfarm".equals(ff.house.o.type) && Integer.valueOf(1).equals(ff.house.o.variant) && Integer.valueOf(0).equals(Nlu.parse("build a pumpkin farm").house.o.variant), "nlu pumpkin/melon farm");
+        Nlu.Intent jp = Nlu.parse("สร้างบ้านญี่ปุ่น 2 ชั้น"), bw = Nlu.parse("สร้างบ้านโมเดิร์นขาวดำ"), cool = Nlu.parse("สร้างบ้านเฟี้ยวๆ");
+        check(jp.k.equals("house") && Integer.valueOf(4).equals(jp.house.o.style) && Integer.valueOf(1).equals(jp.house.o.variant), "nlu japanese house");
+        check(Integer.valueOf(4).equals(bw.house.o.style) && Integer.valueOf(5).equals(bw.house.o.variant), "nlu black and white house");
+        check(cool.k.equals("house") && Integer.valueOf(4).equals(cool.house.o.style) && cool.house.o.variant == null, "nlu cool house");
+        check(Integer.valueOf(4).equals(Nlu.parse("build a cool house").house.o.style) && Integer.valueOf(1).equals(Nlu.parse("build a japanese house").house.o.variant), "nlu designer en");
+        // ten orders in a row: no look twice within eight orders
+        java.util.List<Integer> looks = new java.util.ArrayList<>();
+        net.minecraft.util.RandomSource rs = net.minecraft.util.RandomSource.create(7);
+        for (int i = 0; i < 10; i++) {
+            Gen.Opts o = new Gen.Opts();
+            o.type = "standard";
+            o.style = 4;
+            BuildJob.randomize(o, rs);
+            looks.add(com.helperbuddy.gen.DesignGen.themeOf(o));
+        }
+        for (int i = 0; i < looks.size(); i++)
+            for (int j = Math.max(0, i - 7); j < i; j++) check(!looks.get(i).equals(looks.get(j)), "designer looks repeat: " + looks);
+        HelperBuddy.LOG.info("[smoke] designer looks in a row: {}", looks);
         check("cobblegen".equals(Nlu.parse("สร้างเครื่องปั๊มหิน").house.o.type) && "cobblegen".equals(Nlu.parse("build a cobblestone generator").house.o.type), "nlu cobblestone generator");
         Nlu.Intent mu = Nlu.parse("สร้างเครื่องเล่นเพลง จิงเกิ้ลเบล");
         check("music".equals(mu.house.o.type) && Integer.valueOf(2).equals(mu.house.o.variant) && "music".equals(Nlu.parse("build a note block song player").house.o.type), "nlu song player");

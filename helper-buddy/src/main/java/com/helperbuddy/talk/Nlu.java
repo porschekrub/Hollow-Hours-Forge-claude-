@@ -373,6 +373,17 @@ public final class Nlu {
             {"tower", "(หอคอย|หอสูง|หอสังเกต|หอนาฬิกา|tower|watchtower)"},
             {"desert", "(ทะเลทราย|desert|อาหรับ|arab)"},
     };
+    /** Words for the designer themes, in the order of DesignGen.THEMES (null: only picked at random, its words belong to a building type). */
+    static final String[] THEME_RE = {
+            "(สแกนดิเนเวีย|สแกนดิ|scandi|scandinavian|nordic|นอร์ดิก)", "(ญี่ปุ่น|japan|เจแปน|ซามูไร|samurai)",
+            "(เมดิเตอร์เรเนียน|เมดิเตอร์|ซานโตรินี|กรีก|mediterranean|greek|santorini|สเปน|spanish)", "(โกธิค|โกธิก|gothic|ผีสิง|haunted|แวมไพร์|vampire|บ้านมืด|dark house)",
+            "(ซากุระ|sakura|cherry blossom)", "(ขาวดำ|black.?and.?white|ล้ำๆ|ล้ำสมัย|อนาคต|futuristic|ultra.?modern)", "(ลอฟท์|ลอฟ|\\bloft\\b|industrial|อินดัส)",
+            "(ริมทะเล|ชายทะเล|ชายหาด|beach|seaside|ocean house|ocean villa)", null, null, "(ไม้ไผ่|bamboo|ทรอปิคอล|tropical|บาหลี|bali|ฮาวาย|hawai)",
+            "(บ้านหิน|stone house|stone manor|stone cottage)", "(ป่าโกงกาง|swamp|หนองน้ำ|บึง)", "(ชาเลต์|ชาเลท|chalet|ฤดูหนาว|winter)", null,
+            "(บ้านเห็ด|เห็ด|mushroom|เทพนิยาย|fairy|แฟนตาซี|fantasy)",
+    };
+    static final String COOL_RE = "(เฟี้ยว|เฟียว|เท่ๆ|เท่มาก|บ้านเท่|สุดเท่|ดีไซน์|เก๋|ชิค|สวยๆ|สวยมาก|\\bcool\\b|stylish|awesome|\\bdesign|\\bchic\\b|fancy|ไม่ซ้ำ|แบบใหม่|สไตล์ใหม่)";
+
     static final String[] TYPE_KEYS = {"โรงแรม", "โรงเรียน", "โรงพยาบาล", "ห้องสมุด", "รูปปั้น", "ประตูเนเธอร์", "เรือนจำ", "โรงนา", "ปราสาท", "ปิรามิด", "อิกลู",
             "หอคอย", "คฤหาสน์", "ประภาคาร", "ใต้ดิน", "บังเกอร์", "บ้านหรู", "หลบภัย", "ต้นไม้", "ทะเลทราย", "เนเธอร์", "แบล็กสโตน", "ดีพสเลท", "ควอตซ์",
             "โมเดิร์น", "ยุคกลาง", "castle", "pyramid", "igloo", "tower", "mansion", "lighthouse", "underground", "bunker", "treehouse", "shelter", "villa",
@@ -543,7 +554,17 @@ public final class Nlu {
         else if (test("(ยุคกลาง|medieval|อัศวิน|knight|tudor)", t)) o.style = 1;
         else if (test("(เรือนไทย|ไทย|thai)", t)) o.style = 3;
         else if (test("(คันทรี|country|cottage|กระท่อม|ชนบท|rustic|cabin)", t)) o.style = 0;
-        if (o.style != null) said.add(new L(com.helperbuddy.gen.HouseGen.STYLES[o.style][0], com.helperbuddy.gen.HouseGen.STYLES[o.style][1]));
+        // designer looks (style 4): a named theme, or just "make it cool" for a random one
+        for (int i = 0; i < THEME_RE.length; i++)
+            if (THEME_RE[i] != null && test(THEME_RE[i], t)) {
+                o.style = 4;
+                o.variant = i;
+                break;
+            }
+        if (o.style == null && test(COOL_RE, t)) o.style = 4;
+        if (o.style != null && o.style == 4 && o.variant != null)
+            said.add(new L(com.helperbuddy.gen.DesignGen.THEMES[o.variant].th(), com.helperbuddy.gen.DesignGen.THEMES[o.variant].en()));
+        else if (o.style != null) said.add(new L(com.helperbuddy.gen.HouseGen.STYLES[o.style][0], com.helperbuddy.gen.HouseGen.STYLES[o.style][1]));
         Object[][] WOOD_RE = {
                 {5, "(โอ๊คเข้ม|โอ๊กเข้ม|ดาร์คโอ๊ค|dark ?oak|ไม้เข้ม)"}, {8, "(โอ๊คซีด|โอ๊กซีด|pale ?oak|ไม้ซีด)"}, {0, "(โอ๊ค|โอ๊ก|\\boak\\b)"},
                 {1, "(สปรูซ|spruce|ไม้สน|pine)"}, {2, "(เบิร์ช|เบิช|birch|ไม้ขาว)"}, {3, "(ป่าดิบ|จังเกิ้ล|จังเกิล|jungle)"},

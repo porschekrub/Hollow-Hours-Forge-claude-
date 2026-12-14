@@ -846,7 +846,8 @@ public final class Talk {
         if ((r.same || r.rel()) && last != null) {
             o = last.copy();
             if (!r.same) {
-                o.variant = null;
+                // "bigger" / "one more floor": a designer house keeps its look, with a new layout
+                o.variant = last.style != null && last.style == 4 && last.variant != null ? Math.floorMod(last.variant, com.helperbuddy.gen.DesignGen.THEMES.length) : null;
                 o.model = null;
             }
         } else {
@@ -894,7 +895,8 @@ public final class Talk {
     public static String houseName(Gen.Opts o, boolean th) {
         String n = ExtraGen.typeName(o.type == null ? "standard" : o.type, th);
         String v = ExtraGen.variantName(o, th);
-        if ("standard".equals(o.type) && o.style != null) n = HouseGen.STYLES[Math.max(0, Math.min(3, o.style))][th ? 0 : 1];
+        if ("standard".equals(o.type) && o.style != null)
+            n = o.style == 4 ? com.helperbuddy.gen.DesignGen.name(o, th) : HouseGen.STYLES[Math.max(0, Math.min(3, o.style))][th ? 0 : 1];
         return v == null ? n : n + " (" + v + ")";
     }
 
@@ -915,7 +917,7 @@ public final class Talk {
         }
         String size = o.size == null ? "" : " • " + HouseGen.SIZE_NAMES[Math.max(0, Math.min(2, o.size))][th ? 0 : 1];
         String floors = o.floors == null ? "" : th ? " • " + o.floors + " ชั้น" : " • " + o.floors + (o.floors == 1 ? " floor" : " floors");
-        String wood = o.wood == null ? "" : " • " + HouseGen.WOODS[Math.max(0, Math.min(8, o.wood))][th ? 1 : 2];
+        String wood = o.wood == null || o.style != null && o.style == 4 && "standard".equals(o.type) ? "" : " • " + HouseGen.WOODS[Math.max(0, Math.min(8, o.wood))][th ? 1 : 2];
         boolean free = h.brain().build().free();
         String need = free ? "" : th ? "\n§eใช้บล็อกจริงจากกระเป๋าผม/หีบใกล้ๆ§r ยังขาด:" + h.brain().build().missingText(true, 6) : "\n§eUses real blocks from my bag / nearby chests.§r Missing:" + h.brain().build().missingText(false, 6);
         say(p, h, "§aรับทราบ!§r กำลังสร้าง §d" + houseName(o, true) + "§r" + size + floors + wood + (saidTh.length() > 0 ? "\n§7(ที่คุณบอก: " + saidTh + ")" : "\n§7(ไม่ได้บอกรายละเอียด เลยสุ่มแบบให้ อยากได้แบบไหนบอกได้เลย เช่น \"บ้านโมเดิร์นหลังใหญ่ 3 ชั้น มีสระ\")") + need,
@@ -1166,7 +1168,7 @@ public final class Talk {
                 "§e• หาอาหาร §7| ล่าวัว 3 ตัว | เก็บเกี่ยวผัก | ทำฟาร์ม | ผสมพันธุ์วัว | ตัดขนแกะ | ทำอาหาร",
                 "§e• คราฟต์ / ถลุง §7| คราฟต์โต๊ะคราฟ | ทำคบเพลิง 16 อัน | ถลุงเหล็ก | ขอดาบเพชร | หยิบเหล็กจากหีบ",
                 "§e• สร้างเหมือง §7เช่น \"สร้างเหมือง ลึก 40 ยาว 30\"",
-                "§e• สร้าง §7บ้าน (สุ่มแบบใหม่ทุกครั้ง) โรงแรม โรงเรียน โรงพยาบาล คุก ห้องสมุด โบสถ์ โรงนา ตลาด ปราสาท หอคอย บ้านต้นไม้ อิกลู ปิรามิด บังเกอร์ รูปปั้น ประตูเนเธอร์"
+                "§e• สร้าง §7บ้าน (แบบใหม่ไม่ซ้ำทุกครั้ง 16 ธีม เช่น ญี่ปุ่น สแกนดิเนเวีย ซากุระ โกธิค ริมทะเล ไม้ไผ่ ลอฟท์ ชาเลต์ บ้านเห็ด หรือบอกว่า \"บ้านเฟี้ยวๆ\") โรงแรม โรงเรียน โรงพยาบาล คุก ห้องสมุด โบสถ์ โรงนา ตลาด ปราสาท หอคอย บ้านต้นไม้ อิกลู ปิรามิด บังเกอร์ รูปปั้น ประตูเนเธอร์"
                         + (AiBridge.enabled() && HBConfig.AI_FOR_BUILDING.get() ? " และอะไรก็ได้ที่ AI ออกแบบให้ (เช่น \"สร้างรถ\")" : ""),
                 "§e• ทักษะ §7| ตกปลา 10 ตัว | แลกมรกตกับชาวบ้าน | ซื้อหนังสือจากชาวบ้าน | ร่ายมนตร์ดาบ | ต้มยาวิ่งเร็ว | ใส่เหล็กดิบในเตาเผา | สร้างประตูอัตโนมัติ / ซูเปอร์สเมลเตอร์ / ฟาร์มอ้อย / เครื่องเล่นเพลง / ฟาร์มฟักทอง / เครื่องปั๊มหิน",
                 "§e• เดินทาง §7| หมู่บ้านอยู่ไหน | พาไปหมู่บ้าน | ไปเนเธอร์ | ไปเอนด์ | ฆ่ามังกร",
@@ -1183,7 +1185,7 @@ public final class Talk {
                 "§e• find food §7| hunt 3 cows | harvest crops | farm | breed cows | shear sheep | cook",
                 "§e• craft / smelt §7| craft a crafting table | make 16 torches | smelt iron | give me a diamond sword | get iron from the chest",
                 "§e• build a mine §7e.g. \"build a mine 40 deep 30 long\"",
-                "§e• build §7a house (random design every time), hotel, school, hospital, prison, library, church, barn, market, castle, tower, tree house, igloo, pyramid, bunker, statue, nether portal"
+                "§e• build §7a house (a new design every time, 16 looks: japanese, scandinavian, sakura, gothic, beach, bamboo, loft, chalet, mushroom, or just \"a cool house\"), hotel, school, hospital, prison, library, church, barn, market, castle, tower, tree house, igloo, pyramid, bunker, statue, nether portal"
                         + (AiBridge.enabled() && HBConfig.AI_FOR_BUILDING.get() ? " and anything the AI can design (e.g. \"build a car\")" : ""),
                 "§e• skills §7| go fishing | trade with villagers for emeralds | buy a book from villagers | enchant my sword | brew a swiftness potion | put raw iron in the furnace | build an automatic door / super smelter / sugar cane farm / note block song player / pumpkin farm / cobblestone generator",
                 "§e• travel §7| where is the village | take me to a village | take me to the nether | take me to the end | kill the dragon",

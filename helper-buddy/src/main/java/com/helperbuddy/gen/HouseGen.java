@@ -30,7 +30,7 @@ public final class HouseGen {
     public static final int[][] SIZES = {{7, 7}, {9, 11}, {11, 13}};
     public static final String[][] SIZE_NAMES = {{"เล็ก", "small"}, {"กลาง", "medium"}, {"ใหญ่", "large"}};
     public static final String[][] STYLES = {
-            {"บ้านไม้คันทรี", "Country cottage"}, {"บ้านยุคกลาง", "Medieval house"}, {"บ้านโมเดิร์น", "Modern house"}, {"เรือนไทย", "Thai stilt house"},
+            {"บ้านไม้คันทรี", "Country cottage"}, {"บ้านยุคกลาง", "Medieval house"}, {"บ้านโมเดิร์น", "Modern house"}, {"เรือนไทย", "Thai stilt house"}, {"บ้านดีไซน์ใหม่ (สุ่มธีม)", "Designer house (random theme)"},
     };
     public static final String[][] ROOFS = {
             {"แนะนำตามสไตล์", "recommended"}, {"ไม้เดียวกับบ้าน", "same wood"}, {"ไม้สปรูซ", "spruce"}, {"ไม้โอ๊คเข้ม", "dark oak"},
@@ -41,6 +41,7 @@ public final class HouseGen {
     public static Plan generate(Opts o) {
         if (ExtraGen.isExtraType(o)) return ExtraGen.generateExtra(o);
         if (o.style != null && o.style == 2) return modern(o);
+        if (o.style != null && o.style == 4) return DesignGen.generate(o);
         return standard(o);
     }
 
