@@ -926,17 +926,13 @@ public final class Talk {
             extraEn += " • " + o.people + (o.people == 1 ? " bed" : " beds");
         }
         if (askedFloors != null && o.floors != null && o.floors < askedFloors) {
-            extraTh += "
-§eสูงได้แค่ " + o.floors + " ชั้นตรงนี้ เพราะชนเพดานโลก§r";
-            extraEn += "
-§eOnly " + o.floors + " floors fit here, the top of the world is in the way§r";
+            extraTh += "\n§eสูงได้แค่ " + o.floors + " ชั้นตรงนี้ เพราะชนเพดานโลก§r";
+            extraEn += "\n§eOnly " + o.floors + " floors fit here, the top of the world is in the way§r";
         }
         int cd = HouseCooldown.counts(o) ? HouseCooldown.used(p) : 0;
         if (cd > 0 && HouseCooldown.busy(p)) {
-            extraTh += "
-§7(สร้างบ่อยเลย หลังต่อไปคูลดาวน์ " + cd + " นาทีนะ)";
-            extraEn += "
-§7(lots of houses lately: the next one in " + cd + " minutes)";
+            extraTh += "\n§7(สร้างบ่อยเลย หลังต่อไปคูลดาวน์ " + cd + " นาทีนะ)";
+            extraEn += "\n§7(lots of houses lately: the next one in " + cd + " minutes)";
         }
         StringBuilder saidTh = new StringBuilder(), saidEn = new StringBuilder();
         for (Nlu.L l : r.said) {
