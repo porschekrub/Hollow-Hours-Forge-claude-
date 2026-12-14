@@ -249,24 +249,6 @@ final class RedstoneSmoke {
         l.destroyBlock(spot, true);
     }
 
-    /** Logs the flying machine's two rows, tick by tick, right after it is started. */
-    static void trace(ServerLevel l, int t) {
-        StringBuilder sb = new StringBuilder();
-        for (BlockPos o : new BlockPos[] {fly, fly2})
-            for (int x = 2; x <= 3; x++) {
-                sb.append(" x").append(x).append(':');
-                for (int z = -2; z <= 14; z++) {
-                    BlockState s = l.getBlockState(toWorld(o, x, 2, z));
-                    String n = s.isAir() ? "." : s.is(Blocks.SLIME_BLOCK) ? "S" : s.is(Blocks.STICKY_PISTON) ? "T" : s.is(Blocks.PISTON_HEAD) ? "h"
-                            : s.is(Blocks.MOVING_PISTON) ? "m" : s.is(Blocks.OBSERVER) ? (s.getValue(BlockStateProperties.POWERED) ? "O" : "o")
-                            : s.is(Blocks.STONE_BUTTON) ? "b" : "#";
-                    if (s.hasProperty(BlockStateProperties.EXTENDED) && s.getValue(BlockStateProperties.EXTENDED)) n = "t";
-                    sb.append(n);
-                }
-            }
-        HelperBuddy.LOG.info("[smoke] fly t={}{}", t, sb);
-    }
-
     static void verify(ServerLevel l) {
         secretDoor(l, true, "after the lever is pushed back");
         int notes = 0, played = 0;
