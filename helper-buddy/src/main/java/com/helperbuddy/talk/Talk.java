@@ -1391,7 +1391,7 @@ public final class Talk {
             + "|come|come here|come back|here|follow|follow me|stay|stay here|wait|wait here|stop|cancel|status|faster|hurry|hurry up|slower|slow down|help me|help)$";
     static final String PARTICLES = "(ครับผม|ครับ|คับ|ค่ะ|คะ|จ้า|จ้ะ|นะ|หน่อย|ดิ|ดิ๊|สิ|ซิ|เลย|ด้วย|ที|เดี๋ยวนี้|ด่วน|เร็วๆ(?=.)|please|pls|plz|now|quick|!|\\.|\\s)+";
 
-    static boolean instant(String text) {
+    public static boolean instant(String text) {
         String whole = Nlu.norm(text).replaceAll("[!.\\s]+$", ""), t = whole.replaceAll(PARTICLES + "$", "").trim();
         return !t.isEmpty() && (Nlu.test(INSTANT, t) || Nlu.test(INSTANT, whole));
     }

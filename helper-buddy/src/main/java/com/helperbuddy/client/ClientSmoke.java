@@ -568,7 +568,10 @@ public final class ClientSmoke {
                     lastSys[0] = sys;
                     return java.util.concurrent.CompletableFuture.completedFuture("{\"tool_calls\":[{\"name\":\"plant_trees\",\"args\":{\"kind\":\"birch\",\"count\":2}}],\"reply\":\"\"}");
                 };
+                HelperBuddy.LOG.info("[client smoke] AI orders set up: ai on {}, orders through the AI {}, instant {}, orders left {}, stub {}", AiBridge.enabled(), HBConfig.AI_FOR_COMMANDS.get(),
+                        Talk.instant("ช่วยปลูกต้นเบิร์ชหน่อยสองต้นนะ"), AiDesign.ordersLeft(sp.getUUID()), AiBridge.stub != null);
                 Talk.handle(sp, h, "ช่วยปลูกต้นเบิร์ชหน่อยสองต้นนะ", true);
+                HelperBuddy.LOG.info("[client smoke] AI orders: first order asked the AI {} times", calls[0]);
             });
             if (t == 6) server(sp -> {
                 HelperEntity h = first(sp);
