@@ -419,6 +419,7 @@ public final class SmokeTest {
             if (t == 360) h.setMode(Mode.CHOP);
             if (t == 380) RedstoneSmoke.build(server.overworld(), base);
             if (t == 400) RedstoneSmoke.start(server.overworld());
+            if (t == 402 || t == 405 || t == 410 || t == 430) RedstoneSmoke.peekCooker(server.overworld(), t);
             if (t == 700) RedstoneSmoke.middle(server.overworld());
             if (t == 420) {
                 h.brain().work().setGather(new String[] {"sand", "dirt"});

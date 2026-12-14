@@ -502,6 +502,7 @@ final class RedstoneSmoke {
         chicken(l, 1, 3, false, COOKED);
         chicken(l, 2, 2, true, CHICK);
         put(l, toWorld(cooker, 1, 3, 5), new ItemStack(Items.EGG, 1));
+        HelperBuddy.LOG.info("[smoke] chicken cooker at the start:{}", cookerInfo(l));
         for (int i = 0; i < 3; i++) {
             BlockPos hive = toWorld(honey, 3 * i + 2, 2, 3);
             BlockState s = l.getBlockState(hive);
@@ -518,7 +519,28 @@ final class RedstoneSmoke {
         return n;
     }
 
+    /** What is in the cooker: chickens, loose items and the contents of its hoppers and chest. */
+    static String cookerInfo(ServerLevel l) {
+        StringBuilder sb = new StringBuilder();
+        for (var c : l.getEntitiesOfClass(net.minecraft.world.entity.animal.Chicken.class, box(cooker, -3, -3, -3, 7, 9, 11)))
+            sb.append(String.format(" chicken%s%s at %.2f %.2f %.2f hp %.1f fire %s;", c.getTags().contains(COOKED) ? "(cook)" : "", c.isBaby() ? "(baby)" : "", c.getX(), c.getY(), c.getZ(), c.getHealth(), c.isOnFire()));
+        for (var it : l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box(cooker, -3, -3, -3, 7, 9, 11)))
+            sb.append(String.format(" item %s at %.2f %.2f %.2f;", it.getItem(), it.getX(), it.getY(), it.getZ()));
+        for (Gen.Blk b : cookerPlan.blocks)
+            if ((b.id.endsWith("hopper") || b.id.endsWith("chest")) && l.getBlockEntity(toWorld(cooker, b.x, b.y, b.z)) instanceof Container c && !c.isEmpty()) {
+                sb.append(" ").append(b.id.substring(10)).append(" ").append(b.x).append('/').append(b.y).append('/').append(b.z).append(':');
+                for (int i = 0; i < c.getContainerSize(); i++) if (!c.getItem(i).isEmpty()) sb.append(' ').append(c.getItem(i));
+                sb.append(';');
+            }
+        return sb.toString();
+    }
+
+    static void peekCooker(ServerLevel l, int t) {
+        HelperBuddy.LOG.info("[smoke] chicken cooker at tick {}:{}", t, cookerInfo(l));
+    }
+
     static void middleBatchB(ServerLevel l) {
+        HelperBuddy.LOG.info("[smoke] chicken cooker at the middle:{}", cookerInfo(l));
         int eggs = eggsOnTheWay(l);
         HelperBuddy.LOG.info("[smoke] chicken cooker: {} eggs still on the way to the dispenser, comparator {}", eggs,
                 l.getBlockState(toWorld(cooker, 2, 1, 5)).getOptionalValue(BlockStateProperties.POWERED).orElse(null));
@@ -548,6 +570,7 @@ final class RedstoneSmoke {
         for (int i = 0; i < 3; i++) if (l.getBlockState(toWorld(honey, 3 * i + 2, 2, 3)).getValue(BlockStateProperties.LEVEL_HONEY) > 0) full++;
         HelperBuddy.LOG.info("[smoke] chicken cooker: {} cooked and {} raw chicken collected, {} grown chickens left in the room, chick alive {}, {} eggs on the way, pen {} chickens; trading hall: {} of 5 villagers in their cells, jobs:{}; honey farm: {} honeycomb, {} hives still full",
                 cooked, raw, grown, !chick.isEmpty(), eggs, penChickens(l), hallVillagers(l), jobs, comb, full);
+        HelperBuddy.LOG.info("[smoke] chicken cooker at the end:{}", cookerInfo(l));
         SmokeTest.check(cooked >= 1 && raw == 0 && grown == 0, "the chicken cooker cooks grown chickens and collects the cooked chicken");
         SmokeTest.check(chick.size() == 1, "the chicken cooker's chick walks under the lava and lives");
         SmokeTest.check(eggs == 0, "the chicken cooker's dispenser throws every egg it gets");
