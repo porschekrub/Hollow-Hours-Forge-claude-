@@ -23,6 +23,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 
+import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -84,6 +85,19 @@ public final class SmokeTest {
             BuildJob.Site site = h.brain().build().prepareAt(level, base.offset(0, 0, 3), Direction.NORTH, o, null, "test");
             HelperBuddy.LOG.info("[smoke] build site: ok={} {}", site.ok(), site.en());
             if (site.ok()) h.brain().build().start(site.job());
+            // a 60 floor house for 10 people: planned, cut to fit under the top of the world when it must
+            Gen.Opts tall = new Gen.Opts();
+            tall.type = "standard";
+            tall.style = 4;
+            tall.variant = 16 + 21 * 5;
+            tall.floors = 60;
+            tall.floorsExact = true;
+            tall.people = 10;
+            tall.furniture = true;
+            BuildJob.Site ts = h.brain().build().prepareAt(level, base.offset(60, 0, -60), Direction.NORTH, tall, null, "tall");
+            HelperBuddy.LOG.info("[smoke] tall house: ok={} floors={} at y={} top of world {} ({})", ts.ok(), ts.ok() ? ts.job().opts().floors : -1,
+                    ts.ok() ? ts.job().origin().getY() : -1, level.getMaxBuildHeight(), ts.en());
+            if (ts.ok()) check(ts.job().origin().getY() + 4 * ts.job().opts().floors < level.getMaxBuildHeight() && ts.job().opts().floors >= 10, "tall house fits the world");
             MinecraftForge.EVENT_BUS.addListener(SmokeTest::tick);
         } catch (Throwable e) {
             HelperBuddy.LOG.error("SMOKE TEST FAILED", e);
@@ -182,6 +196,34 @@ public final class SmokeTest {
         check(Nlu.parse("ร่ายมนตร์ดาบ").k.equals("enchant") && "sword".equals(Nlu.parse("enchant my sword").text) && !Nlu.parse("คราฟโต๊ะร่ายมนตร์").k.equals("enchant"), "nlu enchanting");
         check(Nlu.parse("ต้มยาวิ่งเร็ว").k.equals("brew") && "swiftness".equals(Nlu.parse("ต้มยาวิ่งเร็ว").text) && "long_".equals(Nlu.parse("brew a long potion of swiftness").name), "nlu brewing");
         check(Nlu.parse("put raw iron in the furnace").k.equals("machine") && Nlu.parse("ใส่เหล็กดิบในเตาเผา").k.equals("machine"), "nlu machines");
+        // houses for a number of people, any number of floors, every style word a family of looks
+        check(Integer.valueOf(4).equals(Nlu.parse("สร้างบ้านสำหรับ 4 คน").house.o.people) && Integer.valueOf(6).equals(Nlu.parse("build a house for 6 players").house.o.people)
+                && Integer.valueOf(-1).equals(Nlu.parse("สร้างบ้านตามจำนวนผู้เล่น").house.o.people) && Integer.valueOf(-1).equals(Nlu.parse("build a house for everyone").house.o.people),
+                "nlu house for people");
+        check(Integer.valueOf(20).equals(Nlu.parse("สร้างบ้าน 20 ชั้น").house.o.floors) && Integer.valueOf(50).equals(Nlu.parse("build a house with 50 floors").house.o.floors),
+                "nlu many floors");
+        check(Integer.valueOf(16).equals(Nlu.parse("สร้างบ้านโมเดิร์นกระจก").house.o.variant) && Nlu.parse("build a farmhouse").k.equals("house"), "nlu new looks");
+        {
+            Set<String> looks = new HashSet<>();
+            net.minecraft.util.RandomSource rr = net.minecraft.util.RandomSource.create(7);
+            for (int i = 0; i < 12; i++) {
+                Gen.Opts m = new Gen.Opts();
+                m.type = "standard";
+                m.style = 2;
+                BuildJob.randomize(m, rr);
+                looks.add(m.style == 4 ? "t" + Math.floorMod(m.variant, com.helperbuddy.gen.DesignGen.THEMES.length) : "classic");
+            }
+            HelperBuddy.LOG.info("[smoke] modern looks in 12 orders: {}", looks);
+            check(looks.size() >= 4, "modern picks several looks: " + looks);
+            Set<Integer> ships = new HashSet<>();
+            for (int i = 0; i < 2; i++) {
+                Gen.Opts m = new Gen.Opts();
+                m.type = "ship";
+                BuildJob.randomize(m, rr);
+                ships.add(Math.floorMod(m.variant, 2));
+            }
+            check(ships.size() == 2, "two ship orders in a row look different");
+        }
         check(Nlu.parse("ไปเนเธอร์").k.equals("locate") && Nlu.parse("ไปเนเธอร์").place.kind().equals("portal") && Nlu.parse("take me to the end").lead, "nlu nether / end");
         // voice orders: the recording as a WAV file, the request to the AI, what it heard
         byte[] wav = com.helperbuddy.talk.VoiceIn.wav(new byte[] {(byte) 0xFF, (byte) 0x80, 0x00, 0x7F}, 16000);

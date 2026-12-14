@@ -7,6 +7,7 @@ public final class HBConfig {
     public static final ForgeConfigSpec SPEC;
 
     public static final ForgeConfigSpec.IntValue SEARCH_RADIUS, MAX_HELPERS_PER_PLAYER, BUILD_SPEED_DEFAULT;
+    public static final ForgeConfigSpec.IntValue HOUSE_COOLDOWN, BUSY_COOLDOWN, BUSY_HOUSES, BUSY_WINDOW;
     public static final ForgeConfigSpec.BooleanValue FREE_BUILD, GIVE_CONTRACT_ON_JOIN, ALLOW_PVP_FIGHT_BACK, TELEPORT_TO_OWNER, KEEP_BOOK;
     public static final ForgeConfigSpec.DoubleValue WORK_SPEED, DAMAGE_MULT;
 
@@ -35,6 +36,13 @@ public final class HBConfig {
         KEEP_LOADED = b.comment("A working helper keeps the chunks around it loaded, so it goes on working (and travelling) however far away you are",
                 "(only while its owner is online)").define("keepChunksLoaded", true);
         EXPLORE = b.comment("When nothing is left within sightRadius, the helper walks on to look further away (no distance limit)").define("exploreFurther", true);
+        b.pop();
+
+        b.comment("Waiting time between houses (per player). In game: /helper cooldown <minutes> <busy minutes> (operators)").push("houseCooldown");
+        HOUSE_COOLDOWN = b.comment("Minutes before the next house can be ordered (0 = no waiting)").defineInRange("minutes", 5, 0, 1440);
+        BUSY_COOLDOWN = b.comment("Minutes to wait instead when a player builds a lot (see busyHouses)").defineInRange("busyMinutes", 10, 0, 1440);
+        BUSY_HOUSES = b.comment("This many houses within busyWindowMinutes counts as building a lot").defineInRange("busyHouses", 3, 1, 100);
+        BUSY_WINDOW = b.comment("The time (minutes) the houses of busyHouses are counted in").defineInRange("busyWindowMinutes", 30, 1, 1440);
         b.pop();
 
         b.comment("The helper's personality").push("personality");

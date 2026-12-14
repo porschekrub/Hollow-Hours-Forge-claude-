@@ -27,6 +27,8 @@ public final class Gen {
     public static final class Opts {
         public String type;
         public Integer style, size, floors, wood, roof, mat, variant, model, w, d, height, speed;
+        /** How many people the house is for (a bed each), or null. */
+        public Integer people;
         public Boolean light, furniture, porch, chimney, pool, floorsExact;
 
         public Opts copy() {
@@ -50,6 +52,7 @@ public final class Gen {
             o.chimney = chimney;
             o.pool = pool;
             o.floorsExact = floorsExact;
+            o.people = people;
             return o;
         }
 
@@ -313,6 +316,8 @@ public final class Gen {
         public String fillBlock;
         public List<Cell> clearCells;
         public boolean underground, needsItems;
+        /** Floors it really has, when the generator chose more than were asked (a bed for everyone). */
+        public Integer floors;
     }
 
     /** Overrides for finalize ("...base" in the original). */

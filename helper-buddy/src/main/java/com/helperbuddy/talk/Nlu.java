@@ -388,7 +388,9 @@ public final class Nlu {
             "(ซากุระ|sakura|cherry blossom)", "(ขาวดำ|black.?and.?white|ล้ำๆ|ล้ำสมัย|อนาคต|futuristic|ultra.?modern)", "(ลอฟท์|ลอฟ|\\bloft\\b|industrial|อินดัส)",
             "(ริมทะเล|ชายทะเล|ชายหาด|beach|seaside|ocean house|ocean villa)", null, null, "(ไม้ไผ่|bamboo|ทรอปิคอล|tropical|บาหลี|bali|ฮาวาย|hawai)",
             "(บ้านหิน|stone house|stone manor|stone cottage)", "(ป่าโกงกาง|swamp|หนองน้ำ|บึง)", "(ชาเลต์|ชาเลท|chalet|ฤดูหนาว|winter)", null,
-            "(บ้านเห็ด|เห็ด|mushroom|เทพนิยาย|fairy|แฟนตาซี|fantasy)",
+            "(บ้านเห็ด|เห็ด|mushroom|เทพนิยาย|fairy|แฟนตาซี|fantasy)", "(โมเดิร์นกระจก|บ้านกระจก|glass house|glass modern)",
+            "(โมเดิร์นไม้|บ้านไม้โมเดิร์น|modern wood|wooden modern)", "(ทิวดอร์|tudor|ไม้ครึ่งปูน|half.?timber)", "(ไม้สัก|teak)",
+            "(ฟาร์มเฮาส์|farm ?house|บ้านไร่)",
     };
     static final String COOL_RE = "(เฟี้ยว|เฟียว|เท่ๆ|เท่มาก|บ้านเท่|สุดเท่|ดีไซน์|เก๋|ชิค|สวยๆ|สวยมาก|\\bcool\\b|stylish|awesome|\\bdesign|\\bchic\\b|fancy|ไม่ซ้ำ|แบบใหม่|สไตล์ใหม่)";
 
@@ -557,12 +559,22 @@ public final class Nlu {
         m = match("(\\d+)\\s*(?:ชั้น|floors?|stor(?:e)?ys?|stories|levels?)", n);
         if (m == null) m = match("(?:ชั้น|floors?)\\s*(\\d+)", n);
         if (m != null) {
-            o.floors = Math.max(1, Math.min(10, Integer.parseInt(m.group(1))));
+            o.floors = Math.max(1, Math.min(com.helperbuddy.gen.DesignGen.MAX_FLOORS, (int) Math.min(9999, Long.parseLong(m.group(1)))));
             o.floorsExact = true;
             said.add(new L(o.floors + " ชั้น", o.floors + (o.floors == 1 ? " floor" : " floors")));
         } else if (test("(single.?stor|one.?stor|bungalow|ชั้นเดียว)", t)) {
             o.floors = 1;
             said.add(new L("1 ชั้น", "1 floor"));
+        }
+        // ---- how many people live there: a bed each ("for 4 players", "สำหรับ 5 คน", "ตามจำนวนผู้เล่น" = everyone online)
+        m = match("(\\d+)\\s*(?:คน|ผู้เล่น|เพลเยอร์|players?|people|persons?|guys|friends|เพื่อน)", n);
+        if (m == null) m = match("(?:for|สำหรับ|ให้|อยู่ได้|นอนได้|จุ)\\s*(\\d+)\\s*(?:คน|ผู้เล่น|of us|$)", n);
+        if (m != null) {
+            o.people = Math.max(1, Math.min(200, (int) Math.min(9999, Long.parseLong(m.group(1)))));
+            said.add(new L("สำหรับ " + o.people + " คน (เตียงครบทุกคน)", "for " + o.people + (o.people == 1 ? " person" : " people") + " (a bed each)"));
+        } else if (test("(ตามจำนวน(?:ผู้เล่น|คน|เพื่อน|player)|ทุกคน(?:ใน(?:เซิร์ฟ|เซิฟ|โลก))?|ทั้งเซิร์ฟ|ทั้งเซิฟ|ผู้เล่นทุกคน|for (?:all|every)(?:one| ?body| the players| players| of us)|for the whole (?:server|team|group)|everyone online|all players)", t)) {
+            o.people = -1; // everyone online: Talk counts them
+            said.add(new L("ตามจำนวนผู้เล่น (เตียงครบทุกคน)", "for everyone online (a bed each)"));
         }
         if (test("(โมเดิร์น|โมเดิน|modern|ทันสมัย|มินิมอล|minimal|contemporary)", t)) o.style = 2;
         else if (test("(ยุคกลาง|medieval|อัศวิน|knight|tudor)", t)) o.style = 1;
@@ -645,8 +657,6 @@ public final class Nlu {
             }
         }
         if (o.type == null && o.style != null) o.type = "standard";
-        if (Boolean.TRUE.equals(o.floorsExact) && o.floors > 3 && (o.type == null || o.type.equals("standard")))
-            said.add(new L("(บ้านทั่วไปสูงสุด 3 ชั้น อยากได้สูงกว่านี้ลอง หอคอย หรือ คฤหาสน์)", "(normal houses have up to 3 floors: try a tower or a mansion for more)"));
         if (test("(เร็วมาก|เร็วที่สุด|very fast|super fast|fastest|ด่วนมาก|instant)", t)) o.speed = 2;
         else if (test("(เร็ว|\\bfast\\b|quick|ด่วน|hurry)", t)) o.speed = 1;
         else if (test("(ช้าๆ|ช้า|\\bslow\\b)", t)) o.speed = 0;
@@ -1456,7 +1466,7 @@ public final class Nlu {
         boolean houseWords = has(t, "บ้าน", "house", "home", "ปราสาท", "castle", "หอคอย", "tower", "อิกลู", "igloo", "ปิรามิด", "pyramid", "บังเกอร์", "bunker",
                 "ฐานลับ", "ห้องลับ", "ป้อมปราการ", "fortress", "ที่พักอาศัย", "ที่อยู่อาศัย", "treehouse", "ป้อม", "nether fortress", "ประภาคาร", "lighthouse",
                 "คฤหาสน์", "mansion", "villa", "วิลล่า", "หลบภัย", "safe house", "safehouse", "เซฟเฮ", "shelter", "อีกหลัง", "ที่หลบภัย", "ที่พัก", "base", "cabin",
-                "cottage", "hut", "กระท่อม", "building", "อาคาร", "ตึก")
+                "cottage", "hut", "กระท่อม", "building", "อาคาร", "ตึก", "farmhouse", "ฟาร์มเฮาส์")
                 && !has(t, "กลับบ้าน", "go home", "กลับไปบ้าน", "ไปบ้าน", "ถึงบ้าน", "home base");
         if ((matchNewType(t) != null && !has(t, "ขุดแร่", "ตัดไม้", "กลับบ้าน")) || houseWords) {
             Intent i = new Intent("house");

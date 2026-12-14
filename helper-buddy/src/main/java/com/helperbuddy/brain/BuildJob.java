@@ -289,9 +289,21 @@ public final class BuildJob {
     /** Fills the options the player did not choose with random ones, so no two houses look the same. */
     public static void randomize(Gen.Opts o, RandomSource r) {
         String t = o.type == null ? "standard" : o.type;
-        // houses: mostly the designer (16 looks, never the same one twice in a row), sometimes a classic style
-        if (t.equals("standard") && o.style == null) o.style = r.nextInt(10) < 8 ? 4 : r.nextInt(4);
+        boolean tall = o.floors != null && o.floors > 3 || o.people != null && (o.people > 2 || o.people < 0);
+        // houses: mostly the designer (21 looks, never the same one twice in a row), sometimes a classic style
+        if (t.equals("standard") && o.style == null) o.style = r.nextInt(10) < 8 || tall ? 4 : r.nextInt(4);
+        // a style word ("modern") is a family of looks: the classic house or one of the designer themes of that kind
+        if (t.equals("standard") && o.style != null && o.style >= 0 && o.style <= 3 && (o.variant == null || tall)) {
+            int pick = com.helperbuddy.gen.DesignGen.pickFamily(o.style, tall, r::nextInt);
+            if (pick >= 0) {
+                o.style = 4;
+                o.variant = pick;
+            }
+        }
         if (t.equals("standard") && o.style == 4) o.variant = com.helperbuddy.gen.DesignGen.pickVariant(o.variant, r::nextInt);
+        // every other kind with several looks: one not used lately
+        int looks = com.helperbuddy.gen.ExtraGen.variantCount(t);
+        if (o.variant == null && looks > 1) o.variant = pickLook(t, looks, r);
         if (o.variant == null) o.variant = r.nextInt(1000);
         if (o.wood == null) o.wood = r.nextInt(8);
         if (t.equals("standard")) {
@@ -303,7 +315,24 @@ public final class BuildJob {
                 || t.equals("lighthouse"))) {
             int[] nice = {0, 0, 1, 3, 4, 5, 6, 7, 8, 9};
             o.mat = nice[r.nextInt(nice.length)];
+        } else if (o.mat == null && t.equals("pyramid")) {
+            int[] nice = {0, 0, 3, 7, 8}; // sandstone, red bricks, quartz, mud bricks
+            o.mat = nice[r.nextInt(nice.length)];
         }
+    }
+
+    static final java.util.Map<String, java.util.Deque<Integer>> RECENT_LOOKS = new java.util.HashMap<>();
+
+    /** A look of a kind of building that was not used lately (a shuffle: all of them come round before one comes back). */
+    static synchronized int pickLook(String type, int looks, RandomSource r) {
+        java.util.Deque<Integer> rec = RECENT_LOOKS.computeIfAbsent(type, k -> new java.util.ArrayDeque<>());
+        List<Integer> fresh = new ArrayList<>();
+        for (int i = 0; i < looks; i++) if (!rec.contains(i)) fresh.add(i);
+        int v = fresh.isEmpty() ? r.nextInt(looks) : fresh.get(r.nextInt(fresh.size()));
+        rec.remove(v);
+        rec.addLast(v);
+        while (rec.size() > looks - 1) rec.removeFirst();
+        return v + looks * r.nextInt(1000); // the same look, the number also seeds the small random details
     }
 
     // ------------------------------------------------------------------ start / stop
@@ -344,8 +373,23 @@ public final class BuildJob {
         custom = customBlocks;
         Gen.Plan pl = generate(o, customBlocks);
         origin = originFor(level, at, pl, f);
+        // a very tall house: as many floors as fit under the top of the world
+        for (int i = 0; i < 6 && o != null && pl.floors != null && pl.floors > 1 && origin.getY() + pl.maxY >= level.getMaxBuildHeight() - 1; i++) {
+            int room = level.getMaxBuildHeight() - 2 - origin.getY();
+            o.floors = Math.max(1, Math.min(pl.floors - 1, pl.floors * room / Math.max(1, pl.maxY + 1)));
+            o.floorsExact = true;
+            pl = generate(o, customBlocks);
+            origin = originFor(level, at, pl, f);
+        }
+        if (o != null && pl.floors != null && !pl.floors.equals(o.floors)) { // keep what was built, so the same house comes back after a reload
+            o.floors = pl.floors;
+            o.floorsExact = true;
+        }
         facing = f;
-        Site s = analyze(level, o, false);
+        Site s = origin.getY() + pl.maxY >= level.getMaxBuildHeight()
+                ? new Site(false, "สูงเกินเพดานโลก ลองลงไปสร้างที่ต่ำกว่านี้ หรือสั่งชั้นน้อยลงนะ", "It would go above the top of the world. Build lower down or ask for fewer floors",
+                        List.of(), 0, false)
+                : analyze(level, o, false);
         Prepared pr = null;
         if (s.ok()) {
             if (o != null && s.poolDropped()) o.pool = false;
@@ -864,7 +908,7 @@ public final class BuildJob {
         CompoundTag t = new CompoundTag();
         if (o.type != null) t.putString("type", o.type);
         Object[][] ints = {{"style", o.style}, {"size", o.size}, {"floors", o.floors}, {"wood", o.wood}, {"roof", o.roof}, {"mat", o.mat}, {"variant", o.variant},
-                {"model", o.model}, {"w", o.w}, {"d", o.d}, {"height", o.height}};
+                {"model", o.model}, {"w", o.w}, {"d", o.d}, {"height", o.height}, {"people", o.people}};
         for (Object[] e : ints) if (e[1] != null) t.putInt((String) e[0], (Integer) e[1]);
         Object[][] bools = {{"light", o.light}, {"furniture", o.furniture}, {"porch", o.porch}, {"chimney", o.chimney}, {"pool", o.pool}, {"floorsExact", o.floorsExact}};
         for (Object[] e : bools) if (e[1] != null) t.putBoolean((String) e[0], (Boolean) e[1]);
@@ -885,6 +929,7 @@ public final class BuildJob {
         o.w = t.contains("w") ? t.getInt("w") : null;
         o.d = t.contains("d") ? t.getInt("d") : null;
         o.height = t.contains("height") ? t.getInt("height") : null;
+        o.people = t.contains("people") ? t.getInt("people") : null;
         o.light = t.contains("light") ? t.getBoolean("light") : null;
         o.furniture = t.contains("furniture") ? t.getBoolean("furniture") : null;
         o.porch = t.contains("porch") ? t.getBoolean("porch") : null;

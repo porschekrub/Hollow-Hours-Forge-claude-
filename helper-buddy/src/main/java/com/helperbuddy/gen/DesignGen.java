@@ -88,7 +88,61 @@ public final class DesignGen {
             t("บ้านเห็ดเทพนิยาย", "Fairy mushroom house", "mushroom_stem", "mossy_cobblestone", "brown_mushroom_block", "mushroom_stem", "red_mushroom_block",
                     "red_mushroom_block", "red_mushroom_block", "oak_planks", "mushroom_stem", "lime_stained_glass_pane", "oak", "shroomlight", "lantern", "azalea_leaves",
                     "flowering_azalea_leaves", "moss_block", "lime_carpet", HIP),
+            t("บ้านโมเดิร์นกระจก", "Glass modern house", "light_gray_concrete", "gray_concrete", "white_concrete", "gray_concrete", "smooth_quartz_stairs",
+                    "smooth_quartz_slab", "smooth_quartz", "birch_planks", "white_concrete", "light_blue_stained_glass_pane", "birch", "sea_lantern", "lantern",
+                    "azalea_leaves", "flowering_azalea_leaves", "smooth_stone", "light_gray_carpet", FLAT),
+            t("บ้านโมเดิร์นไม้", "Modern wooden house", "stripped_oak_wood", "smooth_stone", "gray_concrete", "dark_oak_log", "polished_andesite_stairs",
+                    "polished_andesite_slab", "polished_andesite", "dark_oak_planks", "stripped_oak_wood", "glass_pane", "oak", "ochre_froglight", "lantern", "oak_leaves",
+                    "flowering_azalea_leaves", "polished_andesite", "white_carpet", FLAT | HIP),
+            t("บ้านยุคกลางไม้ครึ่งปูน", "Tudor medieval house", "white_terracotta", "cobblestone", "dark_oak_planks", "stripped_dark_oak_log", "spruce_stairs", "spruce_slab",
+                    "spruce_planks", "spruce_planks", "dark_oak_planks", "glass_pane", "dark_oak", "glowstone", "lantern", "oak_leaves", "flowering_azalea_leaves",
+                    "cobblestone", "red_carpet", GABLE | STEEP),
+            t("บ้านทรงไทยไม้สัก", "Thai teak house", "jungle_planks", "stone_bricks", "dark_oak_planks", "stripped_jungle_log", "mangrove_stairs", "mangrove_slab",
+                    "mangrove_planks", "jungle_planks", "jungle_planks", "brown_stained_glass_pane", "jungle", "ochre_froglight", "lantern", "jungle_leaves",
+                    "flowering_azalea_leaves", "stone_bricks", "orange_carpet", STEEP | GABLE),
+            t("บ้านฟาร์มคันทรี", "Red farmhouse", "red_terracotta", "cobblestone", "white_terracotta", "stripped_birch_log", "dark_oak_stairs", "dark_oak_slab",
+                    "dark_oak_planks", "oak_planks", "oak_planks", "glass_pane", "oak", "glowstone", "lantern", "oak_leaves", "flowering_azalea_leaves", "coarse_dirt",
+                    "yellow_carpet", GABLE),
     };
+
+    /** The most floors a house can have (a world is only so high: Talk lowers it to what fits where the player stands). */
+    public static final int MAX_FLOORS = 60;
+
+    /**
+     * Looks that belong to each classic style word (0 country, 1 medieval, 2 modern, 3 thai): -1 is the classic house of
+     * that style, the rest are designer themes. "modern" picks one of these each time.
+     */
+    public static final int[][] FAMILIES = {
+            {-1, 0, 4, 11, 12, 20},
+            {-1, 3, 11, 13, 18},
+            {-1, 5, 6, 14, 16, 17},
+            {-1, 19, 10},
+    };
+    static final java.util.Map<Integer, Deque<Integer>> FAMILY_RECENT = new java.util.HashMap<>();
+
+    /**
+     * One look for a classic style word, not one used lately for that word. Returns -1 for the classic house, otherwise a
+     * theme. tall: more floors or people than the classic houses hold (they stop at 3 floors), so only themes.
+     */
+    public static synchronized int pickFamily(int style, boolean tall, IntUnaryOperator rnd) {
+        int[] fam = FAMILIES[Math.max(0, Math.min(3, style))];
+        List<Integer> opts = new ArrayList<>();
+        for (int x : fam) if (!(tall && x < 0)) opts.add(x);
+        Deque<Integer> rec = FAMILY_RECENT.computeIfAbsent(style, k -> new ArrayDeque<>());
+        List<Integer> fresh = new ArrayList<>();
+        for (int x : opts) if (!rec.contains(x)) fresh.add(x);
+        List<Integer> from = fresh.isEmpty() ? opts : fresh;
+        int pick = from.get(rnd.applyAsInt(from.size()));
+        rec.remove(pick);
+        rec.addLast(pick);
+        while (rec.size() > Math.max(1, fam.length - 2)) rec.removeFirst();
+        return pick;
+    }
+
+    /** Beds that fit along the walls of one floor of a house this wide (kept low: the rest of the room needs space too). */
+    static int bedsPerFloor(int W) {
+        return Math.max(2, (W - 3) / 2);
+    }
 
     public static int themeOf(Opts o) {
         return Math.floorMod(Gen.variantOf(o), THEMES.length);
@@ -119,6 +173,16 @@ public final class DesignGen {
         RECENT.addLast(theme);
         while (RECENT.size() > Math.min(8, n - 1)) RECENT.removeFirst();
         return theme + n * (1 + rnd.applyAsInt(200000));
+    }
+
+    /** Beds on each floor for `people` (null: the usual few). Bedrooms are the upper floors; a one-floor house has them downstairs. */
+    static int[] bedsByFloor(int F, int people) {
+        if (people <= 0) return null;
+        int[] b = new int[F];
+        int first = F == 1 ? 0 : F == 2 ? 1 : 2;
+        int n = F - first;
+        for (int i = 0; i < people; i++) b[first + i % n]++;
+        return b;
     }
 
     // ------------------------------------------------------------------ footprint grid
@@ -195,10 +259,18 @@ public final class DesignGen {
         int v = Gen.variantOf(o);
         Theme T = THEMES[Math.floorMod(v, THEMES.length)];
         Random r = new Random(v * 2654435761L + 977);
-        int size = Gen.clamp(o.size == null ? 1 : o.size, 0, 2);
-        int F = Gen.clamp(o.floors == null ? 1 + r.nextInt(2) : o.floors, 1, 3);
+        int people = o.people == null ? 0 : Math.max(0, o.people);
+        int size = Gen.clamp(o.size == null ? (people > 6 ? 2 : 1) : o.size, 0, 2);
+        int F0 = 1 + r.nextInt(2); // drawn either way, so the rest of the design stays the same when the floors are fixed later
+        int F = o.floors == null ? F0 : o.floors;
         int[][] widths = {{7, 9}, {9, 11}, {11, 13, 15}};
         int W = widths[size][r.nextInt(widths[size].length)];
+        // a house for some people: a bed each, on bedroom floors above the living floor(s)
+        if (people > 2 && !Opts.on(o.floorsExact)) {
+            int bedFloors = (people + bedsPerFloor(W) - 1) / bedsPerFloor(W);
+            F = Math.max(F, bedFloors + (bedFloors >= 2 ? 2 : 1));
+        }
+        F = Gen.clamp(F, 1, MAX_FLOORS);
         int D = Math.max(7, W - 2 + r.nextInt(3));
         int c = (W - 1) / 2;
         int H = F <= 2 && r.nextInt(3) == 0 ? 5 : 4;
@@ -242,7 +314,7 @@ public final class DesignGen {
         // ---------------- pillars and windows
         int ps = new int[] {0, 4, 4, 6}[r.nextInt(4)];
         int win = r.nextInt(4); // 0 wide, 1 single, 2 ribbon, 3 tall pairs
-        if (T.wall.endsWith("white_concrete")) win = r.nextBoolean() ? 0 : 2;
+        if (T.wall.endsWith("_concrete")) win = r.nextBoolean() ? 0 : 2;
         boolean plinth = r.nextBoolean();
         int zc = D / 2;
         Ctx ctx = new Ctx();
@@ -461,13 +533,16 @@ public final class DesignGen {
                     ctx.put(x, (f + 1) * H, z, T.light, 4);
                 }
         // ---------------- furniture: the main block, then each wing
-        if (Opts.on(o.furniture)) {
+        if (Opts.on(o.furniture) || people > 0) {
+            int[] beds = bedsByFloor(F, people);
             for (int f = 0; f < F; f++) {
                 Set<String> res = new LinkedHashSet<>(f == 0 ? reserved0 : f == 1 ? reserved1 : Set.of());
                 res.add(LX + "," + LZ);
                 res.add(LX + "," + (LZ - 1));
-                Gen.Roles rr = Gen.rolesFor(F, f);
-                Gen.furnishRoom(new Gen.Room(f * H, 1, W - 2, 1, D - 2, res, rr.roles(), W >= 9 ? rr.beds() : Math.min(rr.beds(), 1), T.carpet, wd), ctx);
+                Gen.Roles rr = Gen.rolesFor(Math.min(F, 3), Math.min(f, 2));
+                int nb = beds != null ? beds[f] : W >= 9 ? rr.beds() : Math.min(rr.beds(), 1);
+                String[] roles = beds != null && beds[f] > 0 && !java.util.Arrays.asList(rr.roles()).contains("bedroom") ? new String[] {"bedroom", "storage"} : rr.roles();
+                Gen.furnishRoom(new Gen.Room(f * H, 1, W - 2, 1, D - 2, res, roles, nb, T.carpet, wd), ctx);
                 for (Rect w : wings) { // inside the wing, one row kept free where it opens into the house
                     int x0 = w.x0 == W ? W + 1 : w.x0 + 1, x1 = w.x1 == -1 ? -2 : w.x1 - 1;
                     int z0 = w.z0 == D ? D + 1 : w.z0 + 1, z1 = w.z1 == -1 ? -2 : w.z1 - 1;
@@ -479,6 +554,7 @@ public final class DesignGen {
             }
         }
         Plan p = Gen.finalize(ctx, W, D, Gen.Base.of().door(c).fill(T.base));
+        p.floors = F;
         p.maxY = Math.max(p.maxY, roofTop);
         p.front = p.minZ - 1;
         p.clearArea = new Gen.Area(p.minX, p.maxX, p.minZ, p.maxZ);

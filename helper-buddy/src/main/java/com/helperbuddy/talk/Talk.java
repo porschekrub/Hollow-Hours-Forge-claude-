@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import com.helperbuddy.Helpers;
 import com.helperbuddy.brain.Bag;
 import com.helperbuddy.brain.BuildJob;
+import com.helperbuddy.brain.HouseCooldown;
 import com.helperbuddy.brain.Crafter;
 import com.helperbuddy.brain.Fetch;
 import com.helperbuddy.brain.Sources;
@@ -881,11 +882,13 @@ public final class Talk {
         if (said.chimney != null) o.chimney = said.chimney;
         if (said.pool != null) o.pool = said.pool;
         if (said.floorsExact != null) o.floorsExact = said.floorsExact;
+        if (said.people != null) o.people = said.people < 0 ? Math.max(1, h.getServer() == null ? 1 : h.getServer().getPlayerCount()) : said.people;
+        else if (said.type != null && !"standard".equals(said.type)) o.people = null;
         if (said.speed != null) o.speed = said.speed == 0 ? 0 : said.speed == 1 ? 2 : 3;
         if (said.type == null && said.style != null) o.type = "standard";
         if (o.type == null) o.type = type == null ? "standard" : type;
         if (r.relSize != null && said.size == null) o.size = Math.max(0, Math.min(2, (o.size == null ? 1 : o.size) + r.relSize));
-        if (r.relFloors != null && said.floors == null) o.floors = Math.max(1, Math.min(10, (o.floors == null ? 2 : o.floors) + r.relFloors));
+        if (r.relFloors != null && said.floors == null) o.floors = Math.max(1, Math.min(com.helperbuddy.gen.DesignGen.MAX_FLOORS, (o.floors == null ? 2 : o.floors) + r.relFloors));
         if (o.floors == null) o.floors = NEW_FLOORS.getOrDefault(o.type, o.type.equals("standard") ? 1 + h.getRandom().nextInt(2) : null);
         if (o.size == null && o.type.equals("standard")) o.size = h.getRandom().nextInt(3) == 0 ? 2 : 1;
         BuildJob.randomize(o, h.getRandom());
@@ -903,12 +906,37 @@ public final class Talk {
     static void cmdHouse(ServerPlayer p, HelperEntity h, Nlu.Intent it, String text) {
         Nlu.HouseReq r = it.house;
         Gen.Opts o = mergeHouse(h, r);
+        String[] wait = HouseCooldown.waitText(p, o);
+        if (wait != null) {
+            say(p, h, wait[0], wait[1]);
+            return;
+        }
         if (p.level() != h.level() || p.distanceTo(h) > 48) h.brain().mover().bringTo(p);
+        Integer askedFloors = o.floorsExact != null && o.floorsExact ? o.floors : null;
         BuildJob.Site s = h.brain().build().begin(p, o, null, "");
         boolean th = th(p);
         if (!s.ok()) {
             say(p, h, "§cสร้างตรงนี้ไม่ได้:§r " + s.th(), "§cI can't build here:§r " + s.en());
             return;
+        }
+        if (s.job() != null && s.job().opts() != null) o = s.job().opts(); // what is really built (floors for everyone's beds, or cut to the top of the world)
+        String extraTh = "", extraEn = "";
+        if (o.people != null && o.people > 0) {
+            extraTh += " • เตียง " + o.people + " เตียง";
+            extraEn += " • " + o.people + (o.people == 1 ? " bed" : " beds");
+        }
+        if (askedFloors != null && o.floors != null && o.floors < askedFloors) {
+            extraTh += "
+§eสูงได้แค่ " + o.floors + " ชั้นตรงนี้ เพราะชนเพดานโลก§r";
+            extraEn += "
+§eOnly " + o.floors + " floors fit here, the top of the world is in the way§r";
+        }
+        int cd = HouseCooldown.counts(o) ? HouseCooldown.used(p) : 0;
+        if (cd > 0 && HouseCooldown.busy(p)) {
+            extraTh += "
+§7(สร้างบ่อยเลย หลังต่อไปคูลดาวน์ " + cd + " นาทีนะ)";
+            extraEn += "
+§7(lots of houses lately: the next one in " + cd + " minutes)";
         }
         StringBuilder saidTh = new StringBuilder(), saidEn = new StringBuilder();
         for (Nlu.L l : r.said) {
@@ -920,8 +948,8 @@ public final class Talk {
         String wood = o.wood == null || o.style != null && o.style == 4 && "standard".equals(o.type) ? "" : " • " + HouseGen.WOODS[Math.max(0, Math.min(8, o.wood))][th ? 1 : 2];
         boolean free = h.brain().build().free();
         String need = free ? "" : th ? "\n§eใช้บล็อกจริงจากกระเป๋าผม/หีบใกล้ๆ§r ยังขาด:" + h.brain().build().missingText(true, 6) : "\n§eUses real blocks from my bag / nearby chests.§r Missing:" + h.brain().build().missingText(false, 6);
-        say(p, h, "§aรับทราบ!§r กำลังสร้าง §d" + houseName(o, true) + "§r" + size + floors + wood + (saidTh.length() > 0 ? "\n§7(ที่คุณบอก: " + saidTh + ")" : "\n§7(ไม่ได้บอกรายละเอียด เลยสุ่มแบบให้ อยากได้แบบไหนบอกได้เลย เช่น \"บ้านโมเดิร์นหลังใหญ่ 3 ชั้น มีสระ\")") + need,
-                "§aGot it!§r Building a §d" + houseName(o, false) + "§r" + size + floors + wood + (saidEn.length() > 0 ? "\n§7(you asked for: " + saidEn + ")" : "\n§7(no details given, so I picked a random design. Tell me what you like, e.g. \"a big modern house with 3 floors and a pool\")") + need);
+        say(p, h, "§aรับทราบ!§r กำลังสร้าง §d" + houseName(o, true) + "§r" + size + floors + wood + extraTh + (saidTh.length() > 0 ? "\n§7(ที่คุณบอก: " + saidTh + ")" : "\n§7(ไม่ได้บอกรายละเอียด เลยสุ่มแบบให้ อยากได้แบบไหนบอกได้เลย เช่น \"บ้านโมเดิร์นหลังใหญ่ 3 ชั้น มีสระ\")") + need,
+                "§aGot it!§r Building a §d" + houseName(o, false) + "§r" + size + floors + wood + extraEn + (saidEn.length() > 0 ? "\n§7(you asked for: " + saidEn + ")" : "\n§7(no details given, so I picked a random design. Tell me what you like, e.g. \"a big modern house with 3 floors and a pool\")") + need);
         if ("portal".equals(o.type))
             say(p, h, "ประตูเนเธอร์ต้องใช้ของจริง: §eออบซิเดียน 10 ก้อน + หินเหล็กไฟ (Flint and Steel)§r ใส่ในกระเป๋าผมนะ", "A nether portal needs real items: §e10 obsidian + flint and steel§r in my bag");
         h.act("wave");
@@ -934,6 +962,11 @@ public final class Talk {
         if (o.floors == null) o.floors = NEW_FLOORS.getOrDefault(o.type, 2);
         if (o.light == null) o.light = true;
         if (o.furniture == null) o.furniture = true;
+        String[] wait = HouseCooldown.waitText(p, o);
+        if (wait != null) {
+            say(p, h, wait[0], wait[1]);
+            return;
+        }
         BuildJob.randomize(o, h.getRandom());
         if (p.level() != h.level() || p.distanceTo(h) > 48) h.brain().mover().bringTo(p);
         BuildJob.Site s = h.brain().build().begin(p, o, null, "");
@@ -941,6 +974,8 @@ public final class Talk {
             say(p, h, "§cสร้างตรงนี้ไม่ได้:§r " + s.th(), "§cI can't build here:§r " + s.en());
             return;
         }
+        if (s.job() != null && s.job().opts() != null) o = s.job().opts();
+        if (HouseCooldown.counts(o)) HouseCooldown.used(p);
         boolean free = h.brain().build().free();
         say(p, h, "§aรับทราบ!§r กำลังสร้าง §d" + houseName(o, true) + "§r ตรงหน้าคุณ (ดูกรอบสีเขียว)" + (free ? "" : "\n§eใช้บล็อกจริง§r ยังขาด:" + h.brain().build().missingText(true, 6)),
                 "§aGot it!§r Building a §d" + houseName(o, false) + "§r in front of you (see the green outline)" + (free ? "" : "\n§eUses real blocks.§r Missing:" + h.brain().build().missingText(false, 6)));
@@ -1040,8 +1075,11 @@ public final class Talk {
                 return Plan.dig(p, h, it.mine == null ? new Nlu.MineOpts() : it.mine.o(), index == 0);
             case "house": {
                 Gen.Opts o = mergeHouse(h, it.house);
+                String[] wait = HouseCooldown.waitText(p, o);
+                if (wait != null) return wait;
                 BuildJob.Site s = h.brain().build().prepare(p, o, null, "");
                 if (!s.ok() || s.job() == null) return new String[] {s.th(), s.en()};
+                if (HouseCooldown.counts(o)) HouseCooldown.used(p);
                 return Plan.house(houseName(o, true), houseName(o, false), BuildJob.savePrepared(s.job()));
             }
             case "come":
@@ -1168,7 +1206,8 @@ public final class Talk {
                 "§e• หาอาหาร §7| ล่าวัว 3 ตัว | เก็บเกี่ยวผัก | ทำฟาร์ม | ผสมพันธุ์วัว | ตัดขนแกะ | ทำอาหาร",
                 "§e• คราฟต์ / ถลุง §7| คราฟต์โต๊ะคราฟ | ทำคบเพลิง 16 อัน | ถลุงเหล็ก | ขอดาบเพชร | หยิบเหล็กจากหีบ",
                 "§e• สร้างเหมือง §7เช่น \"สร้างเหมือง ลึก 40 ยาว 30\"",
-                "§e• สร้าง §7บ้าน (แบบใหม่ไม่ซ้ำทุกครั้ง 16 ธีม เช่น ญี่ปุ่น สแกนดิเนเวีย ซากุระ โกธิค ริมทะเล ไม้ไผ่ ลอฟท์ ชาเลต์ บ้านเห็ด หรือบอกว่า \"บ้านเฟี้ยวๆ\") บ้านลับ (ดึงคันโยกข้างชั้นหนังสือ ประตูลับเปิด มีบันไดลงห้องลับ) บ้านมีเบสเมนต์ บ้านเก็บของ ธนาคาร ตึกระฟ้ามีลิฟต์น้ำ ลิฟต์น้ำ กังหันลม เรือโจรสลัด โรงแรม โรงเรียน โรงพยาบาล คุก ห้องสมุด โบสถ์ โรงนา ตลาด ปราสาท หอคอย บ้านต้นไม้ อิกลู ปิรามิด บังเกอร์ รูปปั้น ประตูเนเธอร์"
+                "§e• บ้านตามสั่ง §7| บ้านโมเดิร์น (สุ่มแบบโมเดิร์นใหม่ทุกครั้ง) | บ้าน 20 ชั้น | บ้านสำหรับ 5 คน | บ้านตามจำนวนผู้เล่น §8(สร้างบ้านแล้วพัก " + HBConfig.HOUSE_COOLDOWN.get() + " นาที ดู/เปลี่ยนที่ /helper cooldown)",
+                "§e• สร้าง §7บ้าน (แบบใหม่ไม่ซ้ำทุกครั้ง 21 ธีม เช่น ญี่ปุ่น สแกนดิเนเวีย ซากุระ โกธิค ริมทะเล ไม้ไผ่ ลอฟท์ ชาเลต์ บ้านเห็ด หรือบอกว่า \"บ้านเฟี้ยวๆ\") บ้านลับ (ดึงคันโยกข้างชั้นหนังสือ ประตูลับเปิด มีบันไดลงห้องลับ) บ้านมีเบสเมนต์ บ้านเก็บของ ธนาคาร ตึกระฟ้ามีลิฟต์น้ำ ลิฟต์น้ำ กังหันลม เรือโจรสลัด โรงแรม โรงเรียน โรงพยาบาล คุก ห้องสมุด โบสถ์ โรงนา ตลาด ปราสาท หอคอย บ้านต้นไม้ อิกลู ปิรามิด บังเกอร์ รูปปั้น ประตูเนเธอร์"
                         + (AiBridge.enabled() && HBConfig.AI_FOR_BUILDING.get() ? " และอะไรก็ได้ที่ AI ออกแบบให้ (เช่น \"สร้างรถ\")" : ""),
                 "§e• ทักษะ §7| ตกปลา 10 ตัว | แลกมรกตกับชาวบ้าน | ซื้อหนังสือจากชาวบ้าน | ร่ายมนตร์ดาบ | ต้มยาวิ่งเร็ว | ใส่เหล็กดิบในเตาเผา | สร้างประตูอัตโนมัติ / ซูเปอร์สเมลเตอร์ / ฟาร์มอ้อย / เครื่องเล่นเพลง / ฟาร์มฟักทอง / เครื่องปั๊มหิน",
                 "§e• เดินทาง §7| หมู่บ้านอยู่ไหน | พาไปหมู่บ้าน | ไปเนเธอร์ | ไปเอนด์ | ฆ่ามังกร",
@@ -1185,7 +1224,8 @@ public final class Talk {
                 "§e• find food §7| hunt 3 cows | harvest crops | farm | breed cows | shear sheep | cook",
                 "§e• craft / smelt §7| craft a crafting table | make 16 torches | smelt iron | give me a diamond sword | get iron from the chest",
                 "§e• build a mine §7e.g. \"build a mine 40 deep 30 long\"",
-                "§e• build §7a house (a new design every time, 16 looks: japanese, scandinavian, sakura, gothic, beach, bamboo, loft, chalet, mushroom, or just \"a cool house\"), secret house (pull the lever by the bookshelves: a hidden door opens over a ladder to a secret room), house with a basement, storage house, bank, skyscraper with a water elevator, water elevator, windmill, pirate ship, hotel, school, hospital, prison, library, church, barn, market, castle, tower, tree house, igloo, pyramid, bunker, statue, nether portal"
+                "§e• houses your way §7| a modern house (a new modern look every time) | a house with 20 floors | a house for 5 people | a house for everyone §8(a " + HBConfig.HOUSE_COOLDOWN.get() + " minute break after each house, see /helper cooldown)",
+                "§e• build §7a house (a new design every time, 21 looks: japanese, scandinavian, sakura, gothic, beach, bamboo, loft, chalet, mushroom, or just \"a cool house\"), secret house (pull the lever by the bookshelves: a hidden door opens over a ladder to a secret room), house with a basement, storage house, bank, skyscraper with a water elevator, water elevator, windmill, pirate ship, hotel, school, hospital, prison, library, church, barn, market, castle, tower, tree house, igloo, pyramid, bunker, statue, nether portal"
                         + (AiBridge.enabled() && HBConfig.AI_FOR_BUILDING.get() ? " and anything the AI can design (e.g. \"build a car\")" : ""),
                 "§e• skills §7| go fishing | trade with villagers for emeralds | buy a book from villagers | enchant my sword | brew a swiftness potion | put raw iron in the furnace | build an automatic door / super smelter / sugar cane farm / note block song player / pumpkin farm / cobblestone generator",
                 "§e• travel §7| where is the village | take me to a village | take me to the nether | take me to the end | kill the dragon",
@@ -1214,7 +1254,7 @@ public final class Talk {
             + "\"brew a potion of <swiftness|strength|healing|regeneration|fire resistance|night vision|water breathing|invisibility|leaping|slow falling|poison|harming|weakness|slowness|turtle master> [long|strong] [splash|lingering]\", "
             + "\"put <item> in the <furnace|smoker|blast furnace|machine name>\", \"collect from the <machine>\", \"trade with villagers for emeralds\", \"buy <item> from villagers\", \"sell <item> to villagers\".\n"
             + "- Building: \"build a <house|hotel|school|hospital|prison|library|church|barn|market|castle|tower|tree house|igloo|pyramid|bunker|mansion|lighthouse|desert house|nether fort|safe house|box house|secret house|house with a basement|storage house|bank|skyscraper|water elevator|windmill|pirate ship|"
-            + "nether portal|creeper statue> [big|small] [3 floors] [with a pool] [modern|medieval|thai]\", \"build <anything else>\" (it designs it), \"build a mine 40 deep\", \"place torches\", \"flatten the ground\", "
+            + "nether portal|creeper statue> [big|small] [3 floors] [with a pool] [modern|medieval|thai] [for 5 people]\" (any number of floors is fine, 20 or 50 too; \"for 5 people\" or \"for everyone\" makes a house with a bed for each of them: never refuse those), \"build <anything else>\" (it designs it), \"build a mine 40 deep\", \"place torches\", \"flatten the ground\", "
             + "\"build an automatic door\", \"build an auto smelter\", \"build a light switch\", \"build a sugar cane farm\", \"build a super smelter\", \"build a note block song player\", \"build a pumpkin farm\", \"build a melon farm\", \"build a cobblestone generator\".\n"
             + "- Moving: \"come\", \"follow me\", \"stay\", \"wait 30 seconds\", \"go to <x> <y> <z>\", \"go home\", \"go back to the overworld\", \"cancel\" (stops what it is doing), \"resume\".\n"
             + "- Items it carries: \"give me <item>\", \"bring me the items\" (everything it collected), \"put things in the chest\", \"get <item> from the chest\", \"pick up the items\" (things lying on the ground), "
