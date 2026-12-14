@@ -1419,102 +1419,39 @@ public final class Talk {
         }));
     }
 
-    static final String AI_BUILD = "You design small Minecraft (Java 1.20.1) builds for a helper to place. Reply with JSON only: "
-            + "{\"name\":\"short name in LANG\",\"boxes\":[{\"from\":[x,y,z],\"to\":[x,y,z],\"block\":\"minecraft:block_id\",\"hollow\":false}]}. "
-            + "Coordinates are blocks: x = left/right, y = up (0 = ground level, nothing below 0), z = away from the player (the front faces z = -1). "
-            + "Every coordinate must be between 0 and MAX-1. Use real Java block ids (stone_bricks, oak_planks, glass, white_wool, red_concrete, black_concrete, quartz_block, iron_block, ...). "
-            + "Boxes are filled; \"hollow\":true leaves the inside empty (walls only). Later boxes overwrite earlier ones, so carve doors and windows with \"minecraft:air\" boxes. "
-            + "Use 5 to 60 boxes. Make it recognisable and detailed.";
-
     public static void aiBuild(ServerPlayer p, HelperEntity h, String text) {
-        if (!AiBridge.enabled() || !HBConfig.AI_FOR_BUILDING.get()) {
-            say(p, h, "ผมยังไม่รู้จักวิธีสร้าง \"" + text + "\" ครับ ที่สร้างได้: บ้าน โรงแรม โรงเรียน โรงพยาบาล คุก ห้องสมุด โบสถ์ โรงนา ตลาด ปราสาท หอคอย บ้านต้นไม้ อิกลู ปิรามิด บังเกอร์ รูปปั้น (ครีปเปอร์ สตีฟ ซอมบี้ หมู แมว หัวใจ ดาบ ต้นไม้ เพชร เห็ด ดาว มนุษย์หิมะ) และประตูเนเธอร์\n§7(ถ้าตั้งค่า AI ไว้ในไฟล์ config ผมจะออกแบบอะไรก็ได้ให้)",
-                    "I don't know how to build \"" + text + "\" yet. I can build: houses, hotels, schools, hospitals, prisons, libraries, churches, barns, markets, castles, towers, tree houses, igloos, pyramids, bunkers, statues (creeper, Steve, zombie, pig, cat, heart, sword, tree, diamond, mushroom, star, snowman) and nether portals\n§7(set up an AI in the config file and I can design anything)");
+        AiDesign.Fail off = AiDesign.ready();
+        if (off != null) {
+            String[] m = AiDesign.message(off, text);
+            say(p, h, m[0], m[1]);
             return;
         }
-        int max = Math.max(8, Math.min(48, HBConfig.AI_MAX_BUILD.get()));
+        UUID pid = p.getUUID();
+        if (!AiDesign.take(pid)) {
+            String[] m = AiDesign.message(AiDesign.Fail.LIMIT, text);
+            say(p, h, m[0], m[1]);
+            return;
+        }
+        int max = AiDesign.maxSize();
         MinecraftServer server = p.server;
         UUID hid = h.getUUID();
-        say(p, h, "§7(กำลังออกแบบ \"" + text + "\"...)", "§7(designing \"" + text + "\"...)");
-        AiBridge.send(AI_BUILD.replace("MAX", String.valueOf(max)).replace("LANG", lang(p, text)), List.of(new AiBridge.Msg("user", "Build: " + text)), 4000, 0.4).thenAccept(res -> server.execute(() -> {
-            ServerPlayer pl = server.getPlayerList().getPlayer(p.getUUID());
+        say(p, h, "§7(กำลังให้ " + AiDesign.providerLabel() + " ออกแบบ \"" + text + "\"...)", "§7(" + AiDesign.providerLabel() + " is designing \"" + text + "\"...)");
+        AiDesign.design(text, lang(p, text), max).thenAccept(r -> server.execute(() -> {
+            if (!r.ok()) AiDesign.giveBack(pid);
+            ServerPlayer pl = server.getPlayerList().getPlayer(pid);
             HelperEntity hh = Helpers.byUuid(server, hid);
             if (pl == null || hh == null) return;
-            JsonObject o = AiBridge.jsonIn(res);
-            List<BuildJob.CustomBlock> blocks = o == null ? null : designToBlocks(o, max);
-            if (blocks == null || blocks.isEmpty()) {
-                say(pl, hh, "ขอโทษครับ ออกแบบไม่สำเร็จ ลองอธิบายใหม่อีกทีนะ", "Sorry, the design didn't work out. Try describing it again");
+            if (!r.ok()) {
+                String[] m = AiDesign.message(r.fail() == null ? AiDesign.Fail.BAD_REPLY : r.fail(), text);
+                say(pl, hh, m[0], m[1]);
                 return;
             }
-            String name = o.has("name") ? AiBridge.clean(o.get("name").getAsString()) : text;
+            String name = r.name() == null || r.name().isBlank() ? text : r.name();
             if (pl.level() != hh.level() || pl.distanceTo(hh) > 48) hh.brain().mover().bringTo(pl);
-            BuildJob.Site s = hh.brain().build().begin(pl, null, blocks, name == null ? text : name);
+            BuildJob.Site s = hh.brain().build().begin(pl, null, r.blocks(), name);
             if (!s.ok()) say(pl, hh, "§cสร้างตรงนี้ไม่ได้:§r " + s.th(), "§cI can't build here:§r " + s.en());
-            else say(pl, hh, "§aออกแบบเสร็จแล้ว!§r กำลังสร้าง §d" + name + "§r (" + blocks.size() + " บล็อก) ตรงหน้าคุณ", "§aDesigned!§r Building §d" + name + "§r (" + blocks.size() + " blocks) in front of you");
+            else say(pl, hh, "§aออกแบบเสร็จแล้ว!§r กำลังสร้าง §d" + name + "§r (" + r.blocks().size() + " บล็อก) ตรงหน้าคุณ", "§aDesigned!§r Building §d" + name + "§r (" + r.blocks().size() + " blocks) in front of you");
         }));
-    }
-
-    /** Expands the AI's boxes (or raw blocks) into a block list, keeping only real blocks inside the size limit. */
-    static List<BuildJob.CustomBlock> designToBlocks(JsonObject o, int max) {
-        Map<Long, BuildJob.CustomBlock> cells = new java.util.LinkedHashMap<>();
-        int total = 0;
-        if (o.has("boxes") && o.get("boxes").isJsonArray()) {
-            for (JsonElement e : o.getAsJsonArray("boxes")) {
-                if (!e.isJsonObject()) continue;
-                JsonObject b = e.getAsJsonObject();
-                int[] f = vec(b.get("from")), t = vec(b.get("to"));
-                if (f == null) continue;
-                if (t == null) t = f;
-                String id = b.has("block") ? b.get("block").getAsString() : "minecraft:stone";
-                boolean air = id.endsWith(":air") || id.equals("air");
-                if (!air && !blockExists(id)) id = "minecraft:stone";
-                boolean hollow = b.has("hollow") && b.get("hollow").getAsBoolean();
-                int x0 = clamp(Math.min(f[0], t[0]), max), x1 = clamp(Math.max(f[0], t[0]), max);
-                int y0 = clamp(Math.min(f[1], t[1]), max), y1 = clamp(Math.max(f[1], t[1]), max);
-                int z0 = clamp(Math.min(f[2], t[2]), max), z1 = clamp(Math.max(f[2], t[2]), max);
-                for (int x = x0; x <= x1; x++)
-                    for (int y = y0; y <= y1; y++)
-                        for (int z = z0; z <= z1; z++) {
-                            if (hollow && x > x0 && x < x1 && y > y0 && y < y1 && z > z0 && z < z1) continue;
-                            long k = Gen.key(x, y, z);
-                            if (air) cells.remove(k);
-                            else cells.put(k, new BuildJob.CustomBlock(x, y, z, id, null, null, null));
-                            if (++total > 200000) return new ArrayList<>(cells.values());
-                        }
-            }
-        }
-        if (o.has("blocks") && o.get("blocks").isJsonArray()) {
-            for (JsonElement e : o.getAsJsonArray("blocks")) {
-                if (!e.isJsonArray()) continue;
-                JsonArray a = e.getAsJsonArray();
-                if (a.size() < 4) continue;
-                int x = clamp(a.get(0).getAsInt(), max), y = clamp(a.get(1).getAsInt(), max), z = clamp(a.get(2).getAsInt(), max);
-                String id = a.get(3).getAsString();
-                if (!blockExists(id)) id = "minecraft:stone";
-                cells.put(Gen.key(x, y, z), new BuildJob.CustomBlock(x, y, z, id, null, null, null));
-            }
-        }
-        return new ArrayList<>(cells.values());
-    }
-
-    static int clamp(int v, int max) {
-        return Math.max(0, Math.min(max - 1, v));
-    }
-
-    @Nullable
-    static int[] vec(JsonElement e) {
-        if (e == null || !e.isJsonArray() || e.getAsJsonArray().size() < 3) return null;
-        JsonArray a = e.getAsJsonArray();
-        try {
-            return new int[] {a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()};
-        } catch (Exception ex) {
-            return null;
-        }
-    }
-
-    static boolean blockExists(String id) {
-        ResourceLocation rl = ResourceLocation.tryParse(id.contains(":") ? id : "minecraft:" + id);
-        return rl != null && BuiltInRegistries.BLOCK.containsKey(rl);
     }
 
     /** AI chat when the built-in brain had nothing to say (used by the talk screen's chat). */

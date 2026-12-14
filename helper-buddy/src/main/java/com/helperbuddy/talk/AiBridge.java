@@ -88,6 +88,8 @@ public final class AiBridge {
 
     /** Raw reply text (for JSON answers). Completes with null on failure; never throws. */
     public static CompletableFuture<String> send(String system, List<Msg> msgs, int maxTokens, double temperature) {
+        java.util.function.BiFunction<String, List<Msg>, CompletableFuture<String>> st = stub;
+        if (st != null) return st.apply(system, msgs);
         if (provider().equals("gemini") && HBConfig.AI_URL.get().isBlank()) return sendGemini(system, msgs, maxTokens, temperature);
         try {
             boolean anth = provider().equals("anthropic");
@@ -122,9 +124,13 @@ public final class AiBridge {
             });
         } catch (Exception e) {
             HelperBuddy.LOG.warn("[Helper Buddy] AI request could not be sent: {}", e.toString());
+            lastError = String.valueOf(e.getMessage() == null ? e : e.getMessage());
             return CompletableFuture.completedFuture(null);
         }
     }
+
+    /** Tests answer in place of a real AI here (there is no key on the build server); null in a real game. */
+    public static volatile java.util.function.BiFunction<String, List<Msg>, CompletableFuture<String>> stub;
 
     /** Why the last request failed ("401 ...", "timed out"), empty after one that worked. For the setup screen. */
     public static volatile String lastError = "";

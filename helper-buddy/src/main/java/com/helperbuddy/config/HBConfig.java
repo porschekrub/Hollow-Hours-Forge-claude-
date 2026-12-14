@@ -17,7 +17,7 @@ public final class HBConfig {
     public static final ForgeConfigSpec.BooleanValue TROLLING, BANTER, MEMORY, KEEP_LOADED, EXPLORE, LISTEN;
     public static final ForgeConfigSpec.DoubleValue TROLL_CHANCE, VOICE_VOLUME;
     public static final ForgeConfigSpec.ConfigValue<String> AI_PROVIDER, AI_KEY, AI_MODEL, AI_URL;
-    public static final ForgeConfigSpec.IntValue AI_TIMEOUT, AI_MAX_BUILD;
+    public static final ForgeConfigSpec.IntValue AI_TIMEOUT, AI_MAX_BUILD, AI_BUILDS_PER_DAY;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -85,6 +85,7 @@ public final class HBConfig {
         AI_FOR_CHAT = b.comment("Use the AI for small talk / questions").define("useForChat", true);
         AI_FOR_BUILDING = b.comment("Let the AI design things the helper has no blueprint for (\"build a dragon\")").define("useForBuilding", true);
         AI_MAX_BUILD = b.comment("Largest AI design (blocks per side)").defineInRange("maxBuildSize", 32, 8, 64);
+        AI_BUILDS_PER_DAY = b.comment("How many AI designs each player may ask for in a day (0 = no limit; each one is a paid request with most AIs)").defineInRange("designsPerDay", 20, 0, 1000);
         b.pop();
         SPEC = b.build();
     }

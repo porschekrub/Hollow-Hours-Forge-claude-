@@ -82,7 +82,11 @@ public class SettingsScreen extends Screen {
                 t("ของรอบๆ หมดแล้วเดินไปหาต่อที่ไกลขึ้น", "When nothing is left nearby, it walks on to look further"));
         toggle(x + w - half, y + 152, half, t("แจกสัญญาตอนเข้าเกม", "Contract on first join"), HBConfig.GIVE_CONTRACT_ON_JOIN,
                 t("ผู้เล่นได้สัญญาผู้ช่วย 1 ใบตอนเข้าเกมครั้งแรก", "Every player gets one contract the first time they join"));
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(width / 2 - 100, y + 196, 200, 20).build());
+        addRenderableWidget(Button.builder(Component.literal(t("AI ออกแบบสิ่งก่อสร้าง...", "AI designs...")), b -> {
+            if (minecraft != null) minecraft.setScreen(new AiSettingsScreen(this));
+        }).tooltip(Tooltip.create(Component.literal(t("ให้ AI ออกแบบของที่ไม่มีแบบแปลน เลือกได้ Claude, Gemini, OpenAI หรือ Ollama", "Let an AI design builds with no plan: Claude, Gemini, OpenAI or Ollama"))))
+                .bounds(x, y + 196, half, 20).build());
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(x + w - half, y + 196, half, 20).build());
     }
 
     void toggle(int x, int y, int w, String name, ForgeConfigSpec.BooleanValue v, String tip) {
@@ -99,15 +103,19 @@ public class SettingsScreen extends Screen {
         private final String name;
         private final ForgeConfigSpec.IntValue cfg;
         private final int min, max;
-        private final boolean minutes;
+        private final java.util.function.IntFunction<String> fmt;
 
         IntSlider(int x, int y, int w, String name, ForgeConfigSpec.IntValue value, int min, int max, boolean minutes, String tip) {
+            this(x, y, w, name, value, min, max, n -> !minutes ? n + t(" หลัง", " houses") : n == 0 ? t("ปิด", "off") : n + t(" นาที", " min"), tip);
+        }
+
+        IntSlider(int x, int y, int w, String name, ForgeConfigSpec.IntValue value, int min, int max, java.util.function.IntFunction<String> fmt, String tip) {
             super(x, y, w, 20, Component.empty(), (Math.max(min, Math.min(max, value.get())) - min) / (double) (max - min));
             this.name = name;
             this.cfg = value;
             this.min = min;
             this.max = max;
-            this.minutes = minutes;
+            this.fmt = fmt;
             setTooltip(Tooltip.create(Component.literal(tip)));
             updateMessage();
         }
@@ -118,9 +126,7 @@ public class SettingsScreen extends Screen {
 
         @Override
         protected void updateMessage() {
-            int n = current();
-            String v = !minutes ? n + t(" หลัง", " houses") : n == 0 ? t("ปิด", "off") : n + t(" นาที", " min");
-            setMessage(Component.literal(name + ": " + v));
+            setMessage(Component.literal(name + ": " + fmt.apply(current())));
         }
 
         @Override

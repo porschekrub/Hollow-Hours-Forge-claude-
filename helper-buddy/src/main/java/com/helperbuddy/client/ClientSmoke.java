@@ -10,6 +10,9 @@ import com.helperbuddy.gen.Gen;
 import com.helperbuddy.net.HBNet;
 import com.helperbuddy.registry.HBRegistry;
 import com.helperbuddy.talk.Talk;
+import com.helperbuddy.talk.AiBridge;
+import com.helperbuddy.talk.AiDesign;
+import com.helperbuddy.config.HBConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.server.IntegratedServer;
@@ -291,8 +294,21 @@ public final class ClientSmoke {
                 }
                 shot("settings_screen");
             }
-            if (t == 12) mc.setScreen(null);
-            return t >= 14;
+            if (t == 12) mc.setScreen(new AiSettingsScreen(null));
+            if (t == 22) {
+                boolean found = false;
+                if (mc.screen instanceof AiSettingsScreen as)
+                    for (var c : as.children())
+                        if (c instanceof net.minecraft.client.gui.components.AbstractWidget w && (w.getMessage().getString().contains("AI designs") || w.getMessage().getString().contains("AI ออกแบบ"))) found = true;
+                HelperBuddy.LOG.info("[client smoke] AI settings screen has the AI designs switch: {}", found);
+                if (!found) {
+                    fail("the AI settings screen has no AI designs switch");
+                    return true;
+                }
+                shot("ai_settings_screen");
+            }
+            if (t == 24) mc.setScreen(null);
+            return t >= 26;
         });
         // dying keeps the command book: it comes back on respawn
         final int[] deadAt = {-1};
@@ -429,6 +445,88 @@ public final class ClientSmoke {
                 return t >= 302;
             });
         }
+        // "build anything": a request with no plan goes to the AI chosen in the settings (a stand-in answers here, there is
+        // no key on the build server). A useless answer and a timeout are told and not counted; a good one is built.
+        final Vec3 aiSpot = origin.add(-48 * (builds.length + 1), 0, 0);
+        final String[] aiProblem = {null};
+        final Object[] saved = new Object[6];
+        STEPS.add(t -> {
+            if (t == 0) server(sp -> {
+                clearHelpers(sp);
+                sp.teleportTo(sp.serverLevel(), aiSpot.x, aiSpot.y, aiSpot.z, 0f, 10f);
+                HelperEntity h = spawn(sp, aiSpot.add(1.5, 0, -1), 2);
+                saved[0] = HBConfig.AI_ENABLED.get();
+                saved[1] = HBConfig.AI_FOR_BUILDING.get();
+                saved[2] = HBConfig.AI_PROVIDER.get();
+                saved[3] = HBConfig.AI_KEY.get();
+                saved[4] = HBConfig.AI_URL.get();
+                saved[5] = HBConfig.AI_BUILDS_PER_DAY.get();
+                HBConfig.AI_ENABLED.set(true);
+                HBConfig.AI_FOR_BUILDING.set(true);
+                HBConfig.AI_PROVIDER.set("anthropic");
+                HBConfig.AI_KEY.set("");
+                HBConfig.AI_URL.set("");
+                HBConfig.AI_BUILDS_PER_DAY.set(2);
+                if (AiDesign.ready() != AiDesign.Fail.NO_KEY) aiProblem[0] = "no key is not noticed";
+                HBConfig.AI_KEY.set("test-key");
+                if (AiDesign.ready() != null) aiProblem[0] = "a key is not enough to ask the AI";
+                if (AiDesign.fromReply(null, "java.net.http.HttpTimeoutException: request timed out", 32).fail() != AiDesign.Fail.TIMEOUT) aiProblem[0] = "a timeout is not told as one";
+                if (AiDesign.fromReply(null, "401 invalid x-api-key", 32).fail() != AiDesign.Fail.BAD_KEY) aiProblem[0] = "a refused key is not told as one";
+                AiBridge.stub = (sys, msgs) -> java.util.concurrent.CompletableFuture.completedFuture("Sorry, I can't draw dragons.");
+                if (h != null) Talk.handle(sp, h, "สร้างมังกรยักษ์", false);
+            });
+            if (t == 8) server(sp -> {
+                HelperEntity h = first(sp);
+                if (h == null || h.brain().build().active()) aiProblem[0] = "a useless AI answer was built";
+                else if (AiDesign.left(sp.getUUID()) != 2) aiProblem[0] = "a useless AI answer was counted";
+                AiBridge.stub = (sys, msgs) -> {
+                    AiBridge.lastError = "java.net.http.HttpTimeoutException: request timed out";
+                    return java.util.concurrent.CompletableFuture.completedFuture(null);
+                };
+                if (h != null) Talk.handle(sp, h, "build a giant dragon", false);
+            });
+            if (t == 16) server(sp -> {
+                HelperEntity h = first(sp);
+                if (h == null || h.brain().build().active()) aiProblem[0] = "a timed out AI request was built";
+                else if (AiDesign.left(sp.getUUID()) != 2) aiProblem[0] = "a timed out AI request was counted";
+                AiBridge.stub = (sys, msgs) -> java.util.concurrent.CompletableFuture.completedFuture("Here it is:\n```json\n{\"name\":\"มังกรยักษ์\",\"boxes\":["
+                        + "{\"from\":[2,0,2],\"to\":[9,4,12],\"block\":\"minecraft:green_concrete\",\"hollow\":true},"
+                        + "{\"from\":[4,5,10],\"to\":[7,8,14],\"block\":\"minecraft:lime_concrete\"},"
+                        + "{\"from\":[5,6,15],\"to\":[5,6,15],\"block\":\"minecraft:red_concrete\"},"
+                        + "{\"from\":[0,3,5],\"to\":[1,3,9],\"block\":\"minecraft:dragon_wing_that_does_not_exist\"},"
+                        + "{\"from\":[10,3,5],\"to\":[500,3,9],\"block\":\"minecraft:command_block\"},"
+                        + "{\"from\":[5,0,2],\"to\":[6,2,2],\"block\":\"minecraft:air\"}]}\n```");
+                if (h != null) Talk.handle(sp, h, "สร้างมังกรยักษ์", false);
+            });
+            if (t == 24) server(sp -> {
+                HelperEntity h = first(sp);
+                if (h == null || !h.brain().build().active()) aiProblem[0] = "the AI design was not built";
+                else if (AiDesign.left(sp.getUUID()) != 1) aiProblem[0] = "the AI design was not counted";
+                var r = AiDesign.fromReply("{\"boxes\":[{\"from\":[0,0,0],\"to\":[500,500,500],\"block\":\"minecraft:command_block\"}]}", "", 16);
+                if (!r.ok() || r.blocks().stream().anyMatch(b -> b.x() > 15 || b.y() > 15 || b.z() > 15 || b.id().contains("command"))) aiProblem[0] = "an AI design goes past the size limit or keeps a forbidden block";
+            });
+            if (t == 28) {
+                HelperBuddy.LOG.info("[client smoke] AI design: {}", aiProblem[0] == null ? "ok" : aiProblem[0]);
+                if (aiProblem[0] != null) {
+                    fail(aiProblem[0]);
+                    return true;
+                }
+                lookAt = aiSpot.add(0, 3, 14);
+            }
+            if (t == 300) {
+                shot("build_ai_dragon");
+                server(sp -> {
+                    AiBridge.stub = null;
+                    HBConfig.AI_ENABLED.set((Boolean) saved[0]);
+                    HBConfig.AI_FOR_BUILDING.set((Boolean) saved[1]);
+                    HBConfig.AI_PROVIDER.set((String) saved[2]);
+                    HBConfig.AI_KEY.set((String) saved[3]);
+                    HBConfig.AI_URL.set((String) saved[4]);
+                    HBConfig.AI_BUILDS_PER_DAY.set((Integer) saved[5]);
+                });
+            }
+            return t >= 302;
+        });
     }
 
     private static HelperEntity first(ServerPlayer sp) {
