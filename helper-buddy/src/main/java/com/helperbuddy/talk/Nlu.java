@@ -343,6 +343,10 @@ public final class Nlu {
             {"canefarm", "(ฟาร์มอ้อย|ไร่อ้อย|อ้อยอัตโนมัติ|อ้อยออโต้|sugar ?cane farm|cane farm|auto ?sugar ?cane)", false},
             {"music", "(เครื่องเล่นเพลง|เครื่องทำเพลง|เครื่องดนตรีเรดสโตน|กล่องดนตรี|เพลงโน้ตบล็อก|เพลงโน๊ตบล็อก|เพลงโน้ตบล็อค|เพลงเรดสโตน|note ?block (?:song|music|player|machine)|music (?:box|machine|player)|song (?:player|machine)|noteblock song|redstone music)", false},
             {"fruitfarm", "(ฟาร์มฟักทอง|ฟาร์มแตงโม|ฟาร์มแตง|ไร่ฟักทอง|ไร่แตงโม|ฟักทองอัตโนมัติ|แตงโมอัตโนมัติ|pumpkin farm|melon farm|auto ?pumpkin|auto ?melon)", false},
+            {"chickencooker", "(เครื่องอบไก่|เครื่องย่างไก่|ที่อบไก่|อบไก่อัตโนมัติ|ย่างไก่อัตโนมัติ|ไก่สุกอัตโนมัติ|ไก่ย่างอัตโนมัติ|ฟาร์มไก่(?:สุก|ย่าง|อบ|อัตโนมัติ|ออโต้)|ฟาร์มไข่ไก่อัตโนมัติ|chicken cooker|cooked chicken farm|auto(?:matic)? chicken farm|chicken farm auto)", true},
+            {"chickencooker", "(ฟาร์มไก่|chicken farm)", false},
+            {"tradinghall", "(ห้องค้าขาย(?:ชาวบ้าน)?|ห้องเทรด(?:ชาวบ้าน)?|ห้องแลกของ(?:ชาวบ้าน)?|ห้องแลกเปลี่ยน(?:ชาวบ้าน)?|ห้องขังชาวบ้าน|คุกชาวบ้าน|ตลาดชาวบ้าน|ที่เทรดชาวบ้าน|trading hall|villager trading|trade hall|villager hall|villager trader)", true},
+            {"honeyfarm", "(ฟาร์มน้ำผึ้ง|ฟาร์มผึ้ง|ฟาร์มรวงผึ้ง|ฟาร์มรังผึ้ง|น้ำผึ้งอัตโนมัติ|รวงผึ้งอัตโนมัติ|honey ?farm|bee ?farm|honeycomb farm|auto(?:matic)? honey)", true},
             {"ironfarm", "(ฟาร์มเหล็ก|ฟาร์มไอรอน|ฟาร์มโกเล็ม|ฟาร์มโกเลม|ไอรอนฟาร์ม|iron ?farm|(?:iron )?golem farm)", true},
             {"mobfarm", "(ฟาร์มม็อบ|ฟาร์มมอบ|ฟาร์มมอนสเตอร์|ฟาร์มมอน|ฟาร์ม ?xp|ฟาร์ม ?exp|ฟาร์มเอ็กซ์พี|ฟาร์มเลเวล|ฟาร์มเวล|ฟาร์มประสบการณ์|mob ?farm|monster farm|xp ?farm|exp ?farm|experience farm|mob grinder|dark ?room farm)", true},
             {"cropfarm", "(ฟาร์มผัก|ฟาร์มพืช|ฟาร์มข้าวสาลี|ฟาร์มข้าว|ฟาร์มแครอท|ฟาร์มมันฝรั่ง|ฟาร์มกดปุ่ม|crop farm|wheat farm|carrot farm|potato farm|vegetable farm|veggie farm)", false},
@@ -525,6 +529,20 @@ public final class Nlu {
             if (fm != null) {
                 o.w = Math.max(3, Math.min(15, Integer.parseInt(fm.group(1))));
                 said.add(new L("กว้าง " + o.w, o.w + " wide"));
+            }
+        }
+        if ("tradinghall".equals(o.type)) {
+            Matcher hm = match("(\\d+)\\s*(?:ห้อง|ช่อง|คน|ตัว|cells?|villagers?|rooms?|stalls?)", n);
+            if (hm != null) {
+                o.w = Math.max(2, Math.min(10, Integer.parseInt(hm.group(1))));
+                said.add(new L(o.w + " ห้อง", o.w + " cells"));
+            }
+        }
+        if ("honeyfarm".equals(o.type)) {
+            Matcher hm = match("(\\d+)\\s*(?:รัง|hives?|nests?)", n);
+            if (hm != null) {
+                o.w = Math.max(1, Math.min(6, Integer.parseInt(hm.group(1))));
+                said.add(new L(o.w + " รัง", o.w + " hives"));
             }
         }
         if ("sorter".equals(o.type)) {
@@ -1449,7 +1467,7 @@ public final class Nlu {
         if (has(t, "ยกเลิก", "cancel", "abort", "nevermind", "never mind", "forget it")) return new Intent("cancel");
         // building a farm ("สร้างฟาร์มเหล็ก", "build a wheat farm") is a build, not farming, mining or hunting
         String farmType = matchNewType(t);
-        if ("ironfarm".equals(farmType) || "mobfarm".equals(farmType)
+        if ("ironfarm".equals(farmType) || "mobfarm".equals(farmType) || "chickencooker".equals(farmType) || "tradinghall".equals(farmType) || "honeyfarm".equals(farmType)
                 || "cropfarm".equals(farmType) && has(t, "สร้าง", "build", "construct", "create", "อัตโนมัติ", "ออโต้", "auto")) {
             Intent i = new Intent("house");
             i.house = parseHouse(t);

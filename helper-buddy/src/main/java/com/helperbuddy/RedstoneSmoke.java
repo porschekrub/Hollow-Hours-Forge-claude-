@@ -28,8 +28,8 @@ final class RedstoneSmoke {
     private RedstoneSmoke() {}
 
     static final Direction FACING = Direction.NORTH;
-    static BlockPos music, cane, smelter, fruit, cobble, fly, fly2, secret, sorter, iron, mobs, crops;
-    static Gen.Plan musicPlan, canePlan, smelterPlan, fruitPlan, cobblePlan, flyPlan, fly2Plan, secretPlan, sorterPlan, ironPlan, mobPlan, cropPlan;
+    static BlockPos music, cane, smelter, fruit, cobble, fly, fly2, secret, sorter, iron, mobs, crops, cooker, hall, honey;
+    static Gen.Plan musicPlan, canePlan, smelterPlan, fruitPlan, cobblePlan, flyPlan, fly2Plan, secretPlan, sorterPlan, ironPlan, mobPlan, cropPlan, cookerPlan, hallPlan, honeyPlan;
     static com.helperbuddy.gen.SecretGen.Secret secretAt;
     static BlockPos tower;
     static com.helperbuddy.gen.CityGen.Lift lift;
@@ -213,6 +213,7 @@ final class RedstoneSmoke {
             }
         for (int x = 1; x <= 9; x++)
             SmokeTest.check(l.getBlockEntity(toWorld(crops, x, 1, 0)) instanceof Container c && c.getItem(0).is(Items.WATER_BUCKET), "the crop farm's dispensers hold water");
+        buildBatchB(l, base);
         // super smelter: raw iron on top, coal at the back
         put(l, find(smelter, smelterPlan, "chest", 4), new ItemStack(Items.RAW_IRON, 8));
         put(l, find(smelter, smelterPlan, "chest", 3), new ItemStack(Items.COAL, 4));
@@ -378,6 +379,7 @@ final class RedstoneSmoke {
         BlockPos z = toWorld(mobs, 9, 22, 2);
         stayingZombie(l, z, "smoke_mobfarm");
         cropButton(l, true);
+        startBatchB(l);
         HelperBuddy.LOG.info("[smoke] farms started: golem {}, zombie {}, crop farm water on", g, z);
     }
 
@@ -415,9 +417,11 @@ final class RedstoneSmoke {
         // second press: the dispensers take their water back
         cropButton(l, false);
         cropButton(l, true);
+        middleBatchB(l);
     }
 
     static void verifyFarms(ServerLevel l) {
+        verifyBatchB(l);
         int ironGot = count(l, toWorld(iron, 3, 1, 9), Items.IRON_INGOT);
         for (Gen.Blk b : ironPlan.blocks)
             if (b.id.endsWith("hopper")) ironGot += count(l, toWorld(iron, b.x, b.y, b.z), Items.IRON_INGOT);
@@ -443,5 +447,112 @@ final class RedstoneSmoke {
         SmokeTest.check(!down.isEmpty() && down.get(0).isAlive() && down.get(0).getHealth() <= 3, "the mob farm drops monsters to the bottom with almost no health");
         SmokeTest.check(harvested >= 20 && grown == 0, "the crop farm's water harvests every crop into the hoppers and chest");
         SmokeTest.check(wet == 0 && still == 9, "the crop farm's dispensers take their water back and the field stays wet");
+    }
+
+    // ------------------------------------------------------------------ chicken cooker, trading hall, honey farm
+    static final String CHICK = "smoke_chick", COOKED = "smoke_cooked";
+
+    static void buildBatchB(ServerLevel l, BlockPos base) {
+        cooker = base.offset(-10, 100, 20);
+        hall = base.offset(-25, 100, 40);
+        honey = base.offset(-50, 100, 40);
+        cookerPlan = plan("chickencooker", null, null);
+        hallPlan = plan("tradinghall", null, null);
+        honeyPlan = plan("honeyfarm", null, null);
+        place(l, cooker, cookerPlan);
+        place(l, hall, hallPlan);
+        place(l, honey, honeyPlan);
+        for (int x = 1; x <= 3; x++)
+            for (int z = 1; z <= 3; z++) {
+                SmokeTest.check(l.getBlockState(toWorld(cooker, x, 2, z)).is(Blocks.LAVA), "the chicken cooker's lava stays over the slabs");
+                SmokeTest.check(l.getBlockState(toWorld(cooker, x, 1, z)).getBlock() instanceof net.minecraft.world.level.block.SlabBlock, "the chicken cooker has its slab floor");
+            }
+        SmokeTest.check(penChickens(l) == 3, "the chicken cooker's pen has its three chickens");
+        SmokeTest.check(hallVillagers(l) == 5, "the trading hall has a villager in every cell");
+        for (int i = 0; i < 3; i++)
+            SmokeTest.check(l.getBlockEntity(toWorld(honey, 3 * i + 1, 2, 3)) instanceof Container c && c.getItem(0).is(Items.SHEARS), "the honey farm's dispensers hold shears");
+    }
+
+    static int penChickens(ServerLevel l) {
+        return l.getEntitiesOfClass(net.minecraft.world.entity.animal.Chicken.class, box(cooker, 1, 4, 5, 3, 5, 5), e -> e.getTags().contains(com.helperbuddy.brain.BuildJob.FARM_TAG) && e.isAlive()).size();
+    }
+
+    static int hallVillagers(ServerLevel l) {
+        int in = 0;
+        for (int i = 0; i < 5; i++)
+            if (!l.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class, box(hall, 2 * i + 1, 1, 2, 2 * i + 1, 2, 2), e -> e.isAlive()).isEmpty()) in++;
+        return in;
+    }
+
+    static net.minecraft.world.entity.animal.Chicken chicken(ServerLevel l, int x, int z, boolean baby, String tag) {
+        BlockPos at = toWorld(cooker, x, 1, z);
+        var c = net.minecraft.world.entity.EntityType.CHICKEN.create(l);
+        c.moveTo(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 0f, 0f); // on the slab
+        if (baby) c.setAge(-24000);
+        c.setPersistenceRequired();
+        c.addTag(tag);
+        l.addFreshEntity(c);
+        return c;
+    }
+
+    /** Grown chickens into the cooking room, a chick that must live, an egg for the pen's hoppers, full hives. */
+    static void startBatchB(ServerLevel l) {
+        chicken(l, 1, 1, false, COOKED);
+        chicken(l, 3, 1, false, COOKED);
+        chicken(l, 1, 3, false, COOKED);
+        chicken(l, 2, 2, true, CHICK);
+        put(l, toWorld(cooker, 1, 3, 5), new ItemStack(Items.EGG, 1));
+        for (int i = 0; i < 3; i++) {
+            BlockPos hive = toWorld(honey, 3 * i + 2, 2, 3);
+            BlockState s = l.getBlockState(hive);
+            SmokeTest.check(s.getBlock() instanceof net.minecraft.world.level.block.BeehiveBlock, "the honey farm has its hives");
+            l.setBlock(hive, s.setValue(BlockStateProperties.LEVEL_HONEY, 5), 3); // what the bees do over a day
+        }
+    }
+
+    /** Eggs: everything that holds one between the pen and the cooking room. */
+    static int eggsOnTheWay(ServerLevel l) {
+        int[][] at = {{1, 3, 5}, {2, 3, 5}, {3, 3, 5}, {2, 3, 4}, {2, 2, 4}, {2, 1, 4}};
+        int n = 0;
+        for (int[] a : at) n += count(l, toWorld(cooker, a[0], a[1], a[2]), Items.EGG);
+        return n;
+    }
+
+    static void middleBatchB(ServerLevel l) {
+        int eggs = eggsOnTheWay(l);
+        HelperBuddy.LOG.info("[smoke] chicken cooker: {} eggs still on the way to the dispenser, comparator {}", eggs,
+                l.getBlockState(toWorld(cooker, 2, 1, 5)).getOptionalValue(BlockStateProperties.POWERED).orElse(null));
+        SmokeTest.check(eggs == 0, "the chicken cooker's hoppers bring the egg to the dispenser, which throws it");
+        // a second egg straight into the dispenser: it has to go too
+        BlockPos d = toWorld(cooker, 2, 1, 4);
+        put(l, d, new ItemStack(Items.EGG, 1));
+        l.getBlockEntity(d).setChanged();
+    }
+
+    static void verifyBatchB(ServerLevel l) {
+        int cooked = count(l, toWorld(cooker, 3, 0, 0), Items.COOKED_CHICKEN), raw = count(l, toWorld(cooker, 3, 0, 0), Items.CHICKEN);
+        for (int x = 1; x <= 3; x++)
+            for (int z = 1; z <= 3; z++) {
+                cooked += count(l, toWorld(cooker, x, 0, z), Items.COOKED_CHICKEN);
+                raw += count(l, toWorld(cooker, x, 0, z), Items.CHICKEN);
+            }
+        var room = box(cooker, 1, 1, 1, 3, 2, 3);
+        int grown = l.getEntitiesOfClass(net.minecraft.world.entity.animal.Chicken.class, room, e -> e.getTags().contains(COOKED) && e.isAlive()).size();
+        var chick = l.getEntitiesOfClass(net.minecraft.world.entity.animal.Chicken.class, room, e -> e.getTags().contains(CHICK) && e.isAlive());
+        int eggs = eggsOnTheWay(l);
+        StringBuilder jobs = new StringBuilder();
+        for (var v : l.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class, box(hall, 0, 0, 0, 10, 3, 3)))
+            jobs.append(' ').append(net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.getKey(v.getVillagerData().getProfession()).getPath());
+        int comb = count(l, toWorld(honey, 10, 1, 2), Items.HONEYCOMB), full = 0;
+        for (int x = 1; x <= 9; x++) comb += count(l, toWorld(honey, x, 1, 2), Items.HONEYCOMB);
+        for (int i = 0; i < 3; i++) if (l.getBlockState(toWorld(honey, 3 * i + 2, 2, 3)).getValue(BlockStateProperties.LEVEL_HONEY) > 0) full++;
+        HelperBuddy.LOG.info("[smoke] chicken cooker: {} cooked and {} raw chicken collected, {} grown chickens left in the room, chick alive {}, {} eggs on the way, pen {} chickens; trading hall: {} of 5 villagers in their cells, jobs:{}; honey farm: {} honeycomb, {} hives still full",
+                cooked, raw, grown, !chick.isEmpty(), eggs, penChickens(l), hallVillagers(l), jobs, comb, full);
+        SmokeTest.check(cooked >= 1 && raw == 0 && grown == 0, "the chicken cooker cooks grown chickens and collects the cooked chicken");
+        SmokeTest.check(chick.size() == 1, "the chicken cooker's chick walks under the lava and lives");
+        SmokeTest.check(eggs == 0, "the chicken cooker's dispenser throws every egg it gets");
+        SmokeTest.check(penChickens(l) == 3, "the chicken cooker's pen keeps its chickens");
+        SmokeTest.check(hallVillagers(l) == 5, "the trading hall keeps a villager in every cell");
+        SmokeTest.check(full == 0 && comb >= 9, "the honey farm's shears take the honeycomb of every full hive into the hoppers and chest");
     }
 }

@@ -61,6 +61,9 @@ public final class ExtraGen {
             {"ironfarm", "ฟาร์มเหล็ก", "Iron farm"},
             {"mobfarm", "ฟาร์มม็อบ/XP", "Mob/XP farm"},
             {"cropfarm", "ฟาร์มผักอัตโนมัติ", "Crop farm"},
+            {"chickencooker", "เครื่องอบไก่อัตโนมัติ", "Chicken cooker"},
+            {"tradinghall", "ห้องค้าขายชาวบ้าน", "Villager trading hall"},
+            {"honeyfarm", "ฟาร์มน้ำผึ้ง", "Honey farm"},
             {"secrethouse", "บ้านลับ (ประตูลับ)", "Secret house (hidden door)"},
             {"basement", "บ้านมีเบสเมนต์", "House with a basement"},
             {"storage", "บ้านเก็บของ", "Storage house"},
@@ -890,6 +893,9 @@ public final class ExtraGen {
             case "ironfarm":
             case "mobfarm":
             case "cropfarm":
+            case "chickencooker":
+            case "tradinghall":
+            case "honeyfarm":
                 return RedstoneGen.generate(o);
             case "igloo":
                 return igloo(o);

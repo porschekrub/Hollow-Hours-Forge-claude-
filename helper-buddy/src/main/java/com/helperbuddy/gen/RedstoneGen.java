@@ -661,6 +661,188 @@ public final class RedstoneGen {
         return p;
     }
 
+    /**
+     * Chicken cooker: three chickens sit on hoppers in a glass pen and lay eggs; the hoppers send the eggs to a
+     * dispenser that throws them into the cooking room. A chick that hatches is small enough to walk under the lava, but
+     * once it grows up its head touches the lava: it dies on fire, drops cooked chicken onto the slab floor, and the
+     * hoppers under the slabs pull it into the chest at the front.
+     *
+     * Cooking room: x 1..3, z 1..3, hoppers y = 0 into the chest at (3, 0, 0), bottom slabs y = 1, lava y = 2, glass roof
+     * y = 3. Dispenser (2, 1, 4) facing nz, fed from the hopper above it. A comparator behind it (2, 1, 5) reads it: as soon
+     * as an egg is in, the signal runs through two repeaters into the stone at (3, 1, 4) next to the dispenser, which
+     * throws the egg; empty again, the comparator turns off. Pen: hoppers y = 3 at z = 5, chickens on top, glass to y = 6.
+     */
+    static Plan chickenCooker(Opts o) {
+        int W = 5, D = 9;
+        Ctx ctx = new Ctx();
+        String stone = M + "stone_bricks", glass = M + "glass";
+        for (int x = 0; x <= 4; x++)
+            for (int z = 0; z <= 8; z++) {
+                boolean cell = x >= 1 && x <= 3 && z >= 1 && z <= 3;
+                boolean wallX = x == 0 || x == 4;
+                if (z <= 4) {
+                    // y = 0: hoppers under the cooking room, the chest at the front
+                    if (cell) {
+                        String f = z >= 2 ? "nz" : x < 3 ? "px" : "nz";
+                        ctx.put(x, 0, z, M + "hopper", 2, St.f(f));
+                    } else if (x == 3 && z == 0) {
+                        ctx.put(x, 0, z, M + "chest", 2, St.f("nz"));
+                    } else ctx.put(x, 0, z, stone, 1);
+                    if (cell) {
+                        ctx.put(x, 1, z, M + "smooth_stone_slab", 3, St.half("bottom"));
+                        ctx.put(x, 2, z, M + "lava", 6);
+                    } else if (z == 4) {
+                        if (x != 2) {
+                            ctx.put(x, 1, z, stone, 1);
+                            ctx.put(x, 2, z, stone, 1);
+                        }
+                    } else {
+                        // glass walls to look in
+                        ctx.put(x, 1, z, glass, 2);
+                        ctx.put(x, 2, z, wallX || z == 0 ? glass : stone, 2);
+                    }
+                    if (!(x == 2 && z == 4)) ctx.put(x, 3, z, z == 4 ? stone : glass, 7);
+                    continue;
+                }
+                // behind the room: the redstone at y = 1 under a stone ceiling, the pen above it
+                ctx.put(x, 0, z, stone, 1);
+                if (wallX || z == 8) ctx.put(x, 1, z, stone, 1);
+                ctx.put(x, 2, z, stone, 2);
+            }
+        ctx.put(1, 1, 5, stone, 1);
+        ctx.put(3, 1, 4, stone, 1); // powered by the second repeater, it powers the dispenser
+        ctx.put(2, 1, 4, M + "dispenser", 3, St.f("nz"));
+        ctx.put(2, 1, 5, M + "comparator", 4, St.comparator("pz", false));
+        ctx.put(2, 1, 6, M + "repeater", 4, St.repeater("pz", 1));
+        ctx.put(2, 1, 7, M + "redstone_wire", 5);
+        ctx.put(3, 1, 7, M + "redstone_wire", 5);
+        ctx.put(3, 1, 6, M + "redstone_wire", 5);
+        ctx.put(3, 1, 5, M + "repeater", 4, St.repeater("nz", 1));
+        ctx.put(1, 1, 6, stone, 1);
+        ctx.put(1, 1, 7, stone, 1);
+        ctx.put(2, 2, 4, M + "hopper", 4, St.f("down"));
+        // the pen: hoppers under the chickens, all into the one above the dispenser
+        ctx.put(1, 3, 5, M + "hopper", 4, St.f("px"));
+        ctx.put(2, 3, 5, M + "hopper", 4, St.f("nz"));
+        ctx.put(3, 3, 5, M + "hopper", 4, St.f("nx"));
+        ctx.put(2, 3, 4, M + "hopper", 4, St.f("down"));
+        for (int x = 0; x <= 4; x++)
+            for (int z = 4; z <= 6; z++) {
+                if (x == 0 || x == 4 || z == 6) ctx.put(x, 3, z, stone, 4);
+                boolean inside = x >= 1 && x <= 3 && z == 5;
+                if (!inside) {
+                    ctx.put(x, 4, z, glass, 6);
+                    ctx.put(x, 5, z, glass, 6);
+                }
+                ctx.put(x, 6, z, glass, 7);
+            }
+        List<Spawn> spawns = new ArrayList<>();
+        for (int x = 1; x <= 3; x++) spawns.add(new Spawn(x, 4, 5, "chicken", null));
+        Plan p = Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(3));
+        p.spawns = spawns;
+        return p;
+    }
+
+    /** Job blocks of a trading hall, in order: each villager takes the one in front of it. */
+    public static final String[] JOBS = {"lectern", "composter", "smithing_table", "blast_furnace", "cartography_table", "fletching_table", "smoker", "barrel", "loom", "stonecutter"};
+
+    static int hallCells(Opts o) {
+        return o.w == null ? 5 : Math.max(2, Math.min(10, o.w));
+    }
+
+    /**
+     * Villager trading hall: a row of one-block cells, each with a villager and a job block in front of it (librarian,
+     * farmer, armorer, ...). The villager can't get out (the job block and a low lintel are in the way), and you trade
+     * with it over the job block from the walkway. Glowstone in the roof keeps monsters away.
+     *
+     * Cells at x = 1, 3, 5 ... (walls between), z = 0 walkway, z = 1 job block (y = 1) under the lintel (y = 3),
+     * z = 2 the villager, z = 3 back wall, roof y = 3.
+     */
+    static Plan tradingHall(Opts o) {
+        int n = hallCells(o), W = 2 * n + 1, D = 4;
+        Ctx ctx = new Ctx();
+        String stone = M + "stone_bricks", wood = M + "spruce_planks";
+        for (int x = 0; x < W; x++) {
+            boolean cellX = x % 2 == 1;
+            for (int z = 0; z < D; z++) ctx.put(x, 0, z, z == 0 ? wood : stone, 1);
+            ctx.put(x, 1, 3, stone, 1);
+            ctx.put(x, 2, 3, stone, 1);
+            if (!cellX) for (int z = 1; z <= 2; z++) {
+                ctx.put(x, 1, z, stone, 1);
+                ctx.put(x, 2, z, stone, 1);
+            }
+            for (int z = 1; z <= 3; z++) ctx.put(x, 3, z, cellX && z == 2 ? M + "glowstone" : stone, 3);
+            if (cellX) {
+                String job = M + JOBS[(x / 2) % JOBS.length];
+                St st = job.endsWith("composter") || job.endsWith("_table") ? null : St.f("nz");
+                ctx.put(x, 1, 1, job, 2, st);
+            }
+        }
+        List<Spawn> spawns = new ArrayList<>();
+        for (int i = 0; i < n; i++) spawns.add(new Spawn(2 * i + 1, 1, 2, "villager", null));
+        Plan p = Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(0));
+        p.spawns = spawns;
+        return p;
+    }
+
+    static int hives(Opts o) {
+        return o.w == null ? 3 : Math.max(1, Math.min(6, o.w));
+    }
+
+    /**
+     * Honey farm: bees fly between the flowers and their hives. An observer on top of each hive sees its honey level
+     * change, the dust powers the dispenser next to the hive, and once the hive is full the shears in the dispenser take
+     * its honeycomb (no angry bees): it drops out of the front of the hive onto the hoppers that fill the chest.
+     *
+     * Module i at x0 = 3i + 1: z = 3 dispenser (x0, y 2, faces the hive), beehive (x0 + 1, y 2, faces the flowers),
+     * observer above the hive looking down, dust on it and on the stone above the dispenser. z = 2 hoppers (y = 1) into
+     * the chest at (3n + 1, 1, 2), z = 0..1 grass and flowers, z = 4 back wall.
+     */
+    static Plan honeyFarm(Opts o) {
+        int n = hives(o), W = 3 * n + 2, D = 5;
+        Ctx ctx = new Ctx();
+        String stone = M + "stone_bricks";
+        String[] flowers = {"dandelion", "poppy", "cornflower", "oxeye_daisy", "allium", "azure_bluet"};
+        for (int x = 0; x < W; x++) {
+            boolean wall = x == 0 || x == W - 1;
+            ctx.put(x, 0, 0, M + "grass_block", 1);
+            ctx.put(x, 0, 1, M + "grass_block", 1);
+            if (!wall) {
+                ctx.put(x, 1, 0, M + flowers[x % flowers.length], 5);
+                ctx.put(x, 1, 1, M + flowers[(x + 3) % flowers.length], 5);
+            }
+            for (int z = 2; z <= 4; z++) ctx.put(x, 0, z, stone, 1);
+            for (int y = 1; y <= 3; y++) ctx.put(x, y, 4, stone, 1);
+            if (x == 0) for (int y = 1; y <= 3; y++) {
+                ctx.put(x, y, 2, stone, 1);
+                ctx.put(x, y, 3, stone, 1);
+            } else if (x == W - 1) {
+                ctx.put(x, 1, 2, M + "chest", 2, St.f("nz"));
+                for (int y = 1; y <= 3; y++) ctx.put(x, y, 3, stone, 1);
+            } else ctx.put(x, 1, 2, M + "hopper", 2, St.f("px"));
+        }
+        List<Stock> stock = new ArrayList<>();
+        List<Spawn> spawns = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            int x0 = 3 * i + 1;
+            for (int x = x0; x <= x0 + 2; x++) ctx.put(x, 1, 3, stone, 1);
+            ctx.put(x0, 2, 3, M + "dispenser", 2, St.f("px"));
+            ctx.put(x0 + 1, 2, 3, M + "beehive", 2, St.f("nz"));
+            ctx.put(x0 + 2, 2, 3, stone, 2);
+            ctx.put(x0, 3, 3, stone, 3);
+            ctx.put(x0 + 1, 3, 3, M + "observer", 3, St.f("down")); // watches the hive, signal up into the dust
+            ctx.put(x0, 4, 3, M + "redstone_wire", 4); // powers the stone under it, which powers the dispenser
+            ctx.put(x0 + 1, 4, 3, M + "redstone_wire", 4);
+            stock.add(new Stock(x0, 2, 3, 0, M + "shears", 1, null));
+            spawns.add(new Spawn(x0, 2, 1, "bee", null));
+            spawns.add(new Spawn(x0 + 2, 2, 0, "bee", null));
+        }
+        Plan p = Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(1));
+        p.stock = stock;
+        p.spawns = spawns;
+        return p;
+    }
+
     public static Plan generate(Opts o) {
         return switch (o.type) {
             case "smelter" -> smelter(o);
@@ -675,6 +857,9 @@ public final class RedstoneGen {
             case "ironfarm" -> ironFarm(o);
             case "mobfarm" -> mobFarm(o);
             case "cropfarm" -> cropFarm(o);
+            case "chickencooker" -> chickenCooker(o);
+            case "tradinghall" -> tradingHall(o);
+            case "honeyfarm" -> honeyFarm(o);
             default -> autoDoor(o);
         };
     }

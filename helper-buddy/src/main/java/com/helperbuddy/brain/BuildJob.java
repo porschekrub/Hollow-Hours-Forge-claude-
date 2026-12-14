@@ -957,6 +957,15 @@ public final class BuildJob {
         if (opts != null && "cropfarm".equals(opts.type))
             Say.owner(h, "พอผักโตแล้วกดปุ่มทีนึง น้ำจะไหลเก็บผักลงหีบ แล้วกดอีกทีเพื่อเก็บน้ำกลับ จากนั้นปลูกใหม่ได้เลย (หรือสั่งผมว่า \"ทำฟาร์ม\")",
                     "When the crops are grown, press the button once: water washes them into the chest. Press it again to take the water back, then plant again (or tell me \"farm\")");
+        if (opts != null && "chickencooker".equals(opts.type))
+            Say.owner(h, "ผมเอาไก่ 3 ตัวไปนั่งบนฮอปเปอร์ในคอกกระจกแล้ว ไข่จะไหลไปที่ดิสเพนเซอร์ แล้วโดนยิงเข้าห้องอบ ลูกไก่ตัวเล็กเดินลอดลาวาได้ พอโตหัวจะโดนลาวาแล้วกลายเป็นไก่สุกลงหีบหน้าเครื่อง อยู่ใกล้ๆ ไก่ถึงจะออกไข่นะ",
+                    "I put 3 chickens on the hoppers in the glass pen. Their eggs go to the dispenser, which throws them into the cooking room. Chicks are small enough to walk under the lava; once they grow up their heads touch it and cooked chicken drops into the chest at the front. The chickens only lay while you are near");
+        if (opts != null && "tradinghall".equals(opts.type))
+            Say.owner(h, "ผมพาชาวบ้านเข้าห้องครบทุกห้องแล้ว แต่ละคนจะเลือกอาชีพตามบล็อกงานข้างหน้า (แท่นอ่านหนังสือ = บรรณารักษ์ ถังหมัก = ชาวนา ...) รอแป๊บนึงแล้วคลิกขวาค้าขายข้ามบล็อกงานได้เลย ถ้าอยากได้อาชีพใหม่ ทุบบล็อกงานแล้ววางใหม่ก่อนค้าขายครั้งแรก",
+                    "Every cell has its villager now. Each one takes the job of the block in front of it (lectern = librarian, composter = farmer, ...). Give them a moment, then trade over the job block. To reroll a villager's trades, break and replace its job block before you trade with it the first time");
+        if (opts != null && "honeyfarm".equals(opts.type))
+            Say.owner(h, "ผมปล่อยผึ้งไว้รังละ 2 ตัวแล้ว พอรังเต็ม (มีน้ำผึ้งหยด) กรรไกรในดิสเพนเซอร์จะตัดรวงผึ้งเองโดยผึ้งไม่โกรธ รวงผึ้งไหลลงหีบท้ายแถว กรรไกรใช้ได้ประมาณ 238 ครั้ง หมดแล้วเติมใหม่ในดิสเพนเซอร์นะ",
+                    "I let 2 bees out by each hive. When a hive is full (dripping honey), the shears in the dispenser take the honeycomb without angering the bees, and it ends up in the chest at the end. Shears last about 238 cuts: put new ones in the dispensers when they break");
         if (opts != null && "sorter".equals(opts.type))
             Say.owner(h, "ใส่ของในหีบบนสุดได้เลย ตัวกรองแต่ละช่องจะจำของชนิดแรกที่ผ่านมา แล้วคัดชนิดนั้นลงถังไม้ข้างล่าง (เก็บไว้ในตัวกรอง 18 ชิ้น) ของที่ไม่มีช่องรับไปหีบท้ายแถว อย่าเอาไม้ \"" + com.helperbuddy.gen.RedstoneGen.FILLER + "\" ออกนะ",
                     "Put things in the chest on top. Each filter keeps the first kind that comes past and sorts it into the barrel below (18 stay in the filter); what no filter takes ends in the chest at the end. Leave the \"" + com.helperbuddy.gen.RedstoneGen.FILLER + "\" sticks where they are");

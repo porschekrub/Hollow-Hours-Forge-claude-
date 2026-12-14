@@ -19,7 +19,7 @@ import java.util.UUID;
 public final class HouseCooldown {
     private HouseCooldown() {}
 
-    static final Set<String> FREE = Set.of("autodoor", "smelter", "lamp", "canefarm", "supersmelter", "music", "fruitfarm", "cobblegen", "flyingmachine", "sorter", "ironfarm", "mobfarm", "cropfarm", "portal", "statue", "elevator");
+    static final Set<String> FREE = Set.of("autodoor", "smelter", "lamp", "canefarm", "supersmelter", "music", "fruitfarm", "cobblegen", "flyingmachine", "sorter", "ironfarm", "mobfarm", "cropfarm", "chickencooker", "tradinghall", "honeyfarm", "portal", "statue", "elevator");
     static final Map<UUID, Deque<Long>> BUILT = new HashMap<>();
     static final Map<UUID, Long> NEXT = new HashMap<>();
 
