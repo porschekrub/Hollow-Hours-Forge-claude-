@@ -388,27 +388,25 @@ public final class RedstoneGen {
      * leaves behind. Observers come last, so nothing they watch changes while it is built.
      */
     static Plan flyingMachine(Opts o) {
-        int W = 8, D = 4, y = 2;
+        // The well-known six-block engine (two sticky pistons facing apart, a slime block and an observer each),
+        // flying towards +z. A seventh observer sits behind it watching a button: one press gives the forward piston
+        // a single short pulse, which starts it. That observer touches no slime block, so the machine leaves it behind.
+        int W = 6, D = 6, y = 2;
         Ctx ctx = new Ctx();
         boolean left = o.variant != null && Math.floorMod(o.variant, 2) == 1;
-        int bx = left ? 0 : 7, bz = left ? 2 : 1;
-        ctx.put(bx, 0, bz, M + "stone", 1);
-        ctx.put(bx, 1, bz, M + "stone", 1);
-        ctx.put(bx, y, bz, M + "stone_button", 2);
-        // row at z 1 pushes towards +z, row at z 2 towards -z
-        ctx.put(3, y, 1, M + "sticky_piston", 3, St.f("pz"));
-        ctx.put(4, y, 1, M + "slime_block", 3);
-        ctx.put(5, y, 1, M + "slime_block", 3);
-        ctx.put(5, y + 1, 1, M + "redstone_lamp", 3);
-        ctx.put(2, y, 2, M + "slime_block", 3);
-        ctx.put(3, y, 2, M + "slime_block", 3);
-        ctx.put(4, y, 2, M + "sticky_piston", 3, St.f("nz"));
-        ctx.put(2, y + 1, 2, M + "redstone_lamp", 3);
-        ctx.put(6, y, 1, M + "observer", 4, St.f("px")); // watches the right button, lights its slime block and lamp
-        ctx.put(4, y + 1, 1, M + "observer", 4, St.f("px")); // watches the lamp, powers the sticky piston from above
-        ctx.put(1, y, 2, M + "observer", 4, St.f("nx"));
-        ctx.put(3, y + 1, 2, M + "observer", 4, St.f("nx"));
-        return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(bx));
+        int a = left ? 3 : 2, b = left ? 2 : 3; // row a pulls, row b pushes
+        ctx.put(b, 0, 0, M + "stone", 1);
+        ctx.put(b, 1, 0, M + "stone", 1);
+        ctx.put(b, y, 0, M + "stone_button", 2);
+        ctx.put(a, y, 2, M + "slime_block", 3);
+        ctx.put(a, y, 3, M + "sticky_piston", 3, St.f("nz"));
+        ctx.put(b, y, 2, M + "sticky_piston", 3, St.f("pz"));
+        ctx.put(b, y, 3, M + "slime_block", 3);
+        // observers last: an observer only fires when what it watches changes after it is there
+        ctx.put(a, y, 1, M + "observer", 4, St.f("nz"));
+        ctx.put(b, y, 4, M + "observer", 4, St.f("pz"));
+        ctx.put(b, y, 1, M + "observer", 4, St.f("nz")); // the starter: watches the button, pulses the forward piston
+        return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(b));
     }
 
     public static Plan generate(Opts o) {

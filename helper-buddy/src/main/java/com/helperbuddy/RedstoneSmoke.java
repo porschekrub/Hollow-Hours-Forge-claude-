@@ -142,8 +142,8 @@ final class RedstoneSmoke {
         lift = com.helperbuddy.gen.CityGen.liftOf(to);
         place(l, base.offset(-6, 30, 40), plan("windmill", 1, null));
         place(l, base.offset(-50, 30, 62), plan("ship", 0, null));
-        SmokeTest.check(l.getBlockState(toWorld(fly, 3, 2, 1)).is(Blocks.STICKY_PISTON) && l.getBlockState(toWorld(fly, 4, 2, 2)).is(Blocks.STICKY_PISTON), "the flying machine waits where it was built");
-        SmokeTest.check(!l.getBlockState(toWorld(fly, 4, 3, 1)).getValue(BlockStateProperties.POWERED), "the flying machine did not start while it was built");
+        SmokeTest.check(l.getBlockState(toWorld(fly, 3, 2, 2)).is(Blocks.STICKY_PISTON) && l.getBlockState(toWorld(fly, 2, 2, 3)).is(Blocks.STICKY_PISTON), "the flying machine waits where it was built");
+        SmokeTest.check(!l.getBlockState(toWorld(fly, 3, 2, 1)).getValue(BlockStateProperties.POWERED), "the flying machine did not start while it was built");
         // music: the note blocks are tuned and play a harp (dirt under them); a redstone block in place of the button starts it
         for (Gen.Blk b : musicPlan.blocks)
             if (b.id.endsWith("note_block")) {
@@ -207,8 +207,8 @@ final class RedstoneSmoke {
         SmokeTest.check(l.getBlockState(stem).is(Blocks.PUMPKIN_STEM) && l.getBlockState(stem.below()).is(Blocks.FARMLAND), "pumpkin stem planted on farmland");
         l.setBlock(stem.relative(FACING), Blocks.PUMPKIN.defaultBlockState(), 3);
         l.setBlock(stem, Blocks.ATTACHED_PUMPKIN_STEM.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, FACING), 3); // what a stem does when it grows a pumpkin
-        press(l, toWorld(fly, 7, 2, 1));
-        press(l, toWorld(fly2, 0, 2, 2));
+        press(l, toWorld(fly, 3, 2, 0));
+        press(l, toWorld(fly2, 2, 2, 0));
         HelperBuddy.LOG.info("[smoke] pumpkin grown, flying machines started");
     }
 
@@ -218,11 +218,11 @@ final class RedstoneSmoke {
         l.setBlock(button, b.setValue(BlockStateProperties.POWERED, true), 3);
     }
 
-    /** How far (along plan z) the flying machine's first sticky piston is from where it was built, or null if gone. */
-    static Integer flown(ServerLevel l, BlockPos origin) {
+    /** How far (along plan z) the flying machine's forward sticky piston is from where it was built, or null if gone. */
+    static Integer flown(ServerLevel l, BlockPos origin, int x) {
         for (int d = 0; d <= 120; d++)
-            for (int z : new int[] {1 + d, 1 - d})
-                if (l.getBlockState(toWorld(origin, 3, 2, z)).is(Blocks.STICKY_PISTON)) return z - 1;
+            for (int z : new int[] {2 + d, 2 - d})
+                if (l.getBlockState(toWorld(origin, x, 2, z)).is(Blocks.STICKY_PISTON)) return z - 2;
         return null;
     }
 
@@ -239,44 +239,31 @@ final class RedstoneSmoke {
         SmokeTest.check(l.getBlockState(toWorld(tower, lift.up(), 1, lift.z() - 1)).getBlock() instanceof net.minecraft.world.level.block.DoorBlock, "the elevator has its doors");
         secretDoor(l, false, "after the lever is pulled");
         flipLever(l, false);
-        Integer a = flown(l, fly), b2 = flown(l, fly2);
-        HelperBuddy.LOG.info("[smoke] flying machine: right button {} blocks, left button {} blocks (along z)", a, b2);
-        SmokeTest.check(a != null && Math.abs(a) >= 8, "the flying machine flies (right button)");
-        SmokeTest.check(b2 != null && Math.abs(b2) >= 8, "the flying machine flies (left button)");
-        SmokeTest.check(a != null && b2 != null && Integer.signum(a) == -Integer.signum(b2), "the two buttons fly it opposite ways");
+        Integer a = flown(l, fly, 3), b2 = flown(l, fly2, 2);
+        HelperBuddy.LOG.info("[smoke] flying machine: {} blocks, mirrored copy {} blocks (along z)", a, b2);
+        SmokeTest.check(a != null && a >= 8, "the flying machine flies forward");
+        SmokeTest.check(b2 != null && b2 >= 8, "the mirrored flying machine flies forward");
         BlockPos spot = toWorld(cobble, 1, 2, 2);
         SmokeTest.check(l.getBlockState(spot).is(Blocks.COBBLESTONE), "the cobblestone generator makes cobblestone");
         SmokeTest.check(l.getBlockState(toWorld(cobble, 1, 2, 1)).is(Blocks.LAVA), "the cobblestone generator keeps its lava (no obsidian)");
         l.destroyBlock(spot, true);
     }
 
-    /** Logs the flying machine's two rows (sticky piston columns), tick by tick, right after it is started. */
+    /** Logs the flying machine's two rows, tick by tick, right after it is started. */
     static void trace(ServerLevel l, int t) {
         StringBuilder sb = new StringBuilder();
         for (BlockPos o : new BlockPos[] {fly, fly2})
-            for (int x = 3; x <= 4; x++) {
+            for (int x = 2; x <= 3; x++) {
                 sb.append(" x").append(x).append(':');
-                for (int z = -6; z <= 9; z++) {
+                for (int z = -2; z <= 14; z++) {
                     BlockState s = l.getBlockState(toWorld(o, x, 2, z));
                     String n = s.isAir() ? "." : s.is(Blocks.SLIME_BLOCK) ? "S" : s.is(Blocks.STICKY_PISTON) ? "T" : s.is(Blocks.PISTON_HEAD) ? "h"
-                            : s.is(Blocks.MOVING_PISTON) ? "m" : "#";
+                            : s.is(Blocks.MOVING_PISTON) ? "m" : s.is(Blocks.OBSERVER) ? (s.getValue(BlockStateProperties.POWERED) ? "O" : "o")
+                            : s.is(Blocks.STONE_BUTTON) ? "b" : "#";
                     if (s.hasProperty(BlockStateProperties.EXTENDED) && s.getValue(BlockStateProperties.EXTENDED)) n = "t";
                     sb.append(n);
                 }
             }
-        // the parts that should fire, copy 1: observers (1 = powered), lamps (1 = lit)
-        sb.append(" obs:");
-        for (int[] c : new int[][] {{6, 2, 1}, {4, 3, 1}, {1, 2, 2}, {3, 3, 2}}) {
-            BlockState s = l.getBlockState(toWorld(fly, c[0], c[1], c[2]));
-            sb.append(s.is(Blocks.OBSERVER) ? (s.getValue(BlockStateProperties.POWERED) ? "1" : "0") : "?");
-        }
-        sb.append(" lamps:");
-        for (int[] c : new int[][] {{5, 3, 1}, {2, 3, 2}}) {
-            BlockState s = l.getBlockState(toWorld(fly, c[0], c[1], c[2]));
-            sb.append(s.is(Blocks.REDSTONE_LAMP) ? (s.getValue(BlockStateProperties.LIT) ? "1" : "0") : "?");
-        }
-        BlockState btn = l.getBlockState(toWorld(fly, 7, 2, 1));
-        sb.append(" btn:").append(btn.is(Blocks.STONE_BUTTON) ? (btn.getValue(BlockStateProperties.POWERED) ? "1" : "0") : "?");
         HelperBuddy.LOG.info("[smoke] fly t={}{}", t, sb);
     }
 
