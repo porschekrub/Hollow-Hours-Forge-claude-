@@ -218,6 +218,13 @@ public final class SmokeTest {
         for (int i = 0; i < looks.size(); i++)
             for (int j = Math.max(0, i - 7); j < i; j++) check(!looks.get(i).equals(looks.get(j)), "designer looks repeat: " + looks);
         HelperBuddy.LOG.info("[smoke] designer looks in a row: {}", looks);
+        for (String[] t : new String[][] {{"สร้างบ้านลับ", "secrethouse"}, {"build a secret house", "secrethouse"}, {"ทำห้องลับให้หน่อย", "secrethouse"},
+                {"สร้างธนาคาร", "bank"}, {"build a bank", "bank"}, {"สร้างบ้านมีเบสเมนต์", "basement"}, {"build a house with a basement", "basement"},
+                {"สร้างห้องเก็บของ", "storage"}, {"build a storage room", "storage"}}) {
+            Nlu.Intent i = Nlu.parse(t[0]);
+            check(i.k.equals("house") && i.house != null && t[1].equals(i.house.o.type), "nlu " + t[0] + " -> " + t[1] + " (got " + i.k + " " + (i.house == null ? "-" : i.house.o.type) + ")");
+        }
+        check(!Nlu.parse("เอาของไปเก็บเข้าหีบ").k.equals("house"), "nlu putting things away is not a build");
         check("cobblegen".equals(Nlu.parse("สร้างเครื่องปั๊มหิน").house.o.type) && "cobblegen".equals(Nlu.parse("build a cobblestone generator").house.o.type), "nlu cobblestone generator");
         Nlu.Intent mu = Nlu.parse("สร้างเครื่องเล่นเพลง จิงเกิ้ลเบล");
         check("music".equals(mu.house.o.type) && Integer.valueOf(2).equals(mu.house.o.variant) && "music".equals(Nlu.parse("build a note block song player").house.o.type), "nlu song player");

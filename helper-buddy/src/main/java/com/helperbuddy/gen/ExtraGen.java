@@ -56,6 +56,10 @@ public final class ExtraGen {
             {"music", "เครื่องเล่นเพลงโน้ตบล็อก", "Note block song player"},
             {"fruitfarm", "ฟาร์มฟักทอง/แตงโม", "Pumpkin/melon farm"},
             {"cobblegen", "เครื่องปั๊มหิน", "Cobblestone generator"},
+            {"secrethouse", "บ้านลับ (ประตูลับ)", "Secret house (hidden door)"},
+            {"basement", "บ้านมีเบสเมนต์", "House with a basement"},
+            {"storage", "บ้านเก็บของ", "Storage house"},
+            {"bank", "ธนาคาร", "Bank"},
     };
 
     public static final String[][] MATS = {
@@ -92,6 +96,10 @@ public final class ExtraGen {
     public static String variantName(Opts o, boolean th) {
         int v = Gen.variantOf(o);
         if ("underground".equals(o.type)) return BunkerGen.VARIANTS[v % BunkerGen.VARIANTS.length][th ? 0 : 1];
+        if (SecretGen.isSecretType(o.type)) {
+            String[][] vs = SecretGen.VARIANTS.get(o.type);
+            return vs[Math.floorMod(v, vs.length)][th ? 0 : 1];
+        }
         if (MoreGen.isMoreType(o.type)) {
             String[][] vs = MoreGen.VARIANTS.get(o.type);
             return vs[v % vs.length][th ? 0 : 1];
@@ -108,6 +116,7 @@ public final class ExtraGen {
         if ("music".equals(type)) return RedstoneGen.SONGS.length;
         if ("fruitfarm".equals(type)) return RedstoneGen.FRUITS.length;
         if (MoreGen.isMoreType(type)) return MoreGen.VARIANTS.get(type).length;
+        if (SecretGen.isSecretType(type)) return SecretGen.VARIANTS.get(type).length;
         return 1;
     }
 
@@ -875,6 +884,11 @@ public final class ExtraGen {
                 return safehouse(o);
             case "lighthouse":
                 return lighthouse(o);
+            case "secrethouse":
+            case "basement":
+            case "storage":
+            case "bank":
+                return SecretGen.generate(o);
             default:
                 if (MoreGen.isMoreType(o.type)) return MoreGen.generate(o);
                 return boxHouse(o, o.type);

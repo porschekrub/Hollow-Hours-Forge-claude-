@@ -28,8 +28,9 @@ final class RedstoneSmoke {
     private RedstoneSmoke() {}
 
     static final Direction FACING = Direction.NORTH;
-    static BlockPos music, cane, smelter, fruit, cobble, fly;
-    static Gen.Plan musicPlan, canePlan, smelterPlan, fruitPlan, cobblePlan, flyPlan;
+    static BlockPos music, cane, smelter, fruit, cobble, fly, secret;
+    static Gen.Plan musicPlan, canePlan, smelterPlan, fruitPlan, cobblePlan, flyPlan, secretPlan;
+    static com.helperbuddy.gen.SecretGen.Secret secretAt;
 
     static BlockPos toWorld(BlockPos origin, int x, int y, int z) {
         Direction l = FACING.getCounterClockWise();
@@ -60,7 +61,17 @@ final class RedstoneSmoke {
                 l.setBlock(w, want.isAir() ? want : Blocks.WATER.defaultBlockState(), 3);
                 continue;
             }
+            if (BlockMap.twoPart(want)) { // doors and beds: both halves at once, like the helper does
+                BlockPos o = BlockMap.otherHalf(want, w);
+                BlockState os = BlockMap.otherHalfState(want);
+                if (o != null && os != null) {
+                    l.setBlock(o, os, 2 | 16);
+                    l.setBlock(w, want, 3);
+                    continue;
+                }
+            }
             BlockState s = Block.updateFromNeighbourShapes(want, l, w);
+            if (s.isAir() && b.optional()) continue; // furniture the helper may leave out
             SmokeTest.check(!s.isAir(), "redstone build: " + b.id + " can stand at " + b.x + " " + b.y + " " + b.z);
             l.setBlock(w, s, 3);
         }
@@ -106,6 +117,15 @@ final class RedstoneSmoke {
         place(l, fruit, fruitPlan);
         place(l, cobble, cobblePlan);
         place(l, fly, flyPlan);
+        secret = base.offset(-34, 30, 42);
+        Gen.Opts so = new Gen.Opts();
+        so.type = "secrethouse";
+        so.variant = 0;
+        so.light = true;
+        so.furniture = true;
+        secretPlan = HouseGen.generate(so);
+        secretAt = com.helperbuddy.gen.SecretGen.secretOf(so);
+        place(l, secret, secretPlan);
         SmokeTest.check(l.getBlockState(toWorld(fly, 1, 3, 3)).is(Blocks.STICKY_PISTON), "the flying machine waits on its pad");
         // music: the note blocks are tuned and play a harp (dirt under them); a redstone block in place of the button starts it
         for (Gen.Blk b : musicPlan.blocks)
@@ -137,8 +157,35 @@ final class RedstoneSmoke {
         HelperBuddy.LOG.info("[smoke] redstone builds placed: music {} cane {} smelter {}", music, cane, smelter);
     }
 
+    /** The secret door's two blocks in the bookshelf wall (true: both bookshelves, false: both air). */
+    static void secretDoor(ServerLevel l, boolean closed, String what) {
+        int dx = secretAt.dx(), r = secretAt.r();
+        StringBuilder sb = new StringBuilder();
+        for (int y = 1; y <= 2; y++)
+            for (int z = r; z <= r + 2; z++) sb.append(' ').append(z - r).append('/').append(y).append('=').append(l.getBlockState(toWorld(secret, dx, y, z)).getBlock().getName().getString());
+        HelperBuddy.LOG.info("[smoke] secret door {}:{}", what, sb);
+        for (int y = 1; y <= 2; y++) {
+            BlockState s = l.getBlockState(toWorld(secret, dx, y, r));
+            SmokeTest.check(closed ? s.is(Blocks.BOOKSHELF) : s.isAir(), "the secret door is " + (closed ? "closed" : "open") + " " + what);
+        }
+        SmokeTest.check(l.getBlockState(toWorld(secret, dx, 0, r)).is(Blocks.LADDER), "a ladder under the secret door");
+    }
+
+    /** Flips the secret door's lever, the way a player's click does (the lever and the block it hangs on tell their neighbours). */
+    static void flipLever(ServerLevel l, boolean on) {
+        BlockPos lev = toWorld(secret, secretAt.leverX(), 1, secretAt.r());
+        BlockState ls = l.getBlockState(lev);
+        SmokeTest.check(ls.is(Blocks.LEVER), "the secret door has its lever");
+        BlockState ns = ls.setValue(BlockStateProperties.POWERED, on);
+        l.setBlock(lev, ns, 3);
+        l.updateNeighborsAt(lev, Blocks.LEVER);
+        l.updateNeighborsAt(lev.relative(ns.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite()), Blocks.LEVER);
+    }
+
     /** Grows a pumpkin, presses the flying machine's button. */
     static void start(ServerLevel l) {
+        secretDoor(l, true, "after building");
+        flipLever(l, true);
         BlockPos stem = toWorld(fruit, 1, 2, 2);
         SmokeTest.check(l.getBlockState(stem).is(Blocks.PUMPKIN_STEM) && l.getBlockState(stem.below()).is(Blocks.FARMLAND), "pumpkin stem planted on farmland");
         l.setBlock(stem.relative(FACING), Blocks.PUMPKIN.defaultBlockState(), 3);
@@ -152,6 +199,8 @@ final class RedstoneSmoke {
 
     /** The flying machine has flown; the cobblestone is there, mine it. */
     static void middle(ServerLevel l) {
+        secretDoor(l, false, "after the lever is pulled");
+        flipLever(l, false);
         int at = -1;
         for (int z = 0; z <= 90; z++)
             if (l.getBlockState(toWorld(fly, 1, 3, z)).is(Blocks.STICKY_PISTON)) {
@@ -184,6 +233,7 @@ final class RedstoneSmoke {
     }
 
     static void verify(ServerLevel l) {
+        secretDoor(l, true, "after the lever is pushed back");
         int notes = 0, played = 0;
         for (Gen.Blk b : musicPlan.blocks)
             if (b.id.endsWith("note_block")) {

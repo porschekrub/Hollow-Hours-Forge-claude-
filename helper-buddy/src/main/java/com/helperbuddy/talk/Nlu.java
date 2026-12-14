@@ -325,6 +325,10 @@ public final class Nlu {
 
     // ================================================================== house description
     static final Object[][] NEW_TYPES = {
+            {"bank", "(ธนาคาร|แบงค์|แบงก์|\\bbank\\b)", true},
+            {"secrethouse", "(บ้านลับ|บ้านซ่อน|บ้านที่ซ่อน|ห้องลับ|ประตูลับ|ทางลับ|ทางเข้าลับ|ชั้นหนังสือลับ|secret (?:house|room|door|passage|entrance)|hidden (?:house|room|door|passage|entrance))", true},
+            {"basement", "(เบสเมนต์|เบสเม้นต์|เบสเมน|เบสเม้น|ห้องใต้ถุน|บ้าน(?:ที่)?มีห้องใต้ดิน|basement)", true},
+            {"storage", "(ห้องเก็บของ|บ้านเก็บของ|ที่เก็บของ|โรงเก็บของ|คลังเก็บของ|โกดังเก็บของ|ห้องหีบ|storage|store ?room|storehouse|chest room)", false},
             {"underground", "(ห้องนิรภัย|นิรภัย|\\bvault\\b|ไซโล|\\bsilo\\b)", true},
             {"statue", "(รูปปั้น|ปั้น|ประติมากรรม|โมเดล|statue|sculpture|\\bmodel\\b|pixel ?art|พิกเซล)", true},
             {"portal", "(ประตูเนเธอร์|ประตูนรก|ประตูมิติ|พอร์ทัล|พอร์ตัล|nether ?portal|\\bportal\\b)", true},
@@ -387,7 +391,7 @@ public final class Nlu {
     static final String[] TYPE_KEYS = {"โรงแรม", "โรงเรียน", "โรงพยาบาล", "ห้องสมุด", "รูปปั้น", "ประตูเนเธอร์", "เรือนจำ", "โรงนา", "ปราสาท", "ปิรามิด", "อิกลู",
             "หอคอย", "คฤหาสน์", "ประภาคาร", "ใต้ดิน", "บังเกอร์", "บ้านหรู", "หลบภัย", "ต้นไม้", "ทะเลทราย", "เนเธอร์", "แบล็กสโตน", "ดีพสเลท", "ควอตซ์",
             "โมเดิร์น", "ยุคกลาง", "castle", "pyramid", "igloo", "tower", "mansion", "lighthouse", "underground", "bunker", "treehouse", "shelter", "villa",
-            "luxury", "safehouse"};
+            "luxury", "safehouse", "ธนาคาร", "บ้านลับ", "เบสเมนต์", "ห้องเก็บของ"};
     static final Object[][] MAT_RE = {
             {1, "(อิฐหิน|หินอิฐ|stone ?brick|หิน|stone|cobble|แกรนิต|granite)"},
             {3, "(อิฐแดง|อิฐ|brick)"},
