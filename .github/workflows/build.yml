@@ -23,7 +23,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [ hollow-hours, helper-buddy ]
+        # the redstone-builds branch works on Helper Buddy only: build just that one there, so it is quicker
+        project: ${{ fromJSON(github.ref == 'refs/heads/redstone-builds' && '["helper-buddy"]' || '["hollow-hours","helper-buddy"]') }}
     defaults:
       run:
         working-directory: ${{ matrix.project }}
@@ -127,6 +128,8 @@ jobs:
 
   port:
     name: ${{ matrix.target }} ${{ matrix.project }}
+    # not on the redstone-builds branch (Forge 1.20.1 Helper Buddy only there)
+    if: github.ref != 'refs/heads/redstone-builds'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
