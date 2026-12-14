@@ -1,7 +1,19 @@
-**Helper Buddy 2.19.1 — Minecraft Java 1.20.1, Forge 47.x** (put the jar in your `mods` folder; GeckoLib is inside)
-**Helper Buddy 2.19.1 — Minecraft Java 1.20.1, Forge 47.x** (ใส่ไฟล์ในโฟลเดอร์ `mods` ได้เลย GeckoLib อยู่ในไฟล์แล้ว)
+**Helper Buddy 2.20.0 — Minecraft Java 1.20.1, Forge 47.x** (put the jar in your `mods` folder; GeckoLib is inside)
+**Helper Buddy 2.20.0 — Minecraft Java 1.20.1, Forge 47.x** (ใส่ไฟล์ในโฟลเดอร์ `mods` ได้เลย GeckoLib อยู่ในไฟล์แล้ว)
 
 Other loaders and Minecraft versions: the last full release (v2.17.0). / ตัวโหลดอื่นและเวอร์ชันอื่น: ดู release เต็มล่าสุด (v2.17.0)
+
+**2.20.0 — redstone machines and farms, AI for every order, a helper with moods**
+- **Working redstone machines and farms**, each one tested in a real game before release: sugar cane farm, pumpkin/melon farm, crop farm, iron farm, mob/XP farm, chicken cooker, villager trading hall, honey farm, item sorter, super smelter, cobblestone generator, note block song player, slime flying machine. Ask for one by name, for example "สร้างฟาร์มเหล็ก", "build an iron farm", "สร้างฟาร์มน้ำผึ้ง 3 รัง", "สร้างห้องค้าขายชาวบ้าน 5 ห้อง". When it is done the helper tells you how to use it.
+  **เครื่อง redstone กับฟาร์มที่ใช้ได้จริง** ทุกเครื่องเทสในเกมจริงก่อนปล่อย: ฟาร์มอ้อย ฟาร์มฟักทอง/แตงโม ฟาร์มผัก ฟาร์มเหล็ก ฟาร์มม็อบ/XP เครื่องอบไก่ ห้องค้าขายชาวบ้าน ฟาร์มน้ำผึ้ง เครื่องคัดแยกของ ซูเปอร์สเมลเตอร์ เครื่องปั๊มหิน เครื่องเล่นเพลงโน้ตบล็อก เครื่องบินสไลม์ สั่งด้วยชื่อได้เลย สร้างเสร็จมันจะบอกวิธีใช้
+- **More houses, a new look every time**: 16 designer themes, secret house with a piston bookshelf door, basement house, storage house, bank, skyscraper with a water elevator, windmill, sailing ship; houses for N players and any number of floors.
+  **บ้านเยอะขึ้น และสุ่มแบบใหม่ทุกครั้ง**: 16 ธีม บ้านลับประตูชั้นหนังสือ บ้านมีเบสเมนต์ บ้านเก็บของ ธนาคาร ตึกระฟ้ามีลิฟต์น้ำ กังหันลม เรือใบ สั่งบ้านสำหรับกี่คนกี่ชั้นก็ได้
+- **The AI understands every order**, not only building: with the AI on, anything you type goes through it (Gemini, OpenAI, Claude, Ollama ...), and it can also design a build you describe. The daily limit is set in Config (0 = no limit).
+  **AI เข้าใจทุกคำสั่ง** ไม่ใช่แค่สร้างบ้าน เปิด AI แล้วพิมพ์อะไรก็ได้ และให้มันออกแบบสิ่งที่คุณบรรยายได้ด้วย จำนวนครั้งต่อวันตั้งใน Config (0 = ไม่จำกัด)
+- **A helper with moods**: it has its own character (pick one or let it be random), gets moody and sulks sometimes, is easy to make up with, and plays small pranks.
+  **ผู้ช่วยมีอารมณ์เหมือนคน**: มีนิสัยของตัวเอง (เลือกได้หรือสุ่ม) งอนบ้าง ง้อง่าย และแกล้งเล่นนิดๆ หน่อยๆ
+- Plant trees, tear down a building, break blocks. Settings under Mods > Config (house cooldown, build speed, switches).
+  ปลูกต้นไม้ รื้อสิ่งก่อสร้าง ทุบบล็อก และหน้าตั้งค่าใน Mods > Config
 
 **2.19.0 — its own voice, any AI voice, and a local AI you set up in the game**
 - 🔊 **The helper has its own voice now, made on your computer**: free, no key, no internet, no quota, with any AI (also Ollama, Claude ...) and without one. This is the default. English voices are in the mod (KittenTTS, 8 speakers); the **Thai voice** (Meta MMS-TTS) is downloaded once by itself (108 MB) the first time a helper speaks Thai, or with the button on the *Voice* page. It can't be packed into the mod: its licence (CC-BY-NC 4.0) does not allow it everywhere.
