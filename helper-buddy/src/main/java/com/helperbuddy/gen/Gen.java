@@ -318,7 +318,12 @@ public final class Gen {
         public boolean underground, needsItems;
         /** Floors it really has, when the generator chose more than were asked (a bed for everyone). */
         public Integer floors;
+        /** Items the helper puts in a container once the build is done (an item sorter's filter hoppers). */
+        public List<Stock> stock;
     }
+
+    /** count of an item (id) in one slot of the container at x y z, with a name when not empty. */
+    public record Stock(int x, int y, int z, int slot, String item, int count, String name) {}
 
     /** Overrides for finalize ("...base" in the original). */
     public static final class Base {

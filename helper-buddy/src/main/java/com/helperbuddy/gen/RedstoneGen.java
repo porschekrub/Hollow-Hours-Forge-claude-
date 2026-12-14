@@ -2,9 +2,11 @@ package com.helperbuddy.gen;
 
 import com.helperbuddy.gen.Gen.Base;
 import com.helperbuddy.gen.Gen.Ctx;
+import com.helperbuddy.gen.Gen.Ex;
 import com.helperbuddy.gen.Gen.Opts;
 import com.helperbuddy.gen.Gen.Plan;
 import com.helperbuddy.gen.Gen.St;
+import com.helperbuddy.gen.Gen.Stock;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -409,6 +411,66 @@ public final class RedstoneGen {
         return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(b));
     }
 
+    // ------------------------------------------------------------------ item sorter
+    /** Number of sorted kinds: said count (o.w) or by size (small 4, medium 6, large 8, huge 12). */
+    static int sortSlots(Opts o) {
+        if (o.w != null) return Gen.clamp(o.w, 2, 16);
+        return switch (o.sizeOr(0)) {
+            case 0 -> 4;
+            case 1 -> 6;
+            case 2 -> 8;
+            default -> 12;
+        };
+    }
+
+    /** The name on the four placeholder sticks in every filter hopper. */
+    public static final String FILLER = "ตัวกั้น / filler";
+
+    /**
+     * Item sorter (Java, the usual tileable hopper filter). Things go in the chest on top and travel along a hopper line;
+     * under each line hopper a filter hopper pulls only its own kind (four named sticks fill its other slots), and
+     * passes it on to a barrel through a hopper that a redstone torch keeps locked. The filter's comparator reads 1
+     * while it holds 18 or fewer, and 2 once a 19th comes in: two redstone dust steps let only the 2 reach the repeater,
+     * which turns the torch off until one item has gone down. What no filter takes ends in the chest at the end.
+     *
+     * A filter with its first slot empty takes the first kind that comes past and keeps it: the sorter learns a new
+     * kind in each slot by itself, and the first 18 of each kind stay in their filter.
+     *
+     * Each slice x: z 0 barrel (y1); z 1 torch (y0), hopper into the barrel (y1), filter hopper (y2), line hopper (y3);
+     * z 2 comparator (y2) on stone; z 3 repeater (y0) back into the torch's stone, dust (y2); z 4 dust (y1).
+     * Side by side the dust rows touch, but a neighbour's 2 only reaches a dust as 1, which never gets to a repeater.
+     */
+    static Plan itemSorter(Opts o) {
+        int n = sortSlots(o);
+        int W = n + 1, D = 5;
+        Ctx ctx = new Ctx();
+        String st = M + "stone";
+        List<Stock> stock = new ArrayList<>();
+        for (int x = 0; x < n; x++) {
+            ctx.put(x, 0, 0, st, 1);
+            ctx.put(x, 0, 2, st, 1);
+            ctx.put(x, 1, 2, st, 1);
+            ctx.put(x, 1, 3, st, 1);
+            ctx.put(x, 0, 4, st, 1);
+            ctx.put(x, 1, 0, M + "barrel", 2);
+            ctx.put(x, 1, 1, M + "hopper", 2, St.f("nz")); // into the barrel
+            ctx.put(x, 2, 1, M + "hopper", 3, St.f("down")); // the filter
+            ctx.put(x, 3, 1, M + "hopper", 4, St.f("px")); // the line
+            ctx.put(x, 2, 2, M + "comparator", 3, St.comparator("pz", false));
+            ctx.put(x, 0, 3, M + "repeater", 3, St.repeater("nz", 1));
+            ctx.put(x, 0, 1, M + "redstone_wall_torch", 4, St.f("nz"), Ex.item(M + "redstone_torch"));
+            ctx.put(x, 2, 3, M + "redstone_wire", 4);
+            ctx.put(x, 1, 4, M + "redstone_wire", 4);
+            for (int slot = 1; slot <= 4; slot++) stock.add(new Stock(x, 2, 1, slot, M + "stick", 1, FILLER));
+        }
+        for (int y = 0; y < 3; y++) ctx.put(n, y, 1, st, 1);
+        ctx.put(n, 3, 1, M + "chest", 5, St.f("nz")); // what no filter takes
+        ctx.put(0, 4, 1, M + "chest", 5, St.f("nz")); // put things to sort here
+        Plan p = Gen.finalize(ctx, W, D, Base.of().fill(st).door(n));
+        p.stock = stock;
+        return p;
+    }
+
     public static Plan generate(Opts o) {
         return switch (o.type) {
             case "smelter" -> smelter(o);
@@ -419,6 +481,7 @@ public final class RedstoneGen {
             case "fruitfarm" -> fruitFarm(o);
             case "cobblegen" -> cobbleGen(o);
             case "flyingmachine" -> flyingMachine(o);
+            case "sorter" -> itemSorter(o);
             default -> autoDoor(o);
         };
     }

@@ -332,6 +332,7 @@ public final class Nlu {
             {"bank", "(ธนาคาร|แบงค์|แบงก์|\\bbank\\b)", true},
             {"secrethouse", "(บ้านลับ|บ้านซ่อน|บ้านที่ซ่อน|ห้องลับ|ประตูลับ|ทางลับ|ทางเข้าลับ|ชั้นหนังสือลับ|secret (?:house|room|door|passage|entrance)|hidden (?:house|room|door|passage|entrance))", true},
             {"basement", "(เบสเมนต์|เบสเม้นต์|เบสเมน|เบสเม้น|ห้องใต้ถุน|บ้าน(?:ที่)?มีห้องใต้ดิน|basement)", true},
+            {"sorter", "(เครื่องคัดแยกของ|เครื่องคัดแยก|เครื่องคัดของ|เครื่องแยกของ|ระบบคัดแยก|ระบบแยกของ|ระบบคัดของ|คัดแยกของอัตโนมัติ|แยกของอัตโนมัติ|item ?sorter|sorting (?:system|machine)|auto(?:matic)? ?sorter|storage sorter|\\bsorter\\b)", false},
             {"storage", "(ห้องเก็บของ|บ้านเก็บของ|ที่เก็บของ|โรงเก็บของ|คลังเก็บของ|โกดังเก็บของ|ห้องหีบ|storage|store ?room|storehouse|chest room)", false},
             {"underground", "(ห้องนิรภัย|นิรภัย|\\bvault\\b|ไซโล|\\bsilo\\b)", true},
             {"statue", "(รูปปั้น|ปั้น|ประติมากรรม|โมเดล|statue|sculpture|\\bmodel\\b|pixel ?art|พิกเซล)", true},
@@ -508,6 +509,13 @@ public final class Nlu {
         if ("fruitfarm".equals(o.type) && o.variant == null) {
             o.variant = test("(แตงโม|แตง|melon)", t0) ? 1 : 0;
             said.add(new L(com.helperbuddy.gen.RedstoneGen.FRUITS[o.variant][0], com.helperbuddy.gen.RedstoneGen.FRUITS[o.variant][1]));
+        }
+        if ("sorter".equals(o.type)) {
+            Matcher fm = match("(\\d+)\\s*(?:ช่อง|ชนิด|อย่าง|แบบ|kinds?|slots?|items?|types?)", n);
+            if (fm != null) {
+                o.w = Math.max(2, Math.min(16, Integer.parseInt(fm.group(1))));
+                said.add(new L(o.w + " ช่อง", o.w + " kinds"));
+            }
         }
         if ("supersmelter".equals(o.type)) {
             Matcher fm = match("(\\d+)\\s*(?:เตา|furnaces?)", n);

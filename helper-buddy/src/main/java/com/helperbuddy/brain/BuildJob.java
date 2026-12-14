@@ -888,6 +888,20 @@ public final class BuildJob {
         return true;
     }
 
+    /** Fills the plan's containers (only empty slots), once the build is done. */
+    public static void stock(Level l, Gen.Plan p, java.util.function.Function<int[], BlockPos> at) {
+        for (Gen.Stock st : p.stock) {
+            if (!(l.getBlockEntity(at.apply(new int[] {st.x(), st.y(), st.z()})) instanceof net.minecraft.world.Container c) || st.slot() >= c.getContainerSize()
+                    || !c.getItem(st.slot()).isEmpty()) continue;
+            Item item = BlockMap.item(st.item());
+            if (item == null || item == Items.AIR) continue;
+            ItemStack it = new ItemStack(item, st.count());
+            if (st.name() != null) it.setHoverName(net.minecraft.network.chat.Component.literal(st.name()));
+            c.setItem(st.slot(), it);
+            c.setChanged();
+        }
+    }
+
     void finish() {
         Level l = h.level();
         BlockPos door = toWorld((int) Math.floor(plan.doorX), 1, 0);
@@ -895,6 +909,10 @@ public final class BuildJob {
         if (l instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, door.getX() + 0.5, door.getY() + 2, door.getZ() + 0.5, 30, 3, 2.5, 3, 0);
         String n = name(true), ne = name(false);
         Say.owner(h, "§a§lสร้าง" + n + "เสร็จแล้ว!§r ขอให้มีความสุขกับที่ใหม่นะครับ", "§a§lThe " + ne + " is finished!§r Enjoy your new place");
+        if (plan.stock != null) stock(l, plan, c -> toWorld(c[0], c[1], c[2]));
+        if (opts != null && "sorter".equals(opts.type))
+            Say.owner(h, "ใส่ของในหีบบนสุดได้เลย ตัวกรองแต่ละช่องจะจำของชนิดแรกที่ผ่านมา แล้วคัดชนิดนั้นลงถังไม้ข้างล่าง (เก็บไว้ในตัวกรอง 18 ชิ้น) ของที่ไม่มีช่องรับไปหีบท้ายแถว อย่าเอาไม้ \"" + com.helperbuddy.gen.RedstoneGen.FILLER + "\" ออกนะ",
+                    "Put things in the chest on top. Each filter keeps the first kind that comes past and sorts it into the barrel below (18 stay in the filter); what no filter takes ends in the chest at the end. Leave the \"" + com.helperbuddy.gen.RedstoneGen.FILLER + "\" sticks where they are");
         int size = opts != null && opts.size != null ? opts.size : 1;
         int floors = opts != null && opts.floors != null ? opts.floors : 1;
         h.addXp((size == 0 ? 30 : size == 2 ? 80 : 50) + 10 * (floors - 1));

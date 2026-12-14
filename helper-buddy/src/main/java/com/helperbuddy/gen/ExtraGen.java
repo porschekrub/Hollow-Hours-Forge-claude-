@@ -57,6 +57,7 @@ public final class ExtraGen {
             {"fruitfarm", "ฟาร์มฟักทอง/แตงโม", "Pumpkin/melon farm"},
             {"cobblegen", "เครื่องปั๊มหิน", "Cobblestone generator"},
             {"flyingmachine", "เครื่องบินสไลม์", "Slime flying machine"},
+            {"sorter", "เครื่องคัดแยกของ", "Item sorter"},
             {"secrethouse", "บ้านลับ (ประตูลับ)", "Secret house (hidden door)"},
             {"basement", "บ้านมีเบสเมนต์", "House with a basement"},
             {"storage", "บ้านเก็บของ", "Storage house"},
@@ -881,6 +882,7 @@ public final class ExtraGen {
             case "fruitfarm":
             case "cobblegen":
             case "flyingmachine":
+            case "sorter":
                 return RedstoneGen.generate(o);
             case "igloo":
                 return igloo(o);

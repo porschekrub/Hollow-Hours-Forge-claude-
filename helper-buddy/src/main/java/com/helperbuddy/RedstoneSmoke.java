@@ -28,8 +28,8 @@ final class RedstoneSmoke {
     private RedstoneSmoke() {}
 
     static final Direction FACING = Direction.NORTH;
-    static BlockPos music, cane, smelter, fruit, cobble, fly, fly2, secret;
-    static Gen.Plan musicPlan, canePlan, smelterPlan, fruitPlan, cobblePlan, flyPlan, fly2Plan, secretPlan;
+    static BlockPos music, cane, smelter, fruit, cobble, fly, fly2, secret, sorter;
+    static Gen.Plan musicPlan, canePlan, smelterPlan, fruitPlan, cobblePlan, flyPlan, fly2Plan, secretPlan, sorterPlan;
     static com.helperbuddy.gen.SecretGen.Secret secretAt;
     static BlockPos tower;
     static com.helperbuddy.gen.CityGen.Lift lift;
@@ -76,6 +76,7 @@ final class RedstoneSmoke {
             SmokeTest.check(!s.isAir(), "redstone build: " + b.id + " can stand at " + b.x + " " + b.y + " " + b.z);
             l.setBlock(w, s, 3);
         }
+        if (p.stock != null) com.helperbuddy.brain.BuildJob.stock(l, p, c -> toWorld(origin, c[0], c[1], c[2]));
     }
 
     static BlockPos find(BlockPos origin, Gen.Plan p, String id, int y) {
@@ -168,6 +169,20 @@ final class RedstoneSmoke {
                 l.setBlock(c.above(), Blocks.SUGAR_CANE.defaultBlockState(), 3);
                 l.setBlock(c.above(2), Blocks.SUGAR_CANE.defaultBlockState(), 3);
             }
+        // item sorter with three slots: 30 cobblestone, then 30 dirt; the first two filters learn them
+        sorter = base.offset(-22, 44, 48);
+        sorterPlan = plan("sorter", null, 3);
+        place(l, sorter, sorterPlan);
+        BlockPos in = find(sorter, sorterPlan, "chest", 4);
+        put(l, in, new ItemStack(Items.COBBLESTONE, 30));
+        ((Container) l.getBlockEntity(in)).setItem(1, new ItemStack(Items.DIRT, 30));
+        for (int x = 0; x < 3; x++) {
+            BlockPos f = toWorld(sorter, x, 2, 1);
+            SmokeTest.check(l.getBlockEntity(f) instanceof Container c && c.getItem(0).isEmpty() && c.getItem(4).is(Items.STICK) && c.getItem(4).hasCustomHoverName(),
+                    "the item sorter's filters hold their named sticks");
+            SmokeTest.check(l.getBlockState(toWorld(sorter, x, 0, 1)).is(Blocks.REDSTONE_WALL_TORCH) && l.getBlockState(toWorld(sorter, x, 1, 1)).getValue(BlockStateProperties.ENABLED) == false,
+                    "the item sorter's torches lock the hoppers under the filters");
+        }
         // super smelter: raw iron on top, coal at the back
         put(l, find(smelter, smelterPlan, "chest", 4), new ItemStack(Items.RAW_IRON, 8));
         put(l, find(smelter, smelterPlan, "chest", 3), new ItemStack(Items.COAL, 4));
@@ -273,5 +288,24 @@ final class RedstoneSmoke {
         HelperBuddy.LOG.info("[smoke] pumpkin farm harvested {}, cobblestone back after mining: {}", pumpkins, cobbleBack);
         SmokeTest.check(pumpkins >= 1, "the pumpkin farm harvests into its chest");
         SmokeTest.check(cobbleBack, "the cobblestone comes back after mining");
+        // item sorter: each kind in its own barrel (or on its way there), nothing of the other kind
+        Item[] kinds = {Items.COBBLESTONE, Items.DIRT};
+        StringBuilder sb = new StringBuilder();
+        boolean[] learned = new boolean[2], sorted = new boolean[2];
+        for (int x = 0; x < 2; x++) {
+            Item mine = kinds[x], other = kinds[1 - x];
+            BlockPos barrel = toWorld(sorter, x, 1, 0), under = toWorld(sorter, x, 1, 1), filter = toWorld(sorter, x, 2, 1);
+            int got = count(l, barrel, mine) + count(l, under, mine), wrong = count(l, barrel, other) + count(l, under, other);
+            Container fc = (Container) l.getBlockEntity(filter);
+            sb.append(" slot ").append(x).append(": filter ").append(fc.getItem(0)).append(", sorted ").append(got).append(", wrong ").append(wrong);
+            learned[x] = fc.getItem(0).is(mine);
+            sorted[x] = got >= 5 && wrong == 0;
+        }
+        sb.append(", end chest ").append(count(l, toWorld(sorter, 3, 3, 1), Items.COBBLESTONE)).append(" cobble ").append(count(l, toWorld(sorter, 3, 3, 1), Items.DIRT)).append(" dirt");
+        HelperBuddy.LOG.info("[smoke] item sorter:{}", sb);
+        for (int x = 0; x < 2; x++) {
+            SmokeTest.check(learned[x], "the item sorter's filter " + x + " learned its kind");
+            SmokeTest.check(sorted[x], "the item sorter sorts kind " + x + " into its barrel");
+        }
     }
 }
