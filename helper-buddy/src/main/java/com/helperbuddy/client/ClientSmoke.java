@@ -265,6 +265,35 @@ public final class ClientSmoke {
             if (t == 22) mc.setScreen(null);
             return t >= 24;
         });
+        // Mods -> Helper Buddy -> Config: the settings screen opens and shows the house cooldown
+        STEPS.add(t -> {
+            if (t == 0) {
+                //#if FORGE && MC<12100
+                boolean cfg = net.minecraftforge.fml.ModList.get().getModContainerById(HelperBuddy.MODID)
+                        .flatMap(c -> c.getCustomExtension(net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class)).isPresent();
+                HelperBuddy.LOG.info("[client smoke] Mods list config button: {}", cfg);
+                if (!cfg) {
+                    fail("no config screen for the Mods list");
+                    return true;
+                }
+                //#endif
+                mc.setScreen(new SettingsScreen(null));
+            }
+            if (t == 10) {
+                boolean found = false;
+                if (mc.screen instanceof SettingsScreen ss)
+                    for (var c : ss.children())
+                        if (c instanceof net.minecraft.client.gui.components.AbstractWidget w && (w.getMessage().getString().contains("House cooldown") || w.getMessage().getString().contains("คูลดาวน์สร้างบ้าน"))) found = true;
+                HelperBuddy.LOG.info("[client smoke] settings screen has the house cooldown: {}", found);
+                if (!found) {
+                    fail("the settings screen has no house cooldown");
+                    return true;
+                }
+                shot("settings_screen");
+            }
+            if (t == 12) mc.setScreen(null);
+            return t >= 14;
+        });
         // dying keeps the command book: it comes back on respawn
         final int[] deadAt = {-1};
         STEPS.add(t -> {
