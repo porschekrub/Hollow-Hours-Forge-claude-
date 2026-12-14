@@ -435,7 +435,8 @@ public final class RedstoneGen {
  * item would burn the torch out when things come in at full hopper speed). What no filter takes ends in the chest at the end.
      *
      * A filter with its first slot empty takes the first kind that comes past and keeps it: the sorter learns a new
-     * kind in each slot by itself, and the first 18 of each kind stay in their filter.
+     * kind in each slot by itself, and the first 18 of each kind stay in their filter. The filter's spout points at its
+ * comparator, not down: a locked hopper still takes what is pushed into it, it only stops pulling.
      *
      * Each slice x: z 0 barrel (y1); z 1 torch (y0), hopper into the barrel (y1), filter hopper (y2), line hopper (y3);
      * z 2 comparator (y2) on stone; z 3 repeater (y0) back into the torch's stone, dust (y2); z 4 dust (y1).
@@ -455,7 +456,7 @@ public final class RedstoneGen {
             ctx.put(x, 0, 4, st, 1);
             ctx.put(x, 1, 0, M + "barrel", 2);
             ctx.put(x, 1, 1, M + "hopper", 2, St.f("nz")); // into the barrel
-            ctx.put(x, 2, 1, M + "hopper", 3, St.f("down")); // the filter
+            ctx.put(x, 2, 1, M + "hopper", 3, St.f("pz")); // the filter: its spout points at the comparator, so only the locked hopper under it can take things out
             ctx.put(x, 3, 1, M + "hopper", 4, St.f("px")); // the line
             ctx.put(x, 2, 2, M + "comparator", 3, St.comparator("pz", false));
             ctx.put(x, 0, 3, M + "repeater", 3, St.repeater("nz", 4)); // slow: two items go down each time, so the torch never burns out
