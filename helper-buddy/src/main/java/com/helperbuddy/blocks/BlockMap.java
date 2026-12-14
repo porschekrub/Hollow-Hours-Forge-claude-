@@ -86,6 +86,8 @@ public final class BlockMap {
     public static Item item(String bedrockOrItemId) {
         String n = javaName(bedrockOrItemId);
         if (n.equals("water")) return Items.WATER_BUCKET;
+        if (n.equals("lava")) return Items.LAVA_BUCKET;
+        if (n.equals("farmland")) return Items.DIRT; // the helper hoes the dirt it puts down
         if (n.equals("water_cauldron")) return Items.CAULDRON;
         if (n.equals("nether_portal")) return Items.FLINT_AND_STEEL;
         ResourceLocation rl = ResourceLocation.tryParse(n.contains(":") ? n : "minecraft:" + n);

@@ -822,8 +822,8 @@ public final class BuildJob {
             l.playSound(null, w, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1f, 1f);
             return true;
         }
-        if (bl == Blocks.WATER) {
-            l.setBlock(w, Blocks.WATER.defaultBlockState(), 3);
+        if (bl == Blocks.WATER || bl == Blocks.LAVA) {
+            l.setBlock(w, bl.defaultBlockState(), 3);
             return true;
         }
         if (BlockMap.twoPart(want)) {

@@ -333,6 +333,9 @@ public final class Nlu {
             {"smelter", "(เตาอัตโนมัติ|เตาเผาอัตโนมัติ|เตาถลุงอัตโนมัติ|ระบบเผาอัตโนมัติ|auto ?smelter|automatic furnace|auto ?furnace)", true},
             {"canefarm", "(ฟาร์มอ้อย|ไร่อ้อย|อ้อยอัตโนมัติ|อ้อยออโต้|sugar ?cane farm|cane farm|auto ?sugar ?cane)", false},
             {"music", "(เครื่องเล่นเพลง|เครื่องทำเพลง|เครื่องดนตรีเรดสโตน|กล่องดนตรี|เพลงโน้ตบล็อก|เพลงโน๊ตบล็อก|เพลงโน้ตบล็อค|เพลงเรดสโตน|note ?block (?:song|music|player|machine)|music (?:box|machine|player)|song (?:player|machine)|noteblock song|redstone music)", false},
+            {"fruitfarm", "(ฟาร์มฟักทอง|ฟาร์มแตงโม|ฟาร์มแตง|ไร่ฟักทอง|ไร่แตงโม|ฟักทองอัตโนมัติ|แตงโมอัตโนมัติ|pumpkin farm|melon farm|auto ?pumpkin|auto ?melon)", false},
+            {"cobblegen", "(เครื่องปั๊มหิน|เครื่องปั้มหิน|เครื่องทำหิน|เครื่องผลิตหิน|ปั๊มหิน|cobble(?:stone)? ?gen(?:erator)?|stone generator|rock generator)", false},
+            {"flyingmachine", "(เครื่องบินสไลม์|เครื่องบินลูกสูบ|เครื่องบินเรดสโตน|ยานบินสไลม์|ยานสไลม์|ยานบินเรดสโตน|เครื่องบินบล็อก|flying ?machine|slime ?(?:block )?(?:flying )?machine|piston ?engine)", false},
             {"lamp", "(ไฟเปิดปิด|สวิตช์ไฟ|สวิทช์ไฟ|โคมไฟเรดสโตน|ไฟเรดสโตน|ไฟพื้น|light switch|redstone lamps?|lamp switch|floor lights?)", true},
             {"prison", "(คุก|เรือนจำ|ที่คุมขัง|ห้องขัง|สถานีตำรวจ|\\bprison\\b|\\bjail\\b|\\bcell ?block\\b|police)", true},
             {"hospital", "(โรงพยาบาล|สถานพยาบาล|คลินิก|สถานีอนามัย|\\bhospital\\b|\\bclinic\\b)", true},
@@ -474,6 +477,10 @@ public final class Nlu {
                     said.add(new L("เพลง" + com.helperbuddy.gen.RedstoneGen.SONGS[i].th(), com.helperbuddy.gen.RedstoneGen.SONGS[i].en()));
                     break;
                 }
+        }
+        if ("fruitfarm".equals(o.type) && o.variant == null) {
+            o.variant = test("(แตงโม|แตง|melon)", t0) ? 1 : 0;
+            said.add(new L(com.helperbuddy.gen.RedstoneGen.FRUITS[o.variant][0], com.helperbuddy.gen.RedstoneGen.FRUITS[o.variant][1]));
         }
         if ("supersmelter".equals(o.type)) {
             Matcher fm = match("(\\d+)\\s*(?:เตา|furnaces?)", n);

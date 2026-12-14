@@ -13,7 +13,8 @@ import static com.helperbuddy.gen.Gen.M;
 
 /**
  * Redstone builds that just work: an automatic iron door, a self-feeding furnace (hoppers and chests), a lever light floor,
- * an observer sugar cane farm, a super smelter and a note block song player.
+ * an observer sugar cane farm, a super smelter, a note block song player, a pumpkin/melon farm, a cobblestone generator
+ * and a slime block flying machine.
  *
  * Local directions: px/nx along the width, pz away from the player (the front, z = 0, faces the player), nz toward the
  * player. Facing rules (Java): a piston or dispenser faces where it pushes, an observer faces what it watches (its
@@ -113,8 +114,11 @@ public final class RedstoneGen {
             ctx.put(x, 1, 0, block, 1); // front wall
             if (col) ctx.put(x, 1, 1, M + "water", 2);
             else ctx.put(x, 1, 1, block, 1);
+            // glass keeps the falling cane over the hoppers (not in the water); glass over the chest still lets it open
+            for (int y = 2; y <= 4; y++) ctx.put(x, y, 1, M + "glass", 1);
             if (col) ctx.put(x, 1, 2, M + "mud", 1);
-            else if (x == 0) ctx.put(x, 1, 2, block, 1); // x = W-1: air above the chest so it opens
+            else if (x == 0) ctx.put(x, 1, 2, block, 1);
+            if (!col) for (int y = x == 0 ? 2 : 1; y <= 4; y++) ctx.put(x, y, 2, M + "glass", 1);
             if (!col) continue;
             ctx.put(x, 2, 2, M + "sugar_cane", 3);
             ctx.put(x, 1, 3, block, 1);
@@ -289,6 +293,118 @@ public final class RedstoneGen {
         return Gen.finalize(ctx, W, ROW, Base.of().fill(M + "stone").door(0));
     }
 
+    // ------------------------------------------------------------------ pumpkin / melon farm
+    /** Number of stems: said width (o.w) or by size (small 4, medium 6, large 9, huge 12). */
+    static int stems(Opts o) {
+        if (o.w != null) return Gen.clamp(o.w, 2, 14);
+        return switch (o.sizeOr(0)) {
+            case 0 -> 4;
+            case 1 -> 6;
+            case 2 -> 9;
+            default -> 12;
+        };
+    }
+
+    public static final String[][] FRUITS = {{"ฟักทอง", "Pumpkin", "pumpkin_stem"}, {"แตงโม", "Melon", "melon_stem"}};
+
+    /**
+     * Pumpkin or melon farm: a row of stems on farmland, each with one place for its fruit (on mud). An observer above
+     * each stem sees it change when a fruit grows, the dust on top powers the pistons above the fruits, a piston breaks
+     * the fruit, and the hopper under the mud pulls the drop (mud is lower than a full block) into the chest at the end.
+     *
+     * z = 0 wall, z = 1 water, z = 2 farmland + stem (observer above), z = 3 mud + fruit (piston above), y = 0 hoppers.
+     */
+    static Plan fruitFarm(Opts o) {
+        int n = stems(o);
+        String stem = M + FRUITS[Math.floorMod(Gen.variantOf(o), FRUITS.length)][2];
+        int W = n + 2, D = 5;
+        Ctx ctx = new Ctx();
+        String block = M + "stone_bricks";
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < D; z++) {
+                if (z == 3 && x >= 1 && x <= n) ctx.put(x, 0, z, M + "hopper", 1, St.f("px"));
+                else if (z == 3 && x == W - 1) ctx.put(x, 0, z, M + "chest", 1, St.f("nz"));
+                else ctx.put(x, 0, z, block, 1);
+            }
+        for (int x = 0; x < W; x++) {
+            boolean col = x >= 1 && x <= n;
+            ctx.put(x, 1, 0, block, 1);
+            ctx.put(x, 1, 4, block, 1);
+            if (!col) {
+                ctx.put(x, 1, 1, block, 1);
+                ctx.put(x, 1, 2, block, 1); // stone under the ends: no fruit grows sideways out of the row
+                if (x == 0) ctx.put(x, 1, 3, block, 1); // x = W-1: air above the chest so it opens
+                continue;
+            }
+            ctx.put(x, 1, 1, M + "water", 2); // keeps the farmland wet; nothing grows above water
+            ctx.put(x, 1, 2, M + "farmland", 1);
+            ctx.put(x, 1, 3, M + "mud", 1);
+            ctx.put(x, 2, 2, stem, 3);
+            ctx.put(x, 3, 2, M + "observer", 4, St.f("down")); // watches the stem, signal goes up into the dust
+            ctx.put(x, 3, 3, M + "piston", 4, St.f("down")); // breaks the fruit below it
+            ctx.put(x, 4, 2, M + "redstone_wire", 5);
+            ctx.put(x, 4, 3, M + "redstone_wire", 5); // dust on a piston powers it
+        }
+        return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(W - 1));
+    }
+
+    // ------------------------------------------------------------------ cobblestone generator
+    /**
+     * Cobblestone generator: lava flows one block onto the cobble spot and meets water that falls into a hole next to
+     * it, so the spot turns into cobblestone again every time it is mined. The water never touches the lava source (no
+     * obsidian). z = 1 lava, z = 2 the cobble spot, z = 3 the water hole, z = 4 water source.
+     */
+    static Plan cobbleGen(Opts o) {
+        int W = 3, D = 6;
+        Ctx ctx = new Ctx();
+        String block = M + "cobblestone";
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < D; z++) {
+                ctx.put(x, 0, z, block, 1);
+                if (x != 1 || z == 0 || z == 5) {
+                    ctx.put(x, 1, z, block, 1);
+                    ctx.put(x, 2, z, block, 1);
+                }
+            }
+        ctx.put(1, 1, 1, block, 1);
+        ctx.put(1, 1, 2, block, 1);
+        ctx.put(1, 1, 4, block, 1); // (1, 1, 3) stays open: the water falls in there
+        ctx.put(1, 3, 1, block, 1); // a lid over the lava
+        ctx.put(1, 2, 4, M + "water", 2);
+        ctx.put(1, 2, 1, M + "lava", 3); // after the water: it flows to (1, 2, 2) and turns to cobblestone
+        return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(1));
+    }
+
+    // ------------------------------------------------------------------ flying machine
+    /**
+     * Slime block flying machine (Java): flies straight ahead (pz) until something stops it. Press the button behind it:
+     * the back observer sees it and fires the piston, which pushes the front half (two slime blocks, a sticky piston and
+     * an observer); the front observer fires when it moves and the sticky piston pulls the back half after it (two
+     * slime blocks, the piston and the back observer), whose observer fires when it moves... and so on. It starts on
+     * a stone launch pad; nothing stands under its slime blocks (slime would drag it along).
+     *
+     * Along z: 0 button, 1 back observer, 2 piston (on the pad), 3 and 4 the front half (in the air).
+     */
+    static Plan flyingMachine(Opts o) {
+        int W = 3, D = 6;
+        Ctx ctx = new Ctx();
+        String pad = M + "smooth_stone";
+        for (int z = 0; z <= 2; z++) {
+            ctx.put(1, 0, z, pad, 1);
+            ctx.put(1, 1, z, pad, 1);
+        }
+        ctx.put(1, 2, 0, M + "stone_button", 2); // before the observer, so placing it does not launch the machine
+        ctx.put(1, 2, 1, M + "observer", 3, St.f("nz")); // watches the button, its back powers the piston
+        ctx.put(1, 2, 2, M + "piston", 3, St.f("pz"));
+        ctx.put(1, 3, 1, M + "slime_block", 3);
+        ctx.put(1, 3, 2, M + "slime_block", 3);
+        ctx.put(1, 2, 3, M + "slime_block", 3);
+        ctx.put(1, 2, 4, M + "slime_block", 3);
+        ctx.put(1, 3, 3, M + "sticky_piston", 3, St.f("nz")); // pulls the back half
+        ctx.put(1, 3, 4, M + "observer", 3, St.f("pz")); // its back powers the sticky piston
+        return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(0));
+    }
+
     public static Plan generate(Opts o) {
         return switch (o.type) {
             case "smelter" -> smelter(o);
@@ -296,6 +412,9 @@ public final class RedstoneGen {
             case "canefarm" -> caneFarm(o);
             case "supersmelter" -> superSmelter(o);
             case "music" -> songPlayer(o);
+            case "fruitfarm" -> fruitFarm(o);
+            case "cobblegen" -> cobbleGen(o);
+            case "flyingmachine" -> flyingMachine(o);
             default -> autoDoor(o);
         };
     }

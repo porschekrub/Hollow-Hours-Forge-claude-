@@ -54,6 +54,9 @@ public final class ExtraGen {
             {"canefarm", "ฟาร์มอ้อยอัตโนมัติ", "Auto sugar cane farm"},
             {"supersmelter", "ซูเปอร์สเมลเตอร์", "Super smelter"},
             {"music", "เครื่องเล่นเพลงโน้ตบล็อก", "Note block song player"},
+            {"fruitfarm", "ฟาร์มฟักทอง/แตงโม", "Pumpkin/melon farm"},
+            {"cobblegen", "เครื่องปั๊มหิน", "Cobblestone generator"},
+            {"flyingmachine", "เครื่องบินสไลม์", "Slime flying machine"},
     };
 
     public static final String[][] MATS = {
@@ -96,6 +99,7 @@ public final class ExtraGen {
         }
         if ("statue".equals(o.type)) return StatueGen.modelOf(o).name(th);
         if ("music".equals(o.type)) return th ? RedstoneGen.songOf(o).th() : RedstoneGen.songOf(o).en();
+        if ("fruitfarm".equals(o.type)) return RedstoneGen.FRUITS[Math.floorMod(v, RedstoneGen.FRUITS.length)][th ? 0 : 1];
         return null;
     }
 
@@ -103,6 +107,7 @@ public final class ExtraGen {
         if ("underground".equals(type)) return BunkerGen.VARIANTS.length;
         if ("statue".equals(type)) return StatueGen.MODELS.length;
         if ("music".equals(type)) return RedstoneGen.SONGS.length;
+        if ("fruitfarm".equals(type)) return RedstoneGen.FRUITS.length;
         if (MoreGen.isMoreType(type)) return MoreGen.VARIANTS.get(type).length;
         return 1;
     }
@@ -855,6 +860,9 @@ public final class ExtraGen {
             case "canefarm":
             case "supersmelter":
             case "music":
+            case "fruitfarm":
+            case "cobblegen":
+            case "flyingmachine":
                 return RedstoneGen.generate(o);
             case "igloo":
                 return igloo(o);

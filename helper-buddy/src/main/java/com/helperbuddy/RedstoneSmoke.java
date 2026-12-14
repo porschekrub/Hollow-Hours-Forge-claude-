@@ -28,8 +28,8 @@ final class RedstoneSmoke {
     private RedstoneSmoke() {}
 
     static final Direction FACING = Direction.NORTH;
-    static BlockPos music, cane, smelter;
-    static Gen.Plan musicPlan, canePlan, smelterPlan;
+    static BlockPos music, cane, smelter, fruit, cobble, fly;
+    static Gen.Plan musicPlan, canePlan, smelterPlan, fruitPlan, cobblePlan, flyPlan;
 
     static BlockPos toWorld(BlockPos origin, int x, int y, int z) {
         Direction l = FACING.getCounterClockWise();
@@ -90,12 +90,22 @@ final class RedstoneSmoke {
         music = base.offset(-20, 30, 30);
         cane = base.offset(-20, 30, 5);
         smelter = base.offset(-35, 30, 5);
+        fruit = base.offset(-50, 30, 5);
+        cobble = base.offset(-50, 30, 20);
+        fly = base.offset(-56, 30, 30); // flies north along its own column
         musicPlan = plan("music", 0, null);
         canePlan = plan("canefarm", null, 7);
         smelterPlan = plan("supersmelter", null, 4);
         place(l, music, musicPlan);
         place(l, cane, canePlan);
         place(l, smelter, smelterPlan);
+        fruitPlan = plan("fruitfarm", 0, 3);
+        cobblePlan = plan("cobblegen", null, null);
+        flyPlan = plan("flyingmachine", null, null);
+        place(l, fruit, fruitPlan);
+        place(l, cobble, cobblePlan);
+        place(l, fly, flyPlan);
+        SmokeTest.check(l.getBlockState(toWorld(fly, 1, 3, 3)).is(Blocks.STICKY_PISTON), "the flying machine waits on its pad");
         // music: the note blocks are tuned and play a harp (dirt under them); a redstone block in place of the button starts it
         for (Gen.Blk b : musicPlan.blocks)
             if (b.id.endsWith("note_block")) {
@@ -126,6 +136,35 @@ final class RedstoneSmoke {
         HelperBuddy.LOG.info("[smoke] redstone builds placed: music {} cane {} smelter {}", music, cane, smelter);
     }
 
+    /** Grows a pumpkin, presses the flying machine's button. */
+    static void start(ServerLevel l) {
+        BlockPos stem = toWorld(fruit, 1, 2, 2);
+        SmokeTest.check(l.getBlockState(stem).is(Blocks.PUMPKIN_STEM) && l.getBlockState(stem.below()).is(Blocks.FARMLAND), "pumpkin stem planted on farmland");
+        l.setBlock(stem.relative(FACING), Blocks.PUMPKIN.defaultBlockState(), 3);
+        l.setBlock(stem, Blocks.ATTACHED_PUMPKIN_STEM.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, FACING), 3); // what a stem does when it grows a pumpkin
+        BlockPos button = toWorld(fly, 1, 2, 0);
+        BlockState b = l.getBlockState(button);
+        SmokeTest.check(b.is(Blocks.STONE_BUTTON), "the flying machine has its button");
+        l.setBlock(button, b.setValue(BlockStateProperties.POWERED, true), 3);
+        HelperBuddy.LOG.info("[smoke] pumpkin grown, flying machine started");
+    }
+
+    /** The flying machine has flown; the cobblestone is there, mine it. */
+    static void middle(ServerLevel l) {
+        int at = -1;
+        for (int z = 0; z <= 90; z++)
+            if (l.getBlockState(toWorld(fly, 1, 3, z)).is(Blocks.STICKY_PISTON)) {
+                at = z;
+                break;
+            }
+        HelperBuddy.LOG.info("[smoke] flying machine: sticky piston {} blocks ahead of where it was built", at - 3);
+        SmokeTest.check(at >= 3 + 5, "the flying machine flies");
+        BlockPos spot = toWorld(cobble, 1, 2, 2);
+        SmokeTest.check(l.getBlockState(spot).is(Blocks.COBBLESTONE), "the cobblestone generator makes cobblestone");
+        SmokeTest.check(l.getBlockState(toWorld(cobble, 1, 2, 1)).is(Blocks.LAVA), "the cobblestone generator keeps its lava (no obsidian)");
+        l.destroyBlock(spot, true);
+    }
+
     static void verify(ServerLevel l) {
         int notes = 0, played = 0;
         for (Gen.Blk b : musicPlan.blocks)
@@ -142,5 +181,12 @@ final class RedstoneSmoke {
         SmokeTest.check(notes > 20 && played == notes, "the song player plays every note");
         SmokeTest.check(harvested >= 3, "the sugar cane farm harvests into its chest");
         SmokeTest.check(ingots >= 1, "the super smelter smelts into its chest");
+        int pumpkins = count(l, find(fruit, fruitPlan, "chest", 0), Items.PUMPKIN);
+        for (Gen.Blk b : fruitPlan.blocks)
+            if (b.id.endsWith("hopper")) pumpkins += count(l, toWorld(fruit, b.x, b.y, b.z), Items.PUMPKIN);
+        boolean cobbleBack = l.getBlockState(toWorld(cobble, 1, 2, 2)).is(Blocks.COBBLESTONE);
+        HelperBuddy.LOG.info("[smoke] pumpkin farm harvested {}, cobblestone back after mining: {}", pumpkins, cobbleBack);
+        SmokeTest.check(pumpkins >= 1, "the pumpkin farm harvests into its chest");
+        SmokeTest.check(cobbleBack, "the cobblestone comes back after mining");
     }
 }
