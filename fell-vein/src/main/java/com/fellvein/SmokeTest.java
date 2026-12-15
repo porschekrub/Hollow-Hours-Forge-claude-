@@ -69,12 +69,13 @@ public final class SmokeTest {
         t++;
         try {
             ServerLevel level = server.overworld();
+            int w = CLIENT ? 160 : 0; // the client needs a moment to draw the world around the player
             if (t == 40) setup(level);
-            if (t == 80) fell(level);
-            if (t == 160) checkTree(level);
-            if (t == 180) mine(level);
-            if (t == 260) checkVein(level);
-            if (t == 270) finish();
+            if (t == 80 + w) fell(level);
+            if (t == 160 + w) checkTree(level);
+            if (t == 180 + w) mine(level);
+            if (t == 260 + w) checkVein(level);
+            if (t == 270 + w) finish();
         } catch (Throwable ex) {
             FellVein.LOG.error("FELLVEIN SMOKE FAIL: exception", ex);
             fails.add("exception " + ex);
@@ -104,7 +105,7 @@ public final class SmokeTest {
                 }
         }
         // a "log house" wall: logs with no leaves must not be felled
-        house = base.offset(0, 0, -6);
+        house = base.offset(0, 0, 8);
         for (int i = 0; i < 4; i++) level.setBlock(house.above(i), Blocks.SPRUCE_LOG.defaultBlockState(), 3);
         // a vein: 3x2x3 of iron ore with one deepslate iron ore (same vein) and a coal ore touching (not the same)
         ore = base.offset(-8, 0, 3);
@@ -126,7 +127,7 @@ public final class SmokeTest {
         if (CLIENT) {
             ServerPlayer real = server.getPlayerList().getPlayers().get(0);
             real.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
-            real.teleportTo(level, base.getX() + 4.5, base.getY() + 5, base.getZ() - 14.5, 0f, 12f); // looking south at the tree
+            real.teleportTo(level, base.getX() + 1.5, base.getY() + 5, base.getZ() - 15.5, 0f, 14f); // looking south at the tree
         }
         FellVein.LOG.info("FELLVEIN smoke: tree at {}, house at {}, vein at {}", base, house, ore);
     }
