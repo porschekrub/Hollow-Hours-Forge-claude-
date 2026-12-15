@@ -37,6 +37,24 @@ public final class HBEvents {
         bus.addListener(HBEvents::death);
         bus.addListener(HBEvents::logout);
         bus.addListener(HBEvents::stopping);
+        bus.addListener(HBEvents::farmZombie);
+    }
+
+    /**
+     * An iron farm's zombie loaded from disk is a plain zombie again, which a Peaceful world removes on its first tick:
+     * it is swapped for a {@link com.helperbuddy.entity.FarmZombie} (same zombie, kept on Peaceful) a tick later.
+     */
+    static void farmZombie(net.minecraftforge.event.entity.EntityJoinLevelEvent e) {
+        if (e.getEntity().getClass() != net.minecraft.world.entity.monster.Zombie.class) return;
+        if (!(e.getLevel() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        if (!e.getEntity().getTags().contains(com.helperbuddy.brain.BuildJob.FARM_TAG)) return;
+        var old = (net.minecraft.world.entity.monster.Zombie) e.getEntity();
+        var keep = com.helperbuddy.entity.FarmZombie.swap(sl, old);
+        e.setCanceled(true);
+        // not while the chunk is still loading
+        later(1, () -> {
+            if (sl.getEntity(keep.getUUID()) == null) sl.addFreshEntity(keep);
+        });
     }
 
     // ------------------------------------------------------------------ later (server ticks)
