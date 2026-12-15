@@ -563,6 +563,9 @@ final class RedstoneSmoke {
         for (Gen.Blk b : bambooPlan.blocks)
             if (b.id.endsWith("observer") || b.id.endsWith(":piston"))
                 SmokeTest.check(l.getBlockState(toWorld(bamboo, b.x, b.y, b.z)).getValue(BlockStateProperties.FACING) == FACING.getOpposite(), b.id + " faces the bamboo");
+        for (Gen.Blk b : cactusPlan.blocks)
+            if (b.id.endsWith("observer") || b.id.endsWith(":piston"))
+                SmokeTest.check(l.getBlockState(toWorld(cactus, b.x, b.y, b.z)).getValue(BlockStateProperties.FACING) == FACING.getOpposite(), b.id + " faces the cactus");
         int stalks = 0, cacti = 0;
         for (Gen.Blk b : bambooPlan.blocks)
             if (b.id.endsWith(":bamboo")) {
@@ -574,7 +577,6 @@ final class RedstoneSmoke {
             if (b.id.endsWith(":cactus")) {
                 BlockPos c = toWorld(cactus, b.x, b.y, b.z);
                 SmokeTest.check(l.getBlockState(c).is(Blocks.CACTUS) && l.getBlockState(c.below()).is(Blocks.SAND), "cactus planted on sand");
-                SmokeTest.check(!l.getBlockState(c.above().relative(FACING.getOpposite())).isAir() || !l.getBlockState(c.above().relative(FACING)).isAir(), "a block hangs next to each cactus's second block");
                 cacti++;
             }
         HelperBuddy.LOG.info("[smoke] bamboo farm placed with {} stalks, cactus farm with {} cacti", stalks, cacti);
@@ -615,11 +617,11 @@ final class RedstoneSmoke {
             if (b.id.endsWith(":cactus")) {
                 BlockPos c = toWorld(cactus, b.x, b.y, b.z);
                 if (l.getBlockState(c).is(Blocks.CACTUS)) stand++;
-                if (l.getBlockState(c.above()).is(Blocks.CACTUS)) grown++;
+                if (l.getBlockState(c.above(2)).is(Blocks.CACTUS)) grown++;
             }
         }
         int loose = l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box(cactus, -1, -1, -1, 13, 4, 5)).size();
-        HelperBuddy.LOG.info("[smoke] bamboo farm: {} bamboo collected, {} of 5 stalks still rooted, {} grown past the piston; cactus farm: {} cactus collected, {} of 5 cacti standing, {} with a second block, {} items lying around",
+        HelperBuddy.LOG.info("[smoke] bamboo farm: {} bamboo collected, {} of 5 stalks still rooted, {} grown past the piston; cactus farm: {} cactus collected, {} of 5 cacti standing, {} three tall, {} items lying around",
                 got, base, tall, spines, stand, grown, loose);
         SmokeTest.check(got >= 3 && base == 5 && tall == 0, "the bamboo farm cuts its bamboo into the chest and keeps the roots");
         SmokeTest.check(spines >= 3 && stand == 5 && grown == 0, "the cactus farm breaks off what grows into the chest and keeps the cacti");

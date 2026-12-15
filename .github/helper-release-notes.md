@@ -6,8 +6,8 @@ Other loaders and Minecraft versions: the last full release (v2.17.0). / ตั�
 **2.22.0 — bamboo farm and cactus farm**
 - **Automatic bamboo farm**: bamboo on mud, an observer and a piston over each stalk cut it above the first block, and the hoppers carry it to the chest. Say "สร้างฟาร์มไผ่" or "build a bamboo farm".
   **ฟาร์มไผ่อัตโนมัติ**: ไผ่ปลูกบนโคลน มี observer กับลูกสูบคอยตัดเหนือปล้องแรก แล้วฮอปเปอร์พาไผ่ไปลงหีบ สั่ง "สร้างฟาร์มไผ่" ได้เลย
-- **Cactus farm with no redstone**: what grows next to the hanging blocks breaks off by itself and goes to the chest. Say how many cacti, for example "สร้างฟาร์มกระบองเพชร 6 ต้น".
-  **ฟาร์มกระบองเพชรแบบไม่ใช้เรดสโตน**: งอกขึ้นมาข้างบล็อกที่แขวนไว้ก็หักเองแล้วไหลลงหีบ บอกจำนวนต้นได้ เช่น "สร้างฟาร์มกระบองเพชร 6 ต้น"
+- **Automatic cactus farm**: when a cactus grows three tall, an observer and a piston break it off, and the pieces go to the chest. Say how many cacti, for example "สร้างฟาร์มกระบองเพชร 6 ต้น".
+  **ฟาร์มกระบองเพชรอัตโนมัติ**: พอโตถึง 3 ปล้อง observer กับลูกสูบจะหักให้ แล้วไหลลงหีบ บอกจำนวนต้นได้ เช่น "สร้างฟาร์มกระบองเพชร 6 ต้น"
 - Both were tested in a real game before release, and the AI picks them too.
   ทั้งสองแบบเทสในเกมจริงก่อนปล่อย และ AI ก็เลือกใช้ได้ด้วย
 

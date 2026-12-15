@@ -188,12 +188,11 @@ public final class RedstoneGen {
     }
 
     /**
-     * Cactus farm with no redstone: each cactus stands on sand with a block hanging next to the place its second block
-     * grows into. A cactus can't grow next to a block, so the new piece breaks at once and drops as an item. Hoppers
-     * all around the sand catch it (a cactus breaks items that land on it, so now and then one is lost, as in every
-     * farm of this kind) and pass it to the chest at the end. Cacti stand every other block (two cacti side by side
-     * would break each other). z = 0 wall, z = 1 hopper line, z = 2 sand / hoppers, z = 3 hoppers with the breaking
-     * blocks above, z = 4 wall.
+     * Cactus farm: cacti on sand every other block (two side by side would break each other), each with the cane farm's
+     * pillar one block lower: when a cactus reaches three blocks, the observer sees the third, the piston pushes the
+     * second (a pushed cactus breaks) and the third falls. The pieces drop onto hoppers all around the sand and go to the
+     * chest at the end; now and then one lands on the spikes and is lost, as in every cactus farm. Rows (z): 0 glass wall,
+     * 1 hopper line, 2 sand / hoppers, 3 hoppers under the pillars, 4 dust line.
      */
     static Plan cactusFarm(Opts o) {
         int n = cacti(o);
@@ -214,18 +213,21 @@ public final class RedstoneGen {
         for (int x = 0; x < W; x++) {
             int c = x - 1;
             boolean cell = c >= 0 && c < cells, cactus = cell && c % 2 == 1;
-            for (int y = 1; y <= 3; y++) {
-                ctx.put(x, y, 0, M + "glass", 1);
-                ctx.put(x, y, 4, M + "glass", 1);
-                if (!cell) {
-                    ctx.put(x, y, 2, M + "glass", 1);
-                    ctx.put(x, y, 3, M + "glass", 1);
-                    ctx.put(x, y, 1, M + "glass", 1); // over the chest too: glass still lets it open
-                }
+            for (int y = 1; y <= 4; y++) ctx.put(x, y, 0, M + "glass", 1);
+            if (!cell) {
+                for (int y = 1; y <= 4; y++)
+                    for (int z = 1; z <= 3; z++) ctx.put(x, y, z, M + "glass", 1); // over the chest too: glass still lets it open
+                ctx.put(x, 1, 4, block, 1);
+                ctx.put(x, 2, 4, block, 1);
+                continue;
             }
+            ctx.put(x, 1, 4, block, 1);
+            ctx.put(x, 2, 4, block, 1); // powered by the dust, powers the piston
+            ctx.put(x, 3, 4, M + "redstone_wire", 5);
             if (!cactus) continue;
             ctx.put(x, 1, 2, M + "cactus", 3);
-            ctx.put(x, 2, 3, block, 4); // the piece that grows next to it breaks off
+            ctx.put(x, 2, 3, M + "piston", 4, St.f("nz")); // pushes the second cactus block
+            ctx.put(x, 3, 3, M + "observer", 4, St.f("nz")); // watches the third block, signal out of its back
         }
         return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(W - 1));
     }
