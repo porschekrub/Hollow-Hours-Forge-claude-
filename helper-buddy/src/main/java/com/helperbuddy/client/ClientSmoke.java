@@ -496,7 +496,6 @@ public final class ClientSmoke {
                 HBConfig.AI_BUILDS_PER_DAY.set(2);
                 if (AiDesign.ready() != AiDesign.Fail.NO_KEY) aiProblem[0] = "no key is not noticed";
                 HBConfig.AI_KEY.set("test-key");
-                HBConfig.SPEC.save(); // a reload of the file from an earlier save would undo these otherwise
                 if (AiDesign.ready() != null) aiProblem[0] = "a key is not enough to ask the AI";
                 if (AiDesign.fromReply(null, "java.net.http.HttpTimeoutException: request timed out", 32).fail() != AiDesign.Fail.TIMEOUT) aiProblem[0] = "a timeout is not told as one";
                 if (AiDesign.fromReply(null, "401 invalid x-api-key", 32).fail() != AiDesign.Fail.BAD_KEY) aiProblem[0] = "a refused key is not told as one";
@@ -505,6 +504,7 @@ public final class ClientSmoke {
             });
             if (t == 8) server(sp -> {
                 HelperEntity h = first(sp);
+                aiDesignOn();
                 if (h == null || h.brain().build().active()) aiProblem[0] = "a useless AI answer was built";
                 else if (AiDesign.left(sp.getUUID()) != 2) aiProblem[0] = "a useless AI answer was counted";
                 AiBridge.stub = (sys, msgs) -> {
@@ -515,6 +515,7 @@ public final class ClientSmoke {
             });
             if (t == 16) server(sp -> {
                 HelperEntity h = first(sp);
+                aiDesignOn();
                 if (h == null || h.brain().build().active()) aiProblem[0] = "a timed out AI request was built";
                 else if (AiDesign.left(sp.getUUID()) != 2) aiProblem[0] = "a timed out AI request was counted";
                 AiBridge.stub = (sys, msgs) -> java.util.concurrent.CompletableFuture.completedFuture("Here it is:\n```json\n{\"name\":\"มังกรยักษ์\",\"boxes\":["
@@ -528,12 +529,12 @@ public final class ClientSmoke {
             });
             if (t == 24) server(sp -> {
                 HelperEntity h = first(sp);
+                aiDesignOn();
                 if (h == null || !h.brain().build().active()) aiProblem[0] = "the AI design was not built";
                 else if (AiDesign.left(sp.getUUID()) != 1) aiProblem[0] = "the AI design was not counted";
                 HBConfig.AI_BUILDS_PER_DAY.set(0);
                 if (AiDesign.left(sp.getUUID()) != Integer.MAX_VALUE) aiProblem[0] = "0 designs a day is not 'no limit'";
                 HBConfig.AI_BUILDS_PER_DAY.set(2);
-                HBConfig.SPEC.save(); // a reload of the file from an earlier save would undo these otherwise
                 var r = AiDesign.fromReply("{\"boxes\":[{\"from\":[0,0,0],\"to\":[500,500,500],\"block\":\"minecraft:command_block\"}]}", "", 16);
                 if (!r.ok() || r.blocks().stream().anyMatch(b -> b.x() > 15 || b.y() > 15 || b.z() > 15 || b.id().contains("command"))) aiProblem[0] = "an AI design goes past the size limit or keeps a forbidden block";
             });
@@ -555,7 +556,6 @@ public final class ClientSmoke {
                     HBConfig.AI_KEY.set((String) saved[3]);
                     HBConfig.AI_URL.set((String) saved[4]);
                     HBConfig.AI_BUILDS_PER_DAY.set((Integer) saved[5]);
-                    HBConfig.SPEC.save(); // a reload of the file from an earlier save would undo these otherwise
                 });
             }
             return t >= 302;
@@ -596,7 +596,13 @@ public final class ClientSmoke {
                 HBConfig.AI_URL.set("");
                 HBConfig.AI_MODEL.set("");
                 HBConfig.AI_COMMANDS_PER_DAY.set(3);
-                HBConfig.SPEC.save(); // a reload of the file from an earlier save would undo these otherwise
+            });
+            // the settings are put again right before each order: Forge reloads the settings file a moment after any
+            // save (the game's or an earlier step's), which can quietly put back what the file held
+            if (t == 2) server(sp -> {
+                HelperEntity h = first(sp);
+                if (h == null || ord[0] != null) return;
+                aiOrdersOn();
                 Talk.aiChanged();
                 AiBridge.stub = (sys, msgs) -> {
                     calls[0]++;
@@ -611,6 +617,7 @@ public final class ClientSmoke {
             if (t == 6) server(sp -> {
                 HelperEntity h = first(sp);
                 if (h == null) return;
+                aiOrdersOn();
                 if (calls[0] != 1 || !lastSys[0].contains("Act by calling the tools")) ord[0] = "a typed order was not sent to the AI with its tools (" + calls[0] + " asks)";
                 else if (!h.brain().tasks().kind().equals("plant") && Bag.count(h, Items.BIRCH_SAPLING) == 2) ord[0] = "the AI's plant_trees call did not start planting (" + h.brain().tasks().kind() + ")";
                 for (int i = 0; i < 2; i++) sp.serverLevel().setBlockAndUpdate(h.blockPosition().offset(3 + i, 0, 2), net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState());
@@ -625,6 +632,7 @@ public final class ClientSmoke {
             if (t == 12) server(sp -> {
                 HelperEntity h = first(sp);
                 if (h == null || ord[0] != null) return;
+                aiOrdersOn();
                 if (calls[0] != 3 || !Talk.NO_TOOLS.contains(AiBridge.who())) ord[0] = "a model without tools was not asked again the text way (" + calls[0] + " asks)";
                 else if (!h.brain().tasks().kind().equals("breakblocks") && Bag.count(h, Items.GLASS) == 0 && glassLeft(sp, h) == 2) ord[0] = "the AI's text answer did not start breaking blocks (" + h.brain().tasks().kind() + ")";
                 else if (com.helperbuddy.talk.AiDesign.ordersLeft(sp.getUUID()) != 1) ord[0] = "AI orders are not counted (" + com.helperbuddy.talk.AiDesign.ordersLeft(sp.getUUID()) + " left of 3)";
@@ -638,6 +646,7 @@ public final class ClientSmoke {
             if (t == 18) server(sp -> {
                 HelperEntity h = first(sp);
                 if (h == null || ord[0] != null) return;
+                aiOrdersOn();
                 if (h.mode() != Mode.FOLLOW) ord[0] = "when the AI can't be reached the built-in brain does not take the order (" + h.mode() + ")";
                 else if (com.helperbuddy.talk.AiDesign.ordersLeft(sp.getUUID()) != 1) ord[0] = "an AI order that never came back was counted";
                 Talk.aiChanged();
@@ -650,6 +659,7 @@ public final class ClientSmoke {
             if (t == 24) server(sp -> {
                 HelperEntity h = first(sp);
                 if (h == null || ord[0] != null) return;
+                aiOrdersOn();
                 if (h.mode() != Mode.STAY) ord[0] = "the AI's command call did not run (" + h.mode() + ")";
                 // the day's orders are used up: the built-in brain answers without asking the AI
                 int before = calls[0];
@@ -668,7 +678,6 @@ public final class ClientSmoke {
                     HBConfig.AI_URL.set((String) ordSaved[4]);
                     HBConfig.AI_COMMANDS_PER_DAY.set((Integer) ordSaved[5]);
                     HBConfig.AI_MODEL.set((String) ordSaved[6]);
-                    HBConfig.SPEC.save(); // a reload of the file from an earlier save would undo these otherwise
                     Talk.aiChanged();
                 });
                 HelperBuddy.LOG.info("[client smoke] AI orders: {} ({} asks)", ord[0] == null ? "tool calls run, a model without tools is read as text, the day's number is kept, the built-in brain covers" : ord[0], calls[0]);
@@ -778,6 +787,27 @@ public final class ClientSmoke {
         for (net.minecraft.core.BlockPos q : net.minecraft.core.BlockPos.betweenClosed(h.blockPosition().offset(-12, -3, -12), h.blockPosition().offset(12, 3, 12)))
             if (sp.serverLevel().getBlockState(q).is(net.minecraft.world.level.block.Blocks.GLASS)) n++;
         return n;
+    }
+
+    /** The AI settings of the "build anything" step (a stand-in key; nothing leaves the game). */
+    private static void aiDesignOn() {
+        HBConfig.AI_ENABLED.set(true);
+        HBConfig.AI_FOR_BUILDING.set(true);
+        HBConfig.AI_PROVIDER.set("anthropic");
+        HBConfig.AI_KEY.set("test-key");
+        HBConfig.AI_URL.set("");
+        HBConfig.AI_BUILDS_PER_DAY.set(2);
+    }
+
+    /** The AI settings of the typed orders step (a stand-in key; nothing leaves the game). */
+    private static void aiOrdersOn() {
+        HBConfig.AI_ENABLED.set(true);
+        HBConfig.AI_FOR_COMMANDS.set(true);
+        HBConfig.AI_PROVIDER.set("anthropic");
+        HBConfig.AI_KEY.set("test-key");
+        HBConfig.AI_URL.set("");
+        HBConfig.AI_MODEL.set("");
+        HBConfig.AI_COMMANDS_PER_DAY.set(3);
     }
 
     private static HelperEntity first(ServerPlayer sp) {
