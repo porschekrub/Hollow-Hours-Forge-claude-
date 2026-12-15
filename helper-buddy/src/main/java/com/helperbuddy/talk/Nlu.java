@@ -433,6 +433,26 @@ public final class Nlu {
     }
 
     public static HouseReq parseHouse(String raw0) {
+        return parseHouse(raw0, null);
+    }
+
+    /**
+     * The AI's exact form for a ready-made design: "build design ironfarm", "build design tradinghall 6 cells",
+     * "build design standard 3 floors with a pool". The id is one of ExtraGen.TYPES, so the tested design is built
+     * whatever words the AI chose; the rest is read like any other order (size, floors, counts, style).
+     */
+    static final Pattern DESIGN_FORM = Pattern.compile("^(?:build|make|construct)\\s+(?:a\\s+|the\\s+)?design\\s*[:=]?\\s*([a-z_]+)\\b\\s*(.*)$", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+
+    /** The design id in an exact "build design <id> ..." order, or null. */
+    public static String designOf(String raw) {
+        Matcher m = DESIGN_FORM.matcher(raw.trim());
+        if (!m.find()) return null;
+        String id = m.group(1).toLowerCase(Locale.ROOT).replace("_", "");
+        if (id.equals("house")) id = "standard";
+        return ExtraGen.isType(id) ? id : null;
+    }
+
+    static HouseReq parseHouse(String raw0, String forced) {
         String t0 = fixTypos(raw0, TYPE_KEYS);
         String t = t0;
         String n = numify(t0);
@@ -476,9 +496,11 @@ public final class Nlu {
                     "like the last one" + (r.relSize != null ? (r.relSize > 0 ? ", bigger" : ", smaller") : "") + (r.relFloors != null ? (r.relFloors > 0 ? ", one more floor" : ", one floor less") : "")));
         }
         // ---- type
-        String nt = matchNewType(raw0);
+        String nt = forced != null ? forced : matchNewType(raw0);
         if (nt == null) nt = matchNewType(t0);
-        if (nt != null) o.type = nt;
+        if ("standard".equals(nt)) {
+            // a plain house: no other kind of building, whatever the rest says
+        } else if (nt != null) o.type = nt;
         else
             for (String[] e : TYPE_RE)
                 if (test(e[1], t0)) {
@@ -1454,6 +1476,14 @@ public final class Nlu {
     public static Intent parse(String raw, boolean noFix) {
         String t = norm(raw);
         if (t.isEmpty()) return new Intent("unknown");
+        String design = designOf(raw.replaceAll("§.", ""));
+        if (design != null) {
+            Matcher dm = DESIGN_FORM.matcher(raw.replaceAll("§.", "").trim());
+            dm.find();
+            Intent i = new Intent("house");
+            i.house = parseHouse(dm.group(2), design);
+            return i;
+        }
         Matcher nm = Pattern.compile(NAME_RE, Pattern.CASE_INSENSITIVE).matcher(raw.replaceAll("§.", "").trim());
         if (nm.find() && !nm.group(1).trim().isEmpty()) {
             Intent i = new Intent("name");
@@ -1626,7 +1656,7 @@ public final class Nlu {
             return i;
         }
         boolean houseWords = has(t, "บ้าน", "house", "home", "ปราสาท", "castle", "หอคอย", "tower", "อิกลู", "igloo", "ปิรามิด", "pyramid", "บังเกอร์", "bunker",
-                "ฐานลับ", "ห้องลับ", "ป้อมปราการ", "fortress", "ที่พักอาศัย", "ที่อยู่อาศัย", "treehouse", "ป้อม", "nether fortress", "ประภาคาร", "lighthouse",
+                "ฐานลับ", "ห้องลับ", "ป้อมปราการ", "fortress", "ที่พักอาศัย", "ที่อยู่อาศัย", "treehouse", "ป้อม", "nether fortress", "nether fort", "ประภาคาร", "lighthouse",
                 "คฤหาสน์", "mansion", "villa", "วิลล่า", "หลบภัย", "safe house", "safehouse", "เซฟเฮ", "shelter", "อีกหลัง", "ที่หลบภัย", "ที่พัก", "base", "cabin",
                 "cottage", "hut", "กระท่อม", "building", "อาคาร", "ตึก", "farmhouse", "ฟาร์มเฮาส์")
                 && !has(t, "กลับบ้าน", "go home", "กลับไปบ้าน", "ไปบ้าน", "ถึงบ้าน", "home base");

@@ -1363,7 +1363,10 @@ public final class Talk {
             + "\"tear down this building\" (the one the player looks at), \"tear down the house you built\" (its own last build), "
             + "\"break <n> minecraft:<block_id>\" (the nearest blocks of that kind), \"break this block\" (the one the player looks at), \"break from <x> <y> <z> to <x> <y> <z>\" (every block in that box). "
             + "Tearing down and breaking only when the player clearly asks for it. "
-            + "\"build an automatic door\", \"build an auto smelter\", \"build a light switch\", \"build a sugar cane farm\", \"build a super smelter\", \"build a note block song player\", \"build a pumpkin farm\", \"build a melon farm\", \"build a cobblestone generator\", \"build a flying machine\", \"build an item sorter\", \"build an iron farm\", \"build a mob farm\", \"build a crop farm\", \"build a chicken cooker\", \"build a villager trading hall with 5 cells\", \"build a honey farm with 3 hives\".\n"
+            + "\"build an automatic door\", \"build an auto smelter\", \"build a light switch\", \"build a sugar cane farm\", \"build a super smelter\", \"build a note block song player\", \"build a pumpkin farm\", \"build a melon farm\", \"build a cobblestone generator\", \"build a flying machine\", \"build an item sorter\", \"build an iron farm\", \"build a mob farm\", \"build a crop farm\", \"build a chicken cooker\", \"build a villager trading hall with 5 cells\", \"build a honey farm with 3 hives\". "
+            + "READY-MADE DESIGNS (tested in the game, they always work, so ALWAYS prefer them over \"build <anything else>\" whenever one fits even loosely, also for a small model): "
+            + "write \"build design <id> [<n> cells|hives|furnaces|kinds|rows] [<n> floors] [other wishes]\", e.g. \"build design ironfarm\", \"build design tradinghall 6 cells\", "
+            + "\"build design standard 3 floors with a pool\". The ids: " + AiTools.designList() + ".\n"
             + "- Moving: \"come\", \"follow me\", \"stay\", \"wait 30 seconds\", \"go to <x> <y> <z>\", \"go home\", \"go back to the overworld\", \"cancel\" (stops what it is doing), \"resume\".\n"
             + "- Items it carries: \"give me <item>\", \"bring me the items\" (everything it collected), \"put things in the chest\", \"get <item> from the chest\", \"pick up the items\" (things lying on the ground), "
             + "\"get my stuff back\" (what the player dropped when they died).\n"
@@ -1387,6 +1390,10 @@ public final class Talk {
             + "something the body cannot know, write it. For chat and questions about the game (you know Minecraft and every installed mod well) answer in \"reply\" with no commands.\n"
             + "6. A reply is ONE short sentence (two when really needed), plain text, no lists, no emoji, in the reply language given below. Do not repeat the question, do not add jokes or remarks nobody asked for.\n"
             + "7. If what they want truly cannot be done with these commands, say so honestly in one sentence and name the closest thing the helper can do.";
+
+    public static String aiCommandsPromptForTest() {
+        return AI_COMMANDS + AI_TOOLS;
+    }
 
     /** The same, for an AI that acts by calling tools (function calling) instead of writing JSON. */
     static final String JSON_HEAD = "Reply with JSON only: {\"commands\":[\"...\"],\"reply\":\"...\"}.\n";

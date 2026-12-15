@@ -130,13 +130,30 @@ public final class SmokeTest {
                 {"find_place", "{\"what\":\"my home\"}", "where is my home"},
                 {"go_to", "{\"x\":10,\"y\":70,\"z\":-20}", "go to 10 70 -20"},
                 {"command", "{\"order\":\"follow me\"}", "follow me"},
-                {"command", "{\"order\":\"chop wood\"}", "chop wood"}};
+                {"command", "{\"order\":\"chop wood\"}", "chop wood"},
+                {"build", "{\"design\":\"ironfarm\"}", "build design ironfarm"},
+                {"build", "{\"design\":\"tradinghall\",\"count\":6}", "build design tradinghall 6 cells"},
+                {"build", "{\"design\":\"standard\",\"floors\":3,\"details\":\"with a pool\"}", "build design standard 3 floors with a pool"},
+                {"build", "{\"design\":\"ironfarm\",\"count\":3}", "build design ironfarm"},
+                {"build", "{\"design\":\"spaceship\",\"what\":\"a rocket\"}", "build a rocket"}};
         for (String[] c : cases) {
             String got = com.helperbuddy.talk.AiTools.order(new com.helperbuddy.talk.AiTools.Call(c[0], com.google.gson.JsonParser.parseString(c[1]).getAsJsonObject()));
             check(c[2].equals(got), "AI tool " + c[0] + " " + c[1] + " gives \"" + got + "\", not \"" + c[2] + "\"");
             check(!Nlu.parse(got).k.equals("unknown"), "the body understands the AI tool order \"" + got + "\"");
         }
         check(com.helperbuddy.talk.AiTools.defs().size() == 10, "10 AI tools");
+        // every ready-made design comes back as itself, whatever its name, so the AI only has to pick it
+        for (String[] t : com.helperbuddy.gen.ExtraGen.TYPES) {
+            var it = Nlu.parse("build design " + t[0]);
+            String got = it.house == null ? null : it.house.o.type == null ? "standard" : it.house.o.type;
+            check(t[0].equals(got), "the design order for " + t[0] + " builds " + got);
+        }
+        var th = Nlu.parse("build design tradinghall 6 cells");
+        check(th.house != null && Integer.valueOf(6).equals(th.house.o.w), "a design order keeps its count");
+        var sh = Nlu.parse("build design standard 3 floors with a pool");
+        check(sh.house != null && sh.house.o.type == null && Integer.valueOf(3).equals(sh.house.o.floors) && Boolean.TRUE.equals(sh.house.o.pool), "a design order keeps floors and a pool");
+        check(Nlu.parse("build design spaceship").k.equals("aibuild"), "an unknown design is designed from scratch");
+        check(com.helperbuddy.talk.Talk.aiCommandsPromptForTest().contains("build design <id>"), "the AI is told about ready-made designs");
         // an OpenAI-style answer with two calls (arguments as a JSON string), and an Anthropic one
         var r = com.helperbuddy.talk.AiTools.readOpenAiForTest("{\"choices\":[{\"message\":{\"content\":null,\"tool_calls\":[{\"type\":\"function\",\"function\":{\"name\":\"get_item\",\"arguments\":\"{\\\"item_id\\\":\\\"minecraft:oak_sapling\\\",\\\"count\\\":4}\"}},"
                 + "{\"type\":\"function\",\"function\":{\"name\":\"plant_trees\",\"arguments\":\"{\\\"count\\\":4}\"}}]}}]}");

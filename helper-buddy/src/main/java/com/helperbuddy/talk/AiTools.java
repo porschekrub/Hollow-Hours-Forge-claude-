@@ -37,8 +37,15 @@ public final class AiTools {
         kind.add("enum", en);
         a.add(tool("plant_trees", "Plant trees around here (it gets saplings first when it has none).",
                 props(kind, p("count", "integer", "How many trees"), p("grow", "boolean", "Use bone meal so they grow at once")), null));
-        a.add(tool("build", "Build something: any house or building (with floors, size, style, pool, number of people), a farm or redstone machine, a nether portal, or anything else (it designs it).",
-                props(p("what", "string", "What to build, in English, e.g. \"a modern house with 3 floors and a pool\", \"an iron farm\", \"a dragon statue\"")), "what"));
+        JsonObject design = p("design", "string", "A ready-made, tested design. ALWAYS pick one when the request fits any of them, even loosely (a golem farm is ironfarm, "
+                + "an xp grinder is mobfarm, a stone maker is cobblegen, a plain house is standard): " + designList() + ". Leave it out only for something none of these is.");
+        JsonArray ids = new JsonArray();
+        for (String[] t : com.helperbuddy.gen.ExtraGen.TYPES) ids.add(t[0]);
+        design.add("enum", ids);
+        a.add(tool("build", "Build something. Pick a ready-made design whenever one fits (they are tested and always work); describe it in \"what\" only when no design fits, then it designs it from scratch.",
+                props(design, p("count", "integer", "How many cells (tradinghall), hives (honeyfarm), furnaces (supersmelter), kinds (sorter) or rows (cropfarm)"),
+                        p("floors", "integer", "Floors, for houses and buildings"), p("details", "string", "Other wishes in English: big, small, modern, medieval, thai, with a pool, for 5 people, melon, carrots, a song..."),
+                        p("what", "string", "Only when no design fits: what to build, in English, e.g. \"a dragon statue\", \"a rocket\"")), null));
         JsonObject which = p("which", "string", "looked_at: the building the player looks at; your_last_build: the helper's own last build");
         JsonArray w = new JsonArray();
         w.add("looked_at");
@@ -56,6 +63,28 @@ public final class AiTools {
         a.add(tool("command", "Any other order, written exactly in one of the forms of the order list (come, follow me, stay, cancel, mine, chop wood, fish, farm, smelt, enchant, brew, trade, "
                 + "give me, put things in the chest, guard, fight, outfit, speed up, remember that ...).", props(p("order", "string", "The order, in one of the exact English forms")), "order"));
         return a;
+    }
+
+    /** "ironfarm (Iron farm)", ... for the build tool's description. */
+    static String designList() {
+        StringBuilder sb = new StringBuilder();
+        for (String[] t : com.helperbuddy.gen.ExtraGen.TYPES) {
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(t[0]).append(" (").append(t[2]).append(')');
+        }
+        return sb.toString();
+    }
+
+    /** The word a design counts in. */
+    static String unit(String design) {
+        return switch (design.toLowerCase(Locale.ROOT).replace("_", "")) {
+            case "tradinghall" -> "cells";
+            case "honeyfarm" -> "hives";
+            case "supersmelter" -> "furnaces";
+            case "sorter" -> "kinds";
+            case "cropfarm" -> "rows";
+            default -> "";
+        };
     }
 
     static JsonObject tool(String name, String desc, JsonObject props, String required) {
@@ -300,6 +329,16 @@ public final class AiTools {
                 return "plant " + count + (k == null || k.isBlank() ? "" : k.toLowerCase(Locale.ROOT).replace('_', ' ') + " ") + "trees" + (yes(a, "grow") ? " grow them" : "");
             }
             case "build" -> {
+                String d = str(a, "design");
+                if (d != null && com.helperbuddy.talk.Nlu.designOf("build design " + d) != null) {
+                    StringBuilder sb = new StringBuilder("build design ").append(d.toLowerCase(Locale.ROOT));
+                    if (n != null && n > 0 && !unit(d).isEmpty()) sb.append(' ').append(n).append(' ').append(unit(d));
+                    Integer f = num(a, "floors");
+                    if (f != null && f > 0) sb.append(' ').append(f).append(" floors");
+                    String more = str(a, "details");
+                    if (more != null && !more.isBlank()) sb.append(' ').append(more.replaceAll("[\\r\\n]+", " "));
+                    return sb.toString();
+                }
                 String w = str(a, "what");
                 if (w == null || w.isBlank()) return null;
                 w = w.replaceFirst("(?i)^build\\s+", "");
