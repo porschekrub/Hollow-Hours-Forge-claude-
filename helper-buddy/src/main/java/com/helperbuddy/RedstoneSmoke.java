@@ -596,6 +596,7 @@ final class RedstoneSmoke {
         for (Gen.Blk b : cactusPlan.blocks)
             if (b.id.endsWith(":cactus")) {
                 BlockPos c = toWorld(cactus, b.x, b.y, b.z);
+                while (l.getBlockState(c.above()).is(Blocks.CACTUS)) c = c.above(); // the game ticks every block; the top one grows
                 BlockState s = l.getBlockState(c);
                 if (s.is(Blocks.CACTUS)) s.setValue(BlockStateProperties.AGE_15, 15).randomTick(l, c, l.random);
             }
