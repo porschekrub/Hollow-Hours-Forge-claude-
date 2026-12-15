@@ -257,7 +257,6 @@ public final class ClientSmoke {
                         if (h != null) h.actExact(a);
                     });
                 } else {
-                    Minecraft mc = Minecraft.getInstance();
                     if (helper != null && mc.level != null && mc.level.getEntity(helper.getId()) instanceof HelperEntity c) c.triggerAnim("fidget", fid[i - acts.length]);
                 }
             }
