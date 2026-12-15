@@ -622,6 +622,7 @@ public final class SmokeTest {
                 skillsOk[2] = Bag.count(he, Items.ENCHANTED_BOOK) > 0;
                 skillsOk[3] = !crystal.isAlive();
             }
+            if (t > 400 && t < 1860) RedstoneSmoke.tickBatchC(server.overworld(), t);
             if (t == 1880) RedstoneSmoke.verify(server.overworld());
             if (t == 1900) {
                 int swift = Bag.count(hb, st -> com.helperbuddy.compat.Compat.potionId(st).equals("minecraft:swiftness"));

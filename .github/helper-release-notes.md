@@ -1,7 +1,15 @@
-**Helper Buddy 2.21.0 — Minecraft Java 1.20.1, Forge 47.x** (put the jar in your `mods` folder; GeckoLib is inside)
-**Helper Buddy 2.21.0 — Minecraft Java 1.20.1, Forge 47.x** (ใส่ไฟล์ในโฟลเดอร์ `mods` ได้เลย GeckoLib อยู่ในไฟล์แล้ว)
+**Helper Buddy 2.22.0 — Minecraft Java 1.20.1, Forge 47.x** (put the jar in your `mods` folder; GeckoLib is inside)
+**Helper Buddy 2.22.0 — Minecraft Java 1.20.1, Forge 47.x** (ใส่ไฟล์ในโฟลเดอร์ `mods` ได้เลย GeckoLib อยู่ในไฟล์แล้ว)
 
 Other loaders and Minecraft versions: the last full release (v2.17.0). / ตัวโหลดอื่นและเวอร์ชันอื่น: ดู release เต็มล่าสุด (v2.17.0)
+
+**2.22.0 — bamboo farm and cactus farm**
+- **Automatic bamboo farm**: bamboo on mud, an observer and a piston over each stalk cut it above the first block, and the hoppers carry it to the chest. Say "สร้างฟาร์มไผ่" or "build a bamboo farm".
+  **ฟาร์มไผ่อัตโนมัติ**: ไผ่ปลูกบนโคลน มี observer กับลูกสูบคอยตัดเหนือปล้องแรก แล้วฮอปเปอร์พาไผ่ไปลงหีบ สั่ง "สร้างฟาร์มไผ่" ได้เลย
+- **Cactus farm with no redstone**: what grows next to the hanging blocks breaks off by itself and goes to the chest. Say how many cacti, for example "สร้างฟาร์มกระบองเพชร 6 ต้น".
+  **ฟาร์มกระบองเพชรแบบไม่ใช้เรดสโตน**: งอกขึ้นมาข้างบล็อกที่แขวนไว้ก็หักเองแล้วไหลลงหีบ บอกจำนวนต้นได้ เช่น "สร้างฟาร์มกระบองเพชร 6 ต้น"
+- Both were tested in a real game before release, and the AI picks them too.
+  ทั้งสองแบบเทสในเกมจริงก่อนปล่อย และ AI ก็เลือกใช้ได้ด้วย
 
 **2.21.0 — lots of new moves, and the AI picks the tested designs**
 - **Around 80 new animations, several of each, picked at random so it rarely repeats.** It waves hello when you place it (jump wave, bow, salute, spin), changes how it stands, walks and runs every so often (sway, arms crossed, skip, swagger, ninja run, happy run), runs ahead beckoning when it shows you the way, tiptoes when it sneaks up, and jumps with style. Every job has its own moves: mining, chopping, digging, placing, planting, crafting, fishing, eating, fighting, getting hurt. Moods too: cheering (pump, clap, backflip, dance), laughing, thinking, nodding, refusing, grumbling, sulking with its back turned, hugging a gift, begging, "boo!" when it pranks you. Standing around it fidgets on its own: stretch, yawn, sneeze, look around, check its backpack, air guitar, juggle, moonwalk, yoga, blow a raspberry and more.

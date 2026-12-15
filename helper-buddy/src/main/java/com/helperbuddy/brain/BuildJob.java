@@ -966,6 +966,12 @@ public final class BuildJob {
         if (opts != null && "honeyfarm".equals(opts.type))
             Say.owner(h, "ผมปล่อยผึ้งไว้รังละ 2 ตัวแล้ว พอรังเต็ม (มีน้ำผึ้งหยด) กรรไกรในดิสเพนเซอร์จะตัดรวงผึ้งเองโดยผึ้งไม่โกรธ รวงผึ้งไหลลงหีบท้ายแถว กรรไกรใช้ได้ประมาณ 238 ครั้ง หมดแล้วเติมใหม่ในดิสเพนเซอร์นะ",
                     "I let 2 bees out by each hive. When a hive is full (dripping honey), the shears in the dispenser take the honeycomb without angering the bees, and it ends up in the chest at the end. Shears last about 238 cuts: put new ones in the dispensers when they break");
+        if (opts != null && "bamboofarm".equals(opts.type))
+            Say.owner(h, "ไผ่โตบนโคลน ไม่ต้องใช้น้ำ พอสูงถึงตา observer ลูกสูบจะตัดเหนือปล้องแรก ไผ่ร่วงลงฮอปเปอร์ไปหีบท้ายแถว ปล้องแรกเหลือไว้งอกใหม่เอง ไผ่เอาไปเผาในเตาแทนถ่านได้นะ",
+                    "The bamboo grows on mud, no water needed. When it reaches the observer, the piston cuts it above the first block and the rest falls into the hoppers and on to the chest at the end. The first block stays and grows again. Bamboo also works as furnace fuel");
+        if (opts != null && "cactusfarm".equals(opts.type))
+            Say.owner(h, "ฟาร์มนี้ไม่ใช้เรดสโตนเลย กระบองเพชรงอกขึ้นมาข้างบล็อกที่แขวนไว้ก็หักเอง ร่วงลงฮอปเปอร์ไปหีบท้ายแถว บางชิ้นตกโดนหนามแล้วหายไปบ้าง เหมือนฟาร์มแบบนี้ในเกมจริงเลย เอากระบองเพชรไปเผาได้สีย้อมเขียวด้วยนะ",
+                    "This farm needs no redstone: when a cactus grows next to the hanging block, the new piece breaks off and falls into the hoppers and on to the chest at the end. A few pieces land on the spikes and are lost, just like this design in the normal game. Smelt cactus for green dye");
         if (opts != null && "sorter".equals(opts.type))
             Say.owner(h, "ใส่ของในหีบบนสุดได้เลย ตัวกรองแต่ละช่องจะจำของชนิดแรกที่ผ่านมา แล้วคัดชนิดนั้นลงถังไม้ข้างล่าง (เก็บไว้ในตัวกรอง 18 ชิ้น) ของที่ไม่มีช่องรับไปหีบท้ายแถว อย่าเอาไม้ \"" + com.helperbuddy.gen.RedstoneGen.FILLER + "\" ออกนะ",
                     "Put things in the chest on top. Each filter keeps the first kind that comes past and sorts it into the barrel below (18 stay in the filter); what no filter takes ends in the chest at the end. Leave the \"" + com.helperbuddy.gen.RedstoneGen.FILLER + "\" sticks where they are");

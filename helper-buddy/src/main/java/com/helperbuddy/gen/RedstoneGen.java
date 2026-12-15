@@ -134,6 +134,102 @@ public final class RedstoneGen {
         return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(W - 1));
     }
 
+    // ------------------------------------------------------------------ bamboo farm
+    /**
+     * Automatic bamboo farm: the sugar cane farm's pillars (piston at the second block, observer watching the third)
+     * with bamboo on mud. Bamboo needs no water, and a piston destroys the bamboo it pushes, so when a stalk grows three
+     * tall the piston breaks it above its first block, everything above falls as items and the hoppers under the mud
+     * send them to the chest. The first block stays and grows again. Rows (z): 0 wall, 1 stone, 2 mud + bamboo
+     * (hoppers under it), 3 pillar, 4 dust line.
+     */
+    static Plan bambooFarm(Opts o) {
+        int n = caneColumns(o);
+        int W = n + 2, D = 5;
+        Ctx ctx = new Ctx();
+        String block = M + "stone_bricks";
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < D; z++) {
+                if (z == 2 && x >= 1 && x <= n) ctx.put(x, 0, z, M + "hopper", 1, St.f("px"));
+                else if (z == 2 && x == W - 1) ctx.put(x, 0, z, M + "chest", 1, St.f("nz"));
+                else ctx.put(x, 0, z, block, 1);
+            }
+        for (int x = 0; x < W; x++) {
+            boolean col = x >= 1 && x <= n;
+            ctx.put(x, 1, 0, block, 1);
+            if (col) ctx.put(x, 1, 1, M + "water", 2); // as in the cane farm: what falls this way floats back over the hoppers
+            else ctx.put(x, 1, 1, block, 1);
+            for (int y = 2; y <= 5; y++) ctx.put(x, y, 1, M + "glass", 1); // keeps the falling bamboo over the hoppers
+            if (col) ctx.put(x, 1, 2, M + "mud", 1);
+            else if (x == 0) ctx.put(x, 1, 2, block, 1);
+            if (!col) for (int y = x == 0 ? 2 : 1; y <= 5; y++) ctx.put(x, y, 2, M + "glass", 1);
+            if (!col) continue;
+            ctx.put(x, 2, 2, M + "bamboo", 3);
+            ctx.put(x, 1, 3, block, 1);
+            ctx.put(x, 2, 3, block, 1);
+            ctx.put(x, 3, 3, M + "piston", 4, St.f("nz")); // breaks the second bamboo block
+            ctx.put(x, 4, 3, M + "observer", 4, St.f("nz")); // watches the third block, signal out of its back
+            ctx.put(x, 5, 3, M + "glass", 4); // nothing falls on the observer
+            for (int y = 1; y <= 3; y++) ctx.put(x, y, 4, block, 1);
+            ctx.put(x, 4, 4, M + "redstone_wire", 5);
+        }
+        return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(W - 1));
+    }
+
+    // ------------------------------------------------------------------ cactus farm
+    /** Number of cacti: said count (o.w) or by size (small 3, medium 5, large 8, huge 12). */
+    static int cacti(Opts o) {
+        if (o.w != null) return Gen.clamp(o.w, 2, 14);
+        return switch (o.sizeOr(1)) {
+            case 0 -> 3;
+            case 1 -> 5;
+            case 2 -> 8;
+            default -> 12;
+        };
+    }
+
+    /**
+     * Cactus farm with no redstone: each cactus stands on sand with a block hanging next to the place its second block
+     * grows into. A cactus can't grow next to a block, so the new piece breaks at once and drops as an item. Hoppers
+     * all around the sand catch it (a cactus breaks items that land on it, so now and then one is lost, as in every
+     * farm of this kind) and pass it to the chest at the end. Cacti stand every other block (two cacti side by side
+     * would break each other). z = 0 wall, z = 1 hopper line, z = 2 sand / hoppers, z = 3 hoppers with the breaking
+     * blocks above, z = 4 wall.
+     */
+    static Plan cactusFarm(Opts o) {
+        int n = cacti(o);
+        int cells = 2 * n + 1, W = cells + 2, D = 5;
+        Ctx ctx = new Ctx();
+        String block = M + "stone_bricks";
+        for (int x = 0; x < W; x++)
+            for (int z = 0; z < D; z++) {
+                int c = x - 1;
+                boolean cell = c >= 0 && c < cells, cactus = cell && c % 2 == 1;
+                if (z == 1 && cell) ctx.put(x, 0, z, M + "hopper", 1, St.f("px"));
+                else if (z == 1 && x == W - 1) ctx.put(x, 0, z, M + "chest", 1, St.f("nz"));
+                else if (z == 2 && cactus) ctx.put(x, 0, z, M + "sand", 1);
+                else if (z == 2 && cell) ctx.put(x, 0, z, M + "hopper", 1, St.f("nz"));
+                else if (z == 3 && cell) ctx.put(x, 0, z, M + "hopper", 1, St.f(cactus ? "px" : "nz"));
+                else ctx.put(x, 0, z, block, 1);
+            }
+        for (int x = 0; x < W; x++) {
+            int c = x - 1;
+            boolean cell = c >= 0 && c < cells, cactus = cell && c % 2 == 1;
+            for (int y = 1; y <= 3; y++) {
+                ctx.put(x, y, 0, M + "glass", 1);
+                ctx.put(x, y, 4, M + "glass", 1);
+                if (!cell) {
+                    ctx.put(x, y, 2, M + "glass", 1);
+                    ctx.put(x, y, 3, M + "glass", 1);
+                    ctx.put(x, y, 1, M + "glass", 1); // over the chest too: glass still lets it open
+                }
+            }
+            if (!cactus) continue;
+            ctx.put(x, 1, 2, M + "cactus", 3);
+            ctx.put(x, 2, 3, block, 4); // the piece that grows next to it breaks off
+        }
+        return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(W - 1));
+    }
+
     // ------------------------------------------------------------------ super smelter
     /** Number of furnaces: said count (o.w) or by size (small 4, medium 6, large 8, huge 12). */
     static int furnaces(Opts o) {
@@ -860,6 +956,8 @@ public final class RedstoneGen {
             case "chickencooker" -> chickenCooker(o);
             case "tradinghall" -> tradingHall(o);
             case "honeyfarm" -> honeyFarm(o);
+            case "bamboofarm" -> bambooFarm(o);
+            case "cactusfarm" -> cactusFarm(o);
             default -> autoDoor(o);
         };
     }

@@ -80,6 +80,7 @@ public final class AiTools {
         return switch (design.toLowerCase(Locale.ROOT).replace("_", "")) {
             case "tradinghall" -> "cells";
             case "honeyfarm" -> "hives";
+            case "cactusfarm" -> "cacti";
             case "supersmelter" -> "furnaces";
             case "sorter" -> "kinds";
             case "cropfarm" -> "rows";

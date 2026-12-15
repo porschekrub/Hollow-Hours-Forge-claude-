@@ -341,6 +341,8 @@ public final class Nlu {
             {"supersmelter", "((?:ซูเปอร์|ซุปเปอร์|ซุเปอร์) ?(?:สเมล|เตา)|เตาเผาหลายเตา|เตาหลายเตา|super ?smelter|mega ?smelter|furnace array)", false},
             {"smelter", "(เตาอัตโนมัติ|เตาเผาอัตโนมัติ|เตาถลุงอัตโนมัติ|ระบบเผาอัตโนมัติ|auto ?smelter|automatic furnace|auto ?furnace)", true},
             {"canefarm", "(ฟาร์มอ้อย|ไร่อ้อย|อ้อยอัตโนมัติ|อ้อยออโต้|sugar ?cane farm|cane farm|auto ?sugar ?cane)", false},
+            {"bamboofarm", "(ฟาร์มไผ่|ฟาร์มต้นไผ่|ฟาร์มหน่อไม้|ไร่ไผ่|ไผ่อัตโนมัติ|ไผ่ออโต้|bamboo ?farm|auto ?bamboo)", false},
+            {"cactusfarm", "(ฟาร์มกระบองเพชร|ฟาร์มแคคตัส|ไร่กระบองเพชร|กระบองเพชรอัตโนมัติ|cactus ?farm|cacti ?farm|auto ?cactus)", false},
             {"music", "(เครื่องเล่นเพลง|เครื่องทำเพลง|เครื่องดนตรีเรดสโตน|กล่องดนตรี|เพลงโน้ตบล็อก|เพลงโน๊ตบล็อก|เพลงโน้ตบล็อค|เพลงเรดสโตน|note ?block (?:song|music|player|machine)|music (?:box|machine|player)|song (?:player|machine)|noteblock song|redstone music)", false},
             {"fruitfarm", "(ฟาร์มฟักทอง|ฟาร์มแตงโม|ฟาร์มแตง|ไร่ฟักทอง|ไร่แตงโม|ฟักทองอัตโนมัติ|แตงโมอัตโนมัติ|pumpkin farm|melon farm|auto ?pumpkin|auto ?melon)", false},
             {"chickencooker", "(เครื่องอบไก่|เครื่องย่างไก่|ที่อบไก่|อบไก่อัตโนมัติ|ย่างไก่อัตโนมัติ|ไก่สุกอัตโนมัติ|ไก่ย่างอัตโนมัติ|ฟาร์มไก่(?:สุก|ย่าง|อบ|อัตโนมัติ|ออโต้)|ฟาร์มไข่ไก่อัตโนมัติ|chicken cooker|cooked chicken farm|auto(?:matic)? chicken farm|chicken farm auto)", true},
@@ -558,6 +560,13 @@ public final class Nlu {
             if (hm != null) {
                 o.w = Math.max(2, Math.min(10, Integer.parseInt(hm.group(1))));
                 said.add(new L(o.w + " ห้อง", o.w + " cells"));
+            }
+        }
+        if ("cactusfarm".equals(o.type)) {
+            Matcher cm = match("(\\d+)\\s*(?:ต้น|อัน|ช่อง|cacti|cactus(?:es)?|plants?)", n);
+            if (cm != null) {
+                o.w = Math.max(2, Math.min(14, Integer.parseInt(cm.group(1))));
+                said.add(new L(o.w + " ต้น", o.w + " cacti"));
             }
         }
         if ("honeyfarm".equals(o.type)) {

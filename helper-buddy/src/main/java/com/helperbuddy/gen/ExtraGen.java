@@ -64,6 +64,8 @@ public final class ExtraGen {
             {"chickencooker", "เครื่องอบไก่อัตโนมัติ", "Chicken cooker"},
             {"tradinghall", "ห้องค้าขายชาวบ้าน", "Villager trading hall"},
             {"honeyfarm", "ฟาร์มน้ำผึ้ง", "Honey farm"},
+            {"bamboofarm", "ฟาร์มไผ่อัตโนมัติ", "Auto bamboo farm"},
+            {"cactusfarm", "ฟาร์มกระบองเพชร", "Cactus farm"},
             {"secrethouse", "บ้านลับ (ประตูลับ)", "Secret house (hidden door)"},
             {"basement", "บ้านมีเบสเมนต์", "House with a basement"},
             {"storage", "บ้านเก็บของ", "Storage house"},
@@ -896,6 +898,8 @@ public final class ExtraGen {
             case "chickencooker":
             case "tradinghall":
             case "honeyfarm":
+            case "bamboofarm":
+            case "cactusfarm":
                 return RedstoneGen.generate(o);
             case "igloo":
                 return igloo(o);

@@ -214,6 +214,7 @@ final class RedstoneSmoke {
         for (int x = 1; x <= 9; x++)
             SmokeTest.check(l.getBlockEntity(toWorld(crops, x, 1, 0)) instanceof Container c && c.getItem(0).is(Items.WATER_BUCKET), "the crop farm's dispensers hold water");
         buildBatchB(l, base);
+        buildBatchC(l, base);
         // super smelter: raw iron on top, coal at the back
         put(l, find(smelter, smelterPlan, "chest", 4), new ItemStack(Items.RAW_IRON, 8));
         put(l, find(smelter, smelterPlan, "chest", 3), new ItemStack(Items.COAL, 4));
@@ -422,6 +423,7 @@ final class RedstoneSmoke {
 
     static void verifyFarms(ServerLevel l) {
         verifyBatchB(l);
+        verifyBatchC(l);
         int ironGot = count(l, toWorld(iron, 3, 1, 9), Items.IRON_INGOT);
         for (Gen.Blk b : ironPlan.blocks)
             if (b.id.endsWith("hopper")) ironGot += count(l, toWorld(iron, b.x, b.y, b.z), Items.IRON_INGOT);
@@ -545,6 +547,82 @@ final class RedstoneSmoke {
         BlockPos d = toWorld(cooker, 2, 1, 4);
         put(l, d, new ItemStack(Items.EGG, 1));
         l.getBlockEntity(d).setChanged();
+    }
+
+    // ------------------------------------------------------------------ bamboo farm, cactus farm
+    static BlockPos bamboo, cactus;
+    static Gen.Plan bambooPlan, cactusPlan;
+
+    static void buildBatchC(ServerLevel l, BlockPos base) {
+        bamboo = base.offset(-10, 120, 5);
+        cactus = base.offset(-30, 120, 5);
+        bambooPlan = plan("bamboofarm", null, 7);
+        cactusPlan = plan("cactusfarm", null, 5);
+        place(l, bamboo, bambooPlan);
+        place(l, cactus, cactusPlan);
+        for (Gen.Blk b : bambooPlan.blocks)
+            if (b.id.endsWith("observer") || b.id.endsWith(":piston"))
+                SmokeTest.check(l.getBlockState(toWorld(bamboo, b.x, b.y, b.z)).getValue(BlockStateProperties.FACING) == FACING.getOpposite(), b.id + " faces the bamboo");
+        int stalks = 0, cacti = 0;
+        for (Gen.Blk b : bambooPlan.blocks)
+            if (b.id.endsWith(":bamboo")) {
+                BlockPos c = toWorld(bamboo, b.x, b.y, b.z);
+                SmokeTest.check(l.getBlockState(c).is(Blocks.BAMBOO) && l.getBlockState(c.below()).is(Blocks.MUD), "bamboo planted on mud");
+                stalks++;
+            }
+        for (Gen.Blk b : cactusPlan.blocks)
+            if (b.id.endsWith(":cactus")) {
+                BlockPos c = toWorld(cactus, b.x, b.y, b.z);
+                SmokeTest.check(l.getBlockState(c).is(Blocks.CACTUS) && l.getBlockState(c.below()).is(Blocks.SAND), "cactus planted on sand");
+                SmokeTest.check(!l.getBlockState(c.above().relative(FACING.getOpposite())).isAir() || !l.getBlockState(c.above().relative(FACING)).isAir(), "a block hangs next to each cactus's second block");
+                cacti++;
+            }
+        HelperBuddy.LOG.info("[smoke] bamboo farm placed with {} stalks, cactus farm with {} cacti", stalks, cacti);
+        SmokeTest.check(stalks == 5 && cacti == 5, "the bamboo and cactus farms have the asked number of plants");
+    }
+
+    /** Grows the plants the way the game does: bone meal on the bamboo, random growth ticks on the cacti. */
+    static void tickBatchC(ServerLevel l, int t) {
+        if (t % 20 != 0 || bamboo == null) return;
+        for (Gen.Blk b : bambooPlan.blocks)
+            if (b.id.endsWith(":bamboo")) {
+                BlockPos c = toWorld(bamboo, b.x, b.y, b.z);
+                BlockState s = l.getBlockState(c);
+                if (s.getBlock() instanceof net.minecraft.world.level.block.BambooStalkBlock bb && bb.isValidBonemealTarget(l, c, s, false))
+                    bb.performBonemeal(l, l.random, c, s);
+            }
+        for (Gen.Blk b : cactusPlan.blocks)
+            if (b.id.endsWith(":cactus")) {
+                BlockPos c = toWorld(cactus, b.x, b.y, b.z);
+                BlockState s = l.getBlockState(c);
+                if (s.is(Blocks.CACTUS)) s.setValue(BlockStateProperties.AGE_15, 15).randomTick(l, c, l.random);
+            }
+    }
+
+    static void verifyBatchC(ServerLevel l) {
+        int got = count(l, find(bamboo, bambooPlan, "chest", 0), Items.BAMBOO), base = 0, tall = 0;
+        for (Gen.Blk b : bambooPlan.blocks) {
+            if (b.id.endsWith("hopper")) got += count(l, toWorld(bamboo, b.x, b.y, b.z), Items.BAMBOO);
+            if (b.id.endsWith(":bamboo")) {
+                BlockPos c = toWorld(bamboo, b.x, b.y, b.z);
+                if (l.getBlockState(c).is(Blocks.BAMBOO)) base++;
+                if (l.getBlockState(c.above(3)).is(Blocks.BAMBOO)) tall++;
+            }
+        }
+        int spines = count(l, find(cactus, cactusPlan, "chest", 0), Items.CACTUS), stand = 0, grown = 0;
+        for (Gen.Blk b : cactusPlan.blocks) {
+            if (b.id.endsWith("hopper")) spines += count(l, toWorld(cactus, b.x, b.y, b.z), Items.CACTUS);
+            if (b.id.endsWith(":cactus")) {
+                BlockPos c = toWorld(cactus, b.x, b.y, b.z);
+                if (l.getBlockState(c).is(Blocks.CACTUS)) stand++;
+                if (l.getBlockState(c.above()).is(Blocks.CACTUS)) grown++;
+            }
+        }
+        int loose = l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box(cactus, -1, -1, -1, 13, 4, 5)).size();
+        HelperBuddy.LOG.info("[smoke] bamboo farm: {} bamboo collected, {} of 5 stalks still rooted, {} grown past the piston; cactus farm: {} cactus collected, {} of 5 cacti standing, {} with a second block, {} items lying around",
+                got, base, tall, spines, stand, grown, loose);
+        SmokeTest.check(got >= 3 && base == 5 && tall == 0, "the bamboo farm cuts its bamboo into the chest and keeps the roots");
+        SmokeTest.check(spines >= 3 && stand == 5 && grown == 0, "the cactus farm breaks off what grows into the chest and keeps the cacti");
     }
 
     static void verifyBatchB(ServerLevel l) {
