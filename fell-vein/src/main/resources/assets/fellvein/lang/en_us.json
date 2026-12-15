@@ -1,0 +1,5 @@
+{
+  "entity.fellvein.falling_tree": "Falling Tree",
+  "fellvein.msg.axe_low": "Your axe would break felling this tree, so only one log was cut",
+  "fellvein.msg.pickaxe_low": "Your pickaxe is about to break, so the rest of the vein was left"
+}

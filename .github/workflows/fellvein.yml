@@ -1,0 +1,82 @@
+name: Fell & Vein (Forge 1.20.1)
+
+# Push a branch "fellvein/x.y.z" to build the Fell & Vein mod and test it in a real server and client.
+on:
+  push:
+    branches: [ "fellvein/**" ]
+  workflow_dispatch:
+
+concurrency:
+  group: fellvein-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test fell-vein
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: fell-vein
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          for try in 1 2 3 4; do
+            ./gradlew build --no-daemon --stacktrace 2>&1 | tee build.log && break
+            grep -q "Server returned HTTP response code: 5\|Connection reset\|Read timed out\|timeout (\|Could not GET\|Could not HEAD\|Failed to provision\|sha256 Invalid\|Could not resolve" build.log && [ $try -lt 4 ] || exit 1
+            echo "download failed, trying again"; sleep 45
+          done
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: fellvein-jar
+          path: fell-vein/build/libs/*.jar
+          if-no-files-found: error
+
+      - name: Server test (fell a tree, mine a vein)
+        run: |
+          mkdir -p run
+          echo "eula=true" > run/eula.txt
+          printf "online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\n" > run/server.properties
+          export FELLVEIN_SMOKETEST=true
+          timeout 1200 ./gradlew runServer --no-daemon > smoke.log 2>&1 || true
+          grep -a "FELLVEIN" run/logs/latest.log || true
+          tail -n 40 run/logs/latest.log || true
+          cp run/logs/latest.log server-latest.log
+          python3 ../tools/fellvein_check.py server-latest.log "FELLVEIN SMOKE OK"
+
+      - name: Client test (screenshots of the falling tree)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-utils > /dev/null
+          rm -rf run/saves/smoke && mkdir -p run/saves && cp -r run/world run/saves/smoke && rm -f run/saves/smoke/session.lock
+          printf "onboardAccessibility:false\npauseOnLostFocus:false\nrenderDistance:6\nsimulationDistance:6\ntutorialStep:none\njoinedFirstServer:true\nskipMultiplayerWarning:true\nnarrator:0\nguiScale:2\n" > run/options.txt
+          sed -i 's/earlyWindowControl *= *true/earlyWindowControl = false/' run/config/fml.toml || true
+          export FELLVEIN_CLIENTSMOKE=true LIBGL_ALWAYS_SOFTWARE=1
+          timeout 1800 xvfb-run -a -s "-screen 0 1280x800x24" ./gradlew runClient --no-daemon > client.log 2>&1 || true
+          cp run/logs/latest.log client-latest.log || true
+          grep -a "FELLVEIN" client-latest.log || true
+          tail -n 40 client-latest.log || true
+          python3 ../tools/fellvein_check.py client-latest.log "FELLVEIN CLIENT SMOKE OK"
+
+      - name: Upload logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fellvein-logs
+          path: |
+            fell-vein/*.log
+            fell-vein/run/screenshots/
+            fell-vein/run/crash-reports/
+          if-no-files-found: ignore
