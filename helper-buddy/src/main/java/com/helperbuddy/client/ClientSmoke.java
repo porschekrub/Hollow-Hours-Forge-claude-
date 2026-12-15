@@ -237,6 +237,34 @@ public final class ClientSmoke {
                 return t >= 34;
             });
         }
+        // every action variant (played by the server) and every fidget (played here) runs once, with a few screenshots
+        final String[] acts = com.helperbuddy.entity.AnimSet.actionAnims().toArray(new String[0]);
+        final String[] fid = com.helperbuddy.entity.AnimSet.FIDGETS;
+        final int total = acts.length + fid.length;
+        STEPS.add(t -> {
+            if (t == 0) server(sp -> {
+                clearHelpers(sp);
+                pin(sp);
+                helper = spawn(sp, origin.add(0, 0, 2.6), 2);
+            });
+            if (t == 5) lookAt = origin.add(0, 1.0, 2.6);
+            int i = (t - 10) / 12;
+            if (t >= 10 && i < total && (t - 10) % 12 == 0) {
+                if (i < acts.length) {
+                    String a = acts[i];
+                    server(sp -> {
+                        HelperEntity h = first(sp);
+                        if (h != null) h.actExact(a);
+                    });
+                } else {
+                    Minecraft mc = Minecraft.getInstance();
+                    if (helper != null && mc.level != null && mc.level.getEntity(helper.getId()) instanceof HelperEntity c) c.triggerAnim("fidget", fid[i - acts.length]);
+                }
+            }
+            if (t >= 10 && i < total && (t - 10) % 12 == 6 && i % 10 == 0) shot("anim_" + (i < acts.length ? acts[i] : fid[i - acts.length]));
+            if (t == 10 + 12 * total) HelperBuddy.LOG.info("[client smoke] played {} action and {} fidget animations", acts.length, fid.length);
+            return t >= 10 + 12 * total + 4;
+        });
         // screens
         STEPS.add(t -> {
             if (t == 0) server(sp -> {

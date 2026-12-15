@@ -51,6 +51,7 @@ public class ContractItem extends Item {
         //#endif
         HelperEntity.initNew(h, p);
         level.addFreshEntity(h);
+        h.greetSoon();
         ((ServerLevel) level).sendParticles(ParticleTypes.HAPPY_VILLAGER, h.getX(), h.getY() + 1, h.getZ(), 20, 0.4, 0.6, 0.4, 0);
         level.playSound(null, at, SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 0.8f, 1.4f);
         if (!p.getAbilities().instabuild) ctx.getItemInHand().shrink(1);

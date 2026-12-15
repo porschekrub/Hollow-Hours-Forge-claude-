@@ -1483,6 +1483,7 @@ public final class Talk {
             return;
         }
         Say.hint(p, "กำลังคิด...", "thinking...");
+        h.act("think");
         String who = AiBridge.who();
         boolean tools = !NO_TOOLS.contains(who);
         String tail = "\nReply language: " + lang(p, text) + ". The helper is called " + h.helperName() + ". Helper status: " + h.mode().label(false) + ", health " + (int) h.shownHp() + "/" + h.maxHp()

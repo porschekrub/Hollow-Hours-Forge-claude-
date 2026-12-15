@@ -104,6 +104,7 @@ public final class FarmJob {
                 l.playSound(null, p, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 0.8f, 1f);
                 h.swing(InteractionHand.MAIN_HAND);
                 planted++;
+                if (planted % 3 == 1) h.act("plant");
                 h.addXp(0.2f);
             }
             case "till" -> {

@@ -474,10 +474,20 @@ public class HelperEntity extends PathfinderMob implements GeoEntity {
             boolean spoke = brain().cooldown("hitByOwner", 20 * 8) && getRandom().nextInt(3) == 0;
             if (spoke) brain().antics().quip("hitByOwner");
             brain().pranks().hitByOwner(!spoke);
+            if (tickCount - lastTapAnim > 20) {
+                lastTapAnim = tickCount;
+                act(feelings().mood < -25 ? "grumble" : getRandom().nextInt(3) == 0 ? "tease" : "giggle");
+            }
             return false;
         }
         boolean r = super.hurt(src, amount);
-        if (r && !isKO()) brain().combat().onHurt(src);
+        if (r && !isKO()) {
+            brain().combat().onHurt(src);
+            if (tickCount - lastHurtAnim > 30) {
+                lastHurtAnim = tickCount;
+                act("hurt");
+            }
+        }
         return r;
     }
 
@@ -605,7 +615,11 @@ public class HelperEntity extends PathfinderMob implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide && tickCount % 20 == 0) applyLevelStats();
+        if (level().isClientSide) clientAnims();
+        else {
+            if (tickCount % 20 == 0) applyLevelStats();
+            if (helloIn > 0 && --helloIn == 0) act("hello");
+        }
     }
 
     // ------------------------------------------------------------------ interaction
@@ -616,6 +630,7 @@ public class HelperEntity extends PathfinderMob implements GeoEntity {
         ServerPlayer sp = (ServerPlayer) p;
         if (ownerId == null) {
             setOwner(p);
+            act("hello");
             Say.to(p, this, "สวัสดีครับ! ตั้งแต่นี้ผมเป็นผู้ช่วยของคุณแล้ว", "Hi! I'm your helper from now on");
         }
         if (!isOwner(p)) {
@@ -725,42 +740,97 @@ public class HelperEntity extends PathfinderMob implements GeoEntity {
     }
 
     // ------------------------------------------------------------------ GeckoLib
-    static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.helper.idle");
-    static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.helper.walk");
-    static final RawAnimation RUN = RawAnimation.begin().thenLoop("animation.helper.run");
     static final RawAnimation KO_ANIM = RawAnimation.begin().thenLoop("animation.helper.ko");
-    static final RawAnimation SIT = RawAnimation.begin().thenLoop("animation.helper.sit");
     static final RawAnimation SWIM = RawAnimation.begin().thenLoop("animation.helper.swim");
     static final RawAnimation WORK = RawAnimation.begin().thenLoop("animation.helper.work");
+    static final java.util.Map<String, RawAnimation> LOOPS = new java.util.HashMap<>();
+
+    static RawAnimation loop(String name) {
+        return LOOPS.computeIfAbsent(name, n -> RawAnimation.begin().thenLoop(AnimSet.PREFIX + n));
+    }
+
+    final java.util.Random animRng = new java.util.Random();
+    final java.util.Deque<String> recentActs = AnimSet.history();
+    // client side: the current idle/walk/run/sit style and the next fidget
+    int idleIx = -1, walkIx = -1, runIx = -1, sitIx = -1;
+    long styleAt, fidgetAt = 100;
+    final java.util.Deque<String> recentFidgets = AnimSet.history();
+    // server side
+    int helloIn, lastJumpAnim = -1000, lastHurtAnim = -1000, lastTapAnim = -1000;
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar reg) {
         reg.add(new AnimationController<>(this, "body", 4, s -> {
             if (isKO()) return s.setAndContinue(KO_ANIM);
-            if (isSitting()) return s.setAndContinue(SIT);
+            if (isSitting()) return s.setAndContinue(loop(AnimSet.SITS[Math.max(0, sitIx)]));
             if (isInWater()) return s.setAndContinue(SWIM);
             double sp = s.getLimbSwingAmount();
-            if (sp > 0.55) return s.setAndContinue(RUN);
-            if (sp > 0.05) return s.setAndContinue(WALK);
-            return s.setAndContinue(IDLE);
+            if (sp > 0.05 && mode() == Mode.GUIDE) return s.setAndContinue(loop(AnimSet.LEAD));
+            if (sp > 0.05 && isShiftKeyDown()) return s.setAndContinue(loop("walk_tiptoe"));
+            if (sp > 0.55) return s.setAndContinue(loop(AnimSet.RUNS[Math.max(0, runIx)]));
+            if (sp > 0.05) return s.setAndContinue(loop(AnimSet.WALKS[Math.max(0, walkIx)]));
+            return s.setAndContinue(loop(AnimSet.IDLES[Math.max(0, idleIx)]));
         }));
+        AnimationController<HelperEntity> fidget = new AnimationController<>(this, "fidget", 3, s -> PlayState.STOP);
+        for (String f : AnimSet.FIDGETS) fidget.triggerableAnim(f, RawAnimation.begin().thenPlay(AnimSet.PREFIX + f));
+        reg.add(fidget);
         reg.add(new AnimationController<>(this, "arms", 2, s -> {
             if (isKO()) return PlayState.STOP;
             if (isWorking()) return s.setAndContinue(WORK);
             return PlayState.STOP;
         }));
-        reg.add(new AnimationController<>(this, "action", 1, s -> PlayState.STOP)
-                .triggerableAnim("swing", RawAnimation.begin().thenPlay("animation.helper.swing"))
-                .triggerableAnim("attack", RawAnimation.begin().thenPlay("animation.helper.attack"))
-                .triggerableAnim("place", RawAnimation.begin().thenPlay("animation.helper.place"))
-                .triggerableAnim("eat", RawAnimation.begin().thenPlay("animation.helper.eat"))
-                .triggerableAnim("wave", RawAnimation.begin().thenPlay("animation.helper.wave"))
-                .triggerableAnim("cheer", RawAnimation.begin().thenPlay("animation.helper.cheer"))
-                .triggerableAnim("shoot", RawAnimation.begin().thenPlay("animation.helper.shoot")));
+        AnimationController<HelperEntity> action = new AnimationController<>(this, "action", 1, s -> PlayState.STOP);
+        for (String a : AnimSet.actionAnims()) action.triggerableAnim(a, RawAnimation.begin().thenPlay(AnimSet.PREFIX + a));
+        reg.add(action);
     }
 
-    public void act(String anim) {
-        if (!level().isClientSide) triggerAnim("action", anim);
+    /** Plays an action ("cheer", "hello", "mine" ...): one of its variants, not the ones it just did. */
+    public void act(String what) {
+        if (level().isClientSide) return;
+        String kind = AnimSet.kindOf(what);
+        String v = kind == null ? null : AnimSet.pick(kind, animRng, recentActs, 3);
+        if (v != null) triggerAnim("action", v);
+    }
+
+    /** Picks a variant of an action without playing it (to repeat the same one during a long job). */
+    public String pickAnim(String kind) {
+        return AnimSet.pick(kind, animRng, recentActs, 3);
+    }
+
+    /** Plays exactly this action variant. */
+    public void actExact(String anim) {
+        if (!level().isClientSide && anim != null && AnimSet.kindOf(anim) != null) triggerAnim("action", anim);
+    }
+
+    /** Waves hello in a moment (once the players near it can see it). */
+    public void greetSoon() {
+        helloIn = 12;
+    }
+
+    void clientAnims() {
+        long now = tickCount;
+        if (now >= styleAt) {
+            idleIx = AnimSet.nextStyle(AnimSet.IDLES.length, idleIx, animRng);
+            walkIx = AnimSet.nextStyle(AnimSet.WALKS.length - 1, walkIx, animRng); // the last walk (tiptoe) is for sneaking
+            runIx = AnimSet.nextStyle(AnimSet.RUNS.length, runIx, animRng);
+            sitIx = AnimSet.nextStyle(AnimSet.SITS.length, sitIx, animRng);
+            styleAt = now + AnimSet.styleTicks(animRng);
+        }
+        boolean still = !isKO() && !isSitting() && !isWorking() && !isInWater() && onGround() && walkAnimation.speed() < 0.05f && mode() != Mode.GUIDE && !scary();
+        if (!still) fidgetAt = Math.max(fidgetAt, now + 60);
+        else if (now >= fidgetAt) {
+            triggerAnim("fidget", AnimSet.pickFrom(AnimSet.FIDGETS, animRng, recentFidgets, 4));
+            fidgetAt = now + AnimSet.fidgetTicks(animRng);
+        }
+    }
+
+    @Override
+    public void jumpFromGround() {
+        super.jumpFromGround();
+        if (!level().isClientSide && !isWorking() && tickCount - lastJumpAnim > 60 && getRandom().nextInt(3) == 0) {
+            lastJumpAnim = tickCount;
+            act("jump");
+        }
     }
 
     @Override

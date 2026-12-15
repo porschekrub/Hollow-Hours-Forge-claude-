@@ -32,6 +32,8 @@ public final class Breaker {
     BlockState state;
     float progress, perTick;
     int lastStage = -1;
+    /** The swing it repeats while breaking this block (mine, chop or dig, by the block). */
+    String swingAnim;
     /** Called with the broken block's state when it is done. */
     @Nullable
     Consumer<BlockState> done;
@@ -86,6 +88,7 @@ public final class Breaker {
         progress = 0;
         lastStage = -1;
         done = onDone;
+        swingAnim = h.pickAnim(s.is(BlockTags.LOGS) ? "chop" : s.is(BlockTags.MINEABLE_WITH_SHOVEL) ? "dig" : s.is(BlockTags.MINEABLE_WITH_PICKAXE) ? "mine" : "swing");
         h.getNavigation().stop();
         h.setWorking(true);
         return true;
@@ -103,7 +106,7 @@ public final class Breaker {
         progress += perTick;
         if (h.tickCount % 5 == 0) {
             h.swing(InteractionHand.MAIN_HAND);
-            h.act("swing");
+            if (h.tickCount % 10 == 0) h.actExact(swingAnim);
             h.level().playSound(null, pos, state.getSoundType(h.level(), pos, h).getHitSound(), SoundSource.BLOCKS, 0.5f, 0.8f);
         }
         int stage = (int) (progress * 10f);

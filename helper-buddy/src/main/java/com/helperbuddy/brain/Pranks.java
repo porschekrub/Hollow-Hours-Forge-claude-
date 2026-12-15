@@ -87,9 +87,12 @@ public final class Pranks {
         boolean wasDown = before == MoodCore.Feel.SULKY || before == MoodCore.Feel.ANGRY;
         boolean isDown = after == MoodCore.Feel.SULKY || after == MoodCore.Feel.ANGRY;
         if (wasDown && !isDown && (heard.sorry() || heard.praise() || heard.pet())) return say(p, MoodCore.madeUpLine(f.trait(), rnd()));
-        if (heard.insult() && b.cooldown("hurtLine", 20 * 20)) return say(p, MoodCore.hurtLine(f.trait(), rnd()));
+        if (heard.insult() && b.cooldown("hurtLine", 20 * 20)) {
+            h.act("sulk");
+            return say(p, MoodCore.hurtLine(f.trait(), rnd()));
+        }
         if ((heard.praise() || heard.pet()) && !heard.insult() && b.cooldown("happyLine", 20 * 30)) {
-            h.act("cheer");
+            h.act(rnd().nextInt(3) == 0 ? "flex" : "cheer");
             return say(p, MoodCore.happyLine(f.trait(), rnd()));
         }
         if (heard.sorry() && !wasDown && b.cooldown("sorryLine", 20 * 20))
@@ -140,7 +143,7 @@ public final class Pranks {
         }
         if (!p.getAbilities().instabuild) held.shrink(1);
         f.add(fav ? 40 : 20, fav ? 4 : 2);
-        h.act("cheer");
+        h.act("gift");
         if (h.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HEART, h.getX(), h.getY() + 1.4, h.getZ(), fav ? 6 : 3, 0.3, 0.2, 0.3, 0);
         String name = one.getHoverName().getString();
         if (wasDown && f.mood >= -25) say(p, MoodCore.madeUpLine(f.trait(), rnd()));
@@ -162,6 +165,7 @@ public final class Pranks {
             f.refusals.addLast(now);
             f.refusedText = text;
             f.refusedAt = now;
+            h.act("refuse");
             say(p, MoodCore.refuseLine(f.trait(), f.mood, rnd()));
             if (recent == 0 || rnd().nextInt(3) == 0) {
                 String[] hint = MoodCore.makeUpHint(rnd());
@@ -171,6 +175,8 @@ public final class Pranks {
         }
         f.refusedAt = -1;
         f.refusedText = "";
+        if (a == MoodCore.Answer.GRUMBLE) h.act("grumble");
+        else if (rnd().nextInt(3) == 0) h.act("yes");
         if (a == MoodCore.Answer.GRUMBLE && h.settings.get("chatty")) say(p, MoodCore.grumbleLine(f.trait(), rnd()));
         // asking nicely while it sulks softens it a bit
         if ((insisted || heard.please()) && f.mood < 0) f.add(6, 0);
@@ -299,6 +305,7 @@ public final class Pranks {
         }
         if (now >= until) {
             h.setShiftKeyDown(false);
+            h.act("sulk");
             say(o, new String[] {"ไม่มาหาผมเลยอ่ะ แอบตั้งนาน เบื่อละ", "You never came looking for me. Boring!"});
             doing = Kind.NONE;
         }
@@ -329,6 +336,7 @@ public final class Pranks {
         scaryUntil = h.level().getGameTime() + 20 * 3;
         if (h.onGround()) h.setDeltaMovement(h.getDeltaMovement().add(0, 0.42, 0));
         b.mover().look(o.getEyePosition());
+        h.act("boo");
         h.level().playSound(null, h.blockPosition(), SoundEvents.ZOMBIE_AMBIENT, SoundSource.NEUTRAL, 1.2f, 0.6f);
         h.level().playSound(null, h.blockPosition(), SoundEvents.ENDERMAN_STARE, SoundSource.NEUTRAL, 0.6f, 1.4f);
         if (h.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.SQUID_INK, h.getX(), h.getY() + 1, h.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
@@ -385,6 +393,7 @@ public final class Pranks {
         h.heal(ate);
         f().add(4 * ate, 0);
         Prank.last = "cake " + ate;
+        h.act(ate >= 3 ? "laugh" : "eat");
         if (h.settings.get("chatty")) say(o, ate >= 3 ? new String[] {"(ปากเลอะครีม) ...เค้กอะไร? ไม่เห็นมีเลย", "(cream all over its face) ...what cake? Never saw one."}
                 : new String[] {"ขอชิมเค้กนิดนึงนะ อร่อยมาก อิอิ", "Just a tiny bite of cake, hehe. So good."});
         doing = Kind.NONE;
@@ -444,8 +453,8 @@ public final class Pranks {
         Item fav = BuiltInRegistries.ITEM.get(HelperBuddy.rl(f().favourite));
         String name = new ItemStack(fav).getHoverName().getString();
         Prank.last = "beg";
+        h.act("beg");
         if (!h.settings.get("chatty")) return true;
-        h.act("cheer");
         return say(o, rnd().nextBoolean() ? new String[] {"ขอ " + name + " หน่อยได้ไหม นะๆๆ (ถือไว้แล้วคลิกขวาที่ผมเลย)", "Can I have a " + name + "? Pleeease? (hold it and right-click me)"}
                 : new String[] {"อยากได้ " + name + " จัง... ใครใจดีให้หน่อย", "I really want a " + name + "... anyone kind enough?"});
     }
@@ -455,6 +464,7 @@ public final class Pranks {
         int now = Math.floorMod(was + 1 + rnd().nextInt(HelperEntity.SKINS - 1), HelperEntity.SKINS);
         h.setSkin(now);
         Prank.last = "outfit";
+        h.act("spin");
         if (h.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.POOF, h.getX(), h.getY() + 1, h.getZ(), 10, 0.3, 0.5, 0.3, 0.02);
         if (h.settings.get("chatty")) say(o, new String[] {"เปลี่ยนชุดใหม่เป็น" + h.outfitName(true) + " สวยไหม?", "New look: " + h.outfitName(false) + ". Cute, right?"});
         return true;

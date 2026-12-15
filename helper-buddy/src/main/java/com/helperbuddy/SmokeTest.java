@@ -76,6 +76,7 @@ public final class SmokeTest {
             h.moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0, 0);
             HelperEntity.initNew(h, null);
             level.addFreshEntity(h);
+            animChecks(h);
             h.setTool(new ItemStack(Items.IRON_PICKAXE));
             for (ItemStack st : new ItemStack[] {new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_SHOVEL), new ItemStack(Items.IRON_HOE), new ItemStack(Items.TORCH, 64),
                     new ItemStack(Items.BREAD, 16), new ItemStack(Items.COAL, 16), new ItemStack(Items.WHEAT_SEEDS, 16), new ItemStack(Items.OAK_LOG, 16), new ItemStack(Items.RAW_IRON, 4)})
@@ -820,6 +821,59 @@ public final class SmokeTest {
         check(g.trait == com.helperbuddy.talk.MoodCore.Trait.SHY && g.mood == -33 && g.bond == 77 && g.sulk == 1 && g.pranks && g.favourite.equals(f.favourite), "feelings are saved");
         check(!com.helperbuddy.talk.MoodCore.forAi(com.helperbuddy.talk.MoodCore.Trait.GRUMPY, -50, 30, 2, true, "minecraft:cake").isEmpty(), "the AI hears the mood");
         HelperBuddy.LOG.info("[smoke] moods: characters, sulking, making up and saving work ({} of 400 furious asks refused)", refused);
+    }
+
+    /** Every animation the helper plays is in its animation file, uses only bones its model has, and the picks rarely repeat. */
+    static void animChecks(HelperEntity h) {
+        com.google.gson.JsonObject anims, geo;
+        try (java.io.Reader r = new java.io.InputStreamReader(SmokeTest.class.getResourceAsStream("/assets/helperbuddy/animations/entity/helper.animation.json"), java.nio.charset.StandardCharsets.UTF_8);
+             java.io.Reader g = new java.io.InputStreamReader(SmokeTest.class.getResourceAsStream("/assets/helperbuddy/geo/entity/helper.geo.json"), java.nio.charset.StandardCharsets.UTF_8)) {
+            anims = com.google.gson.JsonParser.parseReader(r).getAsJsonObject().getAsJsonObject("animations");
+            geo = com.google.gson.JsonParser.parseReader(g).getAsJsonObject();
+        } catch (Exception e) {
+            throw new IllegalStateException("check failed: animation files load", e);
+        }
+        Set<String> bones = new HashSet<>();
+        for (com.google.gson.JsonElement gm : geo.getAsJsonArray("minecraft:geometry"))
+            for (com.google.gson.JsonElement b : gm.getAsJsonObject().getAsJsonArray("bones")) bones.add(b.getAsJsonObject().get("name").getAsString());
+        Set<String> missing = new TreeSet<>(), badBones = new TreeSet<>();
+        for (String a : com.helperbuddy.entity.AnimSet.allAnims()) {
+            com.google.gson.JsonObject an = anims.getAsJsonObject(com.helperbuddy.entity.AnimSet.PREFIX + a);
+            if (an == null) {
+                missing.add(a);
+                continue;
+            }
+            if (an.has("bones")) for (String b : an.getAsJsonObject("bones").keySet()) if (!bones.contains(b)) badBones.add(a + ":" + b);
+        }
+        check(missing.isEmpty(), "animations missing from the file: " + missing);
+        check(badBones.isEmpty(), "animations move bones the model lacks: " + badBones);
+        java.util.Random r = new java.util.Random(7);
+        for (String kind : com.helperbuddy.entity.AnimSet.ACTIONS.keySet()) {
+            java.util.Deque<String> hist = com.helperbuddy.entity.AnimSet.history();
+            String last = null;
+            Set<String> seen = new HashSet<>();
+            for (int i = 0; i < 60; i++) {
+                String v = com.helperbuddy.entity.AnimSet.pick(kind, r, hist, 3);
+                check(v != null, "a variant for " + kind);
+                if (com.helperbuddy.entity.AnimSet.ACTIONS.get(kind).length > 1) check(!v.equals(last), kind + " played the same variant twice in a row");
+                last = v;
+                seen.add(v);
+            }
+            check(seen.size() == com.helperbuddy.entity.AnimSet.ACTIONS.get(kind).length, "every variant of " + kind + " comes up");
+        }
+        java.util.Deque<String> fh = com.helperbuddy.entity.AnimSet.history();
+        java.util.List<String> got = new java.util.ArrayList<>();
+        for (int i = 0; i < 200; i++) got.add(com.helperbuddy.entity.AnimSet.pickFrom(com.helperbuddy.entity.AnimSet.FIDGETS, r, fh, 4));
+        for (int i = 1; i < got.size(); i++)
+            for (int k = Math.max(0, i - 4); k < i; k++) check(!got.get(i).equals(got.get(k)), "a fidget came back within 4 picks: " + got.get(i));
+        for (int i = 0; i < 50; i++) check(com.helperbuddy.entity.AnimSet.nextStyle(5, i % 5, r) != i % 5, "a new style differs from the last");
+        check(com.helperbuddy.entity.AnimSet.kindOf("cheer_flip").equals("cheer") && com.helperbuddy.entity.AnimSet.kindOf("nonsense") == null, "variants know their kind");
+        // the server side plays every kind without trouble
+        for (String kind : com.helperbuddy.entity.AnimSet.ACTIONS.keySet()) h.act(kind);
+        for (String a : com.helperbuddy.entity.AnimSet.actionAnims()) h.actExact(a);
+        h.greetSoon();
+        HelperBuddy.LOG.info("[smoke] animations: {} kinds of action, {} variants, {} fidgets, all in the file", com.helperbuddy.entity.AnimSet.ACTIONS.size(),
+                com.helperbuddy.entity.AnimSet.actionAnims().size(), com.helperbuddy.entity.AnimSet.FIDGETS.length);
     }
 
     static void check(boolean ok, String what) {

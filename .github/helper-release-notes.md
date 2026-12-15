@@ -1,7 +1,15 @@
-**Helper Buddy 2.20.1 — Minecraft Java 1.20.1, Forge 47.x** (put the jar in your `mods` folder; GeckoLib is inside)
-**Helper Buddy 2.20.1 — Minecraft Java 1.20.1, Forge 47.x** (ใส่ไฟล์ในโฟลเดอร์ `mods` ได้เลย GeckoLib อยู่ในไฟล์แล้ว)
+**Helper Buddy 2.21.0 — Minecraft Java 1.20.1, Forge 47.x** (put the jar in your `mods` folder; GeckoLib is inside)
+**Helper Buddy 2.21.0 — Minecraft Java 1.20.1, Forge 47.x** (ใส่ไฟล์ในโฟลเดอร์ `mods` ได้เลย GeckoLib อยู่ในไฟล์แล้ว)
 
 Other loaders and Minecraft versions: the last full release (v2.17.0). / ตัวโหลดอื่นและเวอร์ชันอื่น: ดู release เต็มล่าสุด (v2.17.0)
+
+**2.21.0 — lots of new moves, and the AI picks the tested designs**
+- **Around 80 new animations, several of each, picked at random so it rarely repeats.** It waves hello when you place it (jump wave, bow, salute, spin), changes how it stands, walks and runs every so often (sway, arms crossed, skip, swagger, ninja run, happy run), runs ahead beckoning when it shows you the way, tiptoes when it sneaks up, and jumps with style. Every job has its own moves: mining, chopping, digging, placing, planting, crafting, fishing, eating, fighting, getting hurt. Moods too: cheering (pump, clap, backflip, dance), laughing, thinking, nodding, refusing, grumbling, sulking with its back turned, hugging a gift, begging, "boo!" when it pranks you. Standing around it fidgets on its own: stretch, yawn, sneeze, look around, check its backpack, air guitar, juggle, moonwalk, yoga, blow a raspberry and more.
+  **ท่าใหม่ราว 80 ท่า แต่ละอย่างมีหลายแบบ สุ่มไม่ค่อยซ้ำ** วางลงมาจะโบกมือทักทาย (กระโดดโบก โค้ง ตะเบ๊ะ หมุนตัว) ท่ายืน เดิน วิ่งเปลี่ยนไปเรื่อยๆ (โยกตัว กอดอก เดินกระโดด เดินกร่าง วิ่งนินจา วิ่งชูมือ) ตอนนำทางจะวิ่งนำพร้อมกวักมือเรียก ตอนย่องจะเขย่ง และกระโดดมีท่า งานทุกอย่างมีท่าของมัน: ขุดแร่ ตัดไม้ ขุดดิน วางบล็อก ปลูกผัก คราฟต์ ตกปลา กิน ต่อสู้ โดนตี อารมณ์ก็มี: เชียร์ (ชูกำปั้น ปรบมือ ตีลังกา เต้น) หัวเราะ คิด พยักหน้า ปฏิเสธ บ่น หันหลังงอน กอดของขวัญ อ้อนขอของ และ "แฮ่!" ตอนแกล้ง ยืนว่างๆ ก็ทำท่าเองด้วย: บิดขี้เกียจ หาว จาม มองซ้ายขวา ค้นกระเป๋า แอร์กีตาร์ โยนของเล่น มูนวอล์ก โยคะ แลบลิ้นปลิ้นตา และอีกเยอะ
+- **The AI builds the tested machines and houses**: when you ask for something that is one of the ready-made designs (iron farm, trading hall, bank, windmill ...), the AI now picks that design instead of making one up, and passes the size, the number of floors and extras like a pool.
+  **AI เลือกแบบที่เทสแล้ว**: ถ้าสั่งของที่มีแบบสำเร็จอยู่แล้ว (ฟาร์มเหล็ก ห้องค้าขาย ธนาคาร กังหันลม ...) AI จะเลือกแบบนั้นแทนการคิดแบบเอง และส่งขนาด จำนวนชั้น และของเสริมอย่างสระน้ำให้ด้วย
+- "build a nether fort" and "build a box house" are understood again without the AI.
+  "สร้างป้อมเนเธอร์" กับ "build a box house" เข้าใจได้อีกครั้งโดยไม่ต้องใช้ AI
 
 **2.20.1 — Ollama works without a key**
 - **Ollama (local AI) needs no key, and the helper now says what is really wrong.** Before, any failed AI request said "check the key", even with Ollama. Now it tells you which it is: Ollama is not running (the helper starts the copy it installed), the model is not downloaded (with the exact `ollama pull` command), it took too long, or the answer was empty.

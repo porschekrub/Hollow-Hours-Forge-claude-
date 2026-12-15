@@ -245,6 +245,7 @@ final class Skills {
             int wait = s.getBoolean("fast") ? 20 + h.getRandom().nextInt(20) : Math.max(60, 100 + h.getRandom().nextInt(500) - lure * 100);
             s.putLong("bite", now + wait);
             h.swing(InteractionHand.MAIN_HAND);
+            h.act("fish");
             l.playSound(null, h.blockPosition(), SoundEvents.FISHING_BOBBER_THROW, SoundSource.NEUTRAL, 0.5f, 0.4f / (h.getRandom().nextFloat() * 0.4f + 0.8f));
             return;
         }

@@ -474,6 +474,7 @@ public final class Navigator {
         h.jobs.put("guide", g);
         if (h.level() != p.level() || h.distanceTo(p) > 12) h.brain().mover().bringTo(p);
         h.setMode(Mode.GUIDE);
+        h.act("beckon");
     }
 
     /** One tick of leading the owner. */

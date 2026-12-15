@@ -109,6 +109,7 @@ public final class Crafter {
     /** Crafts up to `n` of `target`. */
     public static Result craft(HelperEntity h, Item target, int n, int depth) {
         Level l = h.level();
+        if (depth == 0) h.act("craft");
         List<CraftingRecipe> rs = recipesFor(l, target);
         if (rs.isEmpty()) return new Result(0, null);
         int made = 0;
