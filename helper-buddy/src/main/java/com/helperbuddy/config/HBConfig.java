@@ -5,6 +5,8 @@ import net.minecraftforge.common.ForgeConfigSpec;
 /** config/helperbuddy-common.toml */
 public final class HBConfig {
     public static final ForgeConfigSpec SPEC;
+    /** Only for the game's own tests: run after Forge has read the settings file again (it would undo their settings). */
+    public static volatile Runnable afterReload;
 
     public static final ForgeConfigSpec.IntValue SEARCH_RADIUS, MAX_HELPERS_PER_PLAYER, BUILD_SPEED_DEFAULT;
     public static final ForgeConfigSpec.IntValue HOUSE_COOLDOWN, BUSY_COOLDOWN, BUSY_HOUSES, BUSY_WINDOW;

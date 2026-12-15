@@ -50,6 +50,11 @@ public class HelperBuddy {
         //#if FORGE && MC<12100
         // Mods -> Helper Buddy -> Config: the house cooldown and the other settings
         if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) com.helperbuddy.client.SettingsScreen.registerConfigButton();
+        // Forge reads the settings file again a moment after it is written; the game's tests put their settings back then
+        modBus.addListener((net.minecraftforge.fml.event.config.ModConfigEvent.Reloading e) -> {
+            Runnable r = HBConfig.afterReload;
+            if (r != null && e.getConfig().getSpec() == HBConfig.SPEC) r.run();
+        });
         //#endif
         HBEvents.register(MinecraftForge.EVENT_BUS);
         MinecraftForge.EVENT_BUS.addListener(this::commands);

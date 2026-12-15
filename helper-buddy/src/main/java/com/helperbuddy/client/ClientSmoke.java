@@ -496,6 +496,7 @@ public final class ClientSmoke {
                 HBConfig.AI_BUILDS_PER_DAY.set(2);
                 if (AiDesign.ready() != AiDesign.Fail.NO_KEY) aiProblem[0] = "no key is not noticed";
                 HBConfig.AI_KEY.set("test-key");
+                HBConfig.afterReload = ClientSmoke::aiDesignOn;
                 if (AiDesign.ready() != null) aiProblem[0] = "a key is not enough to ask the AI";
                 if (AiDesign.fromReply(null, "java.net.http.HttpTimeoutException: request timed out", 32).fail() != AiDesign.Fail.TIMEOUT) aiProblem[0] = "a timeout is not told as one";
                 if (AiDesign.fromReply(null, "401 invalid x-api-key", 32).fail() != AiDesign.Fail.BAD_KEY) aiProblem[0] = "a refused key is not told as one";
@@ -550,6 +551,7 @@ public final class ClientSmoke {
                 shot("build_ai_dragon");
                 server(sp -> {
                     AiBridge.stub = null;
+                    HBConfig.afterReload = null;
                     HBConfig.AI_ENABLED.set((Boolean) saved[0]);
                     HBConfig.AI_FOR_BUILDING.set((Boolean) saved[1]);
                     HBConfig.AI_PROVIDER.set((String) saved[2]);
@@ -596,6 +598,7 @@ public final class ClientSmoke {
                 HBConfig.AI_URL.set("");
                 HBConfig.AI_MODEL.set("");
                 HBConfig.AI_COMMANDS_PER_DAY.set(3);
+                HBConfig.afterReload = ClientSmoke::aiOrdersOn;
             });
             // the settings are put again right before each order: Forge reloads the settings file a moment after any
             // save (the game's or an earlier step's), which can quietly put back what the file held
@@ -671,6 +674,7 @@ public final class ClientSmoke {
                 server(sp -> {
                     AiBridge.stub = null;
                     clearHelpers(sp);
+                    HBConfig.afterReload = null;
                     HBConfig.AI_ENABLED.set((Boolean) ordSaved[0]);
                     HBConfig.AI_FOR_COMMANDS.set((Boolean) ordSaved[1]);
                     HBConfig.AI_PROVIDER.set((String) ordSaved[2]);
@@ -791,6 +795,7 @@ public final class ClientSmoke {
 
     /** The AI settings of the "build anything" step (a stand-in key; nothing leaves the game). */
     private static void aiDesignOn() {
+        HelperBuddy.LOG.info("[client smoke] AI design settings put (again)");
         HBConfig.AI_ENABLED.set(true);
         HBConfig.AI_FOR_BUILDING.set(true);
         HBConfig.AI_PROVIDER.set("anthropic");
