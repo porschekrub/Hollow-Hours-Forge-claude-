@@ -191,17 +191,24 @@ public final class SmokeTest {
                 ex.close();
             });
             fake.start();
-            HBConfig.AI_ENABLED.set(true);
-            HBConfig.AI_PROVIDER.set("ollama");
-            HBConfig.AI_KEY.set("");
-            HBConfig.AI_URL.set("http://127.0.0.1:" + fake.getAddress().getPort());
+            // the config file is written (and saved, so the file watcher's reload keeps these values) until they hold
+            String fakeUrl = "http://127.0.0.1:" + fake.getAddress().getPort();
+            for (int i = 0; i < 20; i++) {
+                HBConfig.AI_ENABLED.set(true);
+                HBConfig.AI_PROVIDER.set("ollama");
+                HBConfig.AI_KEY.set("");
+                HBConfig.AI_URL.set(fakeUrl);
+                HBConfig.SPEC.save();
+                Thread.sleep(250);
+                if (HBConfig.AI_ENABLED.get() && "ollama".equals(HBConfig.AI_PROVIDER.get()) && fakeUrl.equals(HBConfig.AI_URL.get())) break;
+            }
             com.helperbuddy.talk.AiBridge.reset();
             check(com.helperbuddy.talk.AiBridge.enabled(), "Ollama works without a key");
             check(com.helperbuddy.talk.AiDesign.ready() == null || !HBConfig.AI_FOR_BUILDING.get(), "AI designs with Ollama need no key");
             check(com.helperbuddy.talk.AiBridge.waitSeconds() >= 90, "a local model gets time to load");
             var msgs = java.util.List.of(new com.helperbuddy.talk.AiBridge.Msg("user", "ping"));
             // a thinking model is asked to answer at once
-            HBConfig.AI_MODEL.set("qwen3.5:4b");
+            ollamaModel("qwen3.5:4b");
             String r = com.helperbuddy.talk.AiBridge.send("test", msgs, 50, 0).get(20, java.util.concurrent.TimeUnit.SECONDS);
             check("OK".equals(r), "Ollama answers: " + r + " " + com.helperbuddy.talk.AiBridge.lastError);
             check(lastBody[0].contains("\"reasoning_effort\":\"none\""), "Ollama is asked not to think first: " + lastBody[0]);
@@ -209,26 +216,26 @@ public final class SmokeTest {
             var tr = com.helperbuddy.talk.AiBridge.sendTools("test", msgs, 50, 0).get(20, java.util.concurrent.TimeUnit.SECONDS);
             check(tr != null && com.helperbuddy.talk.AiTools.asCommands(tr).toString().contains("follow me"), "Ollama orders with tools: " + tr);
             // a model without a thinking switch: asked again without it
-            HBConfig.AI_MODEL.set("noswitch");
+            ollamaModel("noswitch");
             r = com.helperbuddy.talk.AiBridge.send("test", msgs, 50, 0).get(20, java.util.concurrent.TimeUnit.SECONDS);
             check("OK".equals(r) && com.helperbuddy.talk.AiBridge.thinkingSwitchRefused(), "a model without a thinking switch is asked again without it: " + r);
             tr = com.helperbuddy.talk.AiBridge.sendTools("test", msgs, 50, 0).get(20, java.util.concurrent.TimeUnit.SECONDS);
             check(tr != null && !tr.noTools() && !tr.calls().isEmpty(), "a model without a thinking switch still uses tools: " + tr);
             // a model that is not downloaded
-            HBConfig.AI_MODEL.set("missing");
+            ollamaModel("missing");
             r = com.helperbuddy.talk.AiBridge.send("test", msgs, 50, 0).get(20, java.util.concurrent.TimeUnit.SECONDS);
             String[] why = com.helperbuddy.talk.AiBridge.failText();
             check(r == null && "nomodel".equals(com.helperbuddy.talk.AiBridge.lastKind) && why[1].contains("ollama pull missing"), "a missing Ollama model is told as one: " + com.helperbuddy.talk.AiBridge.lastKind + " / " + why[1]);
             check(!why[0].toLowerCase().contains("key") && !why[1].toLowerCase().contains("key"), "no word of a key for Ollama: " + why[1]);
             check(com.helperbuddy.talk.AiDesign.message(com.helperbuddy.talk.AiDesign.Fail.NETWORK, "x")[1].contains("ollama pull missing"), "an AI design tells the missing model too");
             // an empty answer (all thinking, no words)
-            HBConfig.AI_MODEL.set("thinker");
+            ollamaModel("thinker");
             r = com.helperbuddy.talk.AiBridge.send("test", msgs, 50, 0).get(20, java.util.concurrent.TimeUnit.SECONDS);
             check(r == null && "empty".equals(com.helperbuddy.talk.AiBridge.lastKind), "an empty Ollama answer is told as one: " + com.helperbuddy.talk.AiBridge.lastKind);
             // nothing running there
             fake.stop(0);
             fake = null;
-            HBConfig.AI_MODEL.set("");
+            ollamaModel("");
             r = com.helperbuddy.talk.AiBridge.send("test", msgs, 50, 0).get(30, java.util.concurrent.TimeUnit.SECONDS);
             why = com.helperbuddy.talk.AiBridge.failText();
             check(r == null && "offline".equals(com.helperbuddy.talk.AiBridge.lastKind) && why[1].contains("not running"), "Ollama not running is told as such: " + com.helperbuddy.talk.AiBridge.lastKind + " / " + why[1]
@@ -244,13 +251,23 @@ public final class SmokeTest {
             HBConfig.AI_MODEL.set(model);
             HBConfig.AI_URL.set(url);
             HBConfig.AI_ENABLED.set(on);
+            HBConfig.SPEC.save();
             com.helperbuddy.talk.AiBridge.reset();
+        }
+    }
+
+    /** Sets the model and saves it, so a reload of the config file by its watcher keeps it. */
+    static void ollamaModel(String m) throws InterruptedException {
+        for (int i = 0; i < 20; i++) {
+            HBConfig.AI_MODEL.set(m);
+            HBConfig.SPEC.save();
+            Thread.sleep(150);
+            if (m.equals(HBConfig.AI_MODEL.get())) return;
         }
     }
 
     static void staticChecks() {
         aiToolChecks();
-        ollamaChecks();
         moodChecks();
         // every block of every building exists in Java
         Set<String> missing = new TreeSet<>();
@@ -519,6 +536,8 @@ public final class SmokeTest {
                 h.setMode(Mode.MINE);
             }
             if (t == 360) h.setMode(Mode.CHOP);
+            // after the start, when the config file is no longer being written and reloaded
+            if (t == 200) ollamaChecks();
             if (t == 380) RedstoneSmoke.build(server.overworld(), base);
             if (t == 400) RedstoneSmoke.start(server.overworld());
             if (t == 700) RedstoneSmoke.middle(server.overworld());
