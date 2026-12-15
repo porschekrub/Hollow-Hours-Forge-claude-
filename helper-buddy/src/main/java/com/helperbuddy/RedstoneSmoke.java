@@ -28,7 +28,7 @@ final class RedstoneSmoke {
     private RedstoneSmoke() {}
 
     static final Direction FACING = Direction.NORTH;
-    static BlockPos music, cane, smelter, fruit, cobble, fly, fly2, secret, sorter, iron, mobs, crops, cooker, hall, honey, reloaded;
+    static BlockPos music, cane, smelter, fruit, cobble, fly, fly2, secret, sorter, iron, mobs, crops, cooker, hall, honey;
     static Gen.Plan musicPlan, canePlan, smelterPlan, fruitPlan, cobblePlan, flyPlan, fly2Plan, secretPlan, sorterPlan, ironPlan, mobPlan, cropPlan, cookerPlan, hallPlan, honeyPlan;
     static com.helperbuddy.gen.SecretGen.Secret secretAt;
     static BlockPos tower;
@@ -194,21 +194,12 @@ final class RedstoneSmoke {
         place(l, iron, ironPlan);
         place(l, mobs, mobPlan);
         place(l, crops, cropPlan);
-        // the test world is peaceful, which removes every monster: the farm's own zombie stays
-        for (var z : l.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, box(iron, -2, -2, -2, 12, 14, 12)))
-            SmokeTest.check(z instanceof com.helperbuddy.entity.FarmZombie, "the iron farm's zombie is a farm zombie, kept on Peaceful");
-        // a farm zombie loaded from disk comes back as a plain zombie: it must be swapped before Peaceful removes it
-        BlockPos pz = iron.offset(30, 0, 0);
-        for (int dx = -1; dx <= 1; dx++)
-            for (int dz = -1; dz <= 1; dz++) l.setBlockAndUpdate(pz.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
-        var plain = net.minecraft.world.entity.EntityType.ZOMBIE.create(l);
-        plain.moveTo(pz.getX() + 0.5, pz.getY(), pz.getZ() + 0.5, 0f, 0f);
-        plain.setBaby(false);
-        plain.addTag(com.helperbuddy.brain.BuildJob.FARM_TAG);
-        plain.addTag("smoke_reloaded");
-        plain.setCustomName(net.minecraft.network.chat.Component.literal(com.helperbuddy.gen.RedstoneGen.FARM_ZOMBIE));
-        l.addFreshEntity(plain);
-        reloaded = pz;
+        // the test world is peaceful, which removes every monster: swap the farm's zombie for one that stays
+        for (var z : l.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, box(iron, -2, -2, -2, 12, 14, 12))) {
+            BlockPos at = z.blockPosition();
+            z.discard();
+            stayingZombie(l, at, com.helperbuddy.brain.BuildJob.FARM_TAG);
+        }
         for (int z = 1; z <= 8; z++) {
             SmokeTest.check(l.getBlockState(toWorld(iron, 1, 6, z)).is(Blocks.LAVA) && l.getBlockState(toWorld(iron, 3, 6, z)).is(Blocks.LAVA), "the iron farm's lava stays on its signs");
             SmokeTest.check(l.getBlockState(toWorld(iron, 2, 6, z)).getBlock() instanceof net.minecraft.world.level.block.CeilingHangingSignBlock, "the iron farm's hanging signs hold the lava apart");
@@ -423,9 +414,6 @@ final class RedstoneSmoke {
         HelperBuddy.LOG.info("[smoke] iron farm: {} villagers, {} zombie, {} villagers see the zombie, {} golems in the kill room; mob farm zombie:{}", villagers.size(), zs.size(), sees, golems, sb);
         SmokeTest.check(villagers.size() == 3 && zs.size() == 1, "the iron farm keeps its villagers and its zombie");
         SmokeTest.check(sees >= 1, "the iron farm's villagers can see the zombie");
-        var back = l.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, new net.minecraft.world.phys.AABB(reloaded).inflate(4), e -> e.getTags().contains("smoke_reloaded"));
-        HelperBuddy.LOG.info("[smoke] reloaded farm zombie: {}", back.isEmpty() ? "gone" : back.get(0).getClass().getSimpleName() + " named " + back.get(0).getCustomName().getString());
-        SmokeTest.check(back.size() == 1 && back.get(0) instanceof com.helperbuddy.entity.FarmZombie && back.get(0).hasCustomName(), "a farm zombie loaded as a plain zombie is kept on Peaceful, name and all");
         // second press: the dispensers take their water back
         cropButton(l, false);
         cropButton(l, true);

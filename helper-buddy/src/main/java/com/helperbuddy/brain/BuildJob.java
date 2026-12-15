@@ -911,9 +911,7 @@ public final class BuildJob {
         for (Gen.Spawn sp : p.spawns) {
             BlockPos w = at.apply(new int[] {sp.x(), sp.y(), sp.z()});
             var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(new net.minecraft.resources.ResourceLocation("minecraft", sp.type()));
-            // a farm's zombie stays in a Peaceful world too
-            net.minecraft.world.entity.Entity made = "zombie".equals(sp.type()) ? new com.helperbuddy.entity.FarmZombie(sl) : type.create(sl);
-            if (!(made instanceof net.minecraft.world.entity.Mob m)) continue;
+            if (!(type.create(sl) instanceof net.minecraft.world.entity.Mob m)) continue;
             m.moveTo(w.getX() + 0.5, w.getY() + (l.getBlockState(w).getBlock() instanceof net.minecraft.world.level.block.BedBlock ? 0.6 : 0.0), w.getZ() + 0.5, 0f, 0f);
             if (m instanceof net.minecraft.world.entity.npc.Villager v) {
                 v.finalizeSpawn(sl, sl.getCurrentDifficultyAt(w), net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED, null, null);
@@ -953,9 +951,6 @@ public final class BuildJob {
         if (opts != null && "ironfarm".equals(opts.type))
             Say.owner(h, "ผมพาชาวบ้าน 3 คนขึ้นเตียงในห้องกระจก กับซอมบี้ 1 ตัวในห้องข้างๆ แล้ว ซอมบี้ทำให้ชาวบ้านกลัวจนเรียกโกเล็มออกมาในห้องข้างล่าง โกเล็มโดนลาวาแล้วเหล็กจะไหลลงหีบหน้าฟาร์ม อยู่ใกล้ๆ ฟาร์ม (ไม่เกินประมาณ 100 บล็อก) มันถึงจะทำงานนะ อย่าทุบกระจกหรือฆ่าซอมบี้ตัวนั้น",
                     "I brought 3 villagers to the beds in the glass room and a zombie into the cell next to them. The zombie scares the villagers, they call iron golems into the room below, the lava gets them and the iron flows into the chest at the front. It only works while you are near (about 100 blocks). Don't break the glass or kill that zombie");
-        if (opts != null && "ironfarm".equals(opts.type) && l.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL)
-            Say.owner(h, "โลกนี้ตั้งเป็น Peaceful อยู่ ปกติซอมบี้จะหายไปเองแล้วฟาร์มจะหยุด แต่ตัวที่ผมพามาเป็นซอมบี้ประจำฟาร์ม ไม่หายนะ ฟาร์มเลยทำงานได้ปกติ",
-                    "This world is on Peaceful, which normally removes zombies and stops iron farms. The one I brought is the farm's own zombie and stays, so the farm works anyway");
         if (opts != null && "mobfarm".equals(opts.type))
             Say.owner(h, "ฟาร์มม็อบต้องมืดสนิทนะ ม็อบจะเกิดบนพื้นข้างบน น้ำพาไปตกช่องกลาง ลงมาเหลือเลือดนิดเดียว ตีผ่านช่องข้างล่างได้ XP เยอะ ของดรอปลงหีบ ไปยืนรอห่างๆ (อย่างน้อย 24 บล็อกจากพื้นข้างบน) ม็อบถึงจะเกิด",
                     "The mob farm has to stay dark. Monsters spawn on the floor up top, the water carries them to the hole in the middle and they land with almost no health: hit them through the slit at the bottom for lots of XP; drops go into the chest. Wait at least 24 blocks away from the top floor, or nothing spawns");
