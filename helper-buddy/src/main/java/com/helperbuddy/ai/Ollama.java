@@ -390,6 +390,24 @@ public final class Ollama {
         if (!running && executable() != null) startServer();
     }
 
+    /** The models this computer's Ollama has, asked now (empty when it is not running). Blocks: not on the game thread. */
+    public static List<String> installedNow() {
+        checkedAt = 0;
+        check();
+        List<String> out = new ArrayList<>();
+        for (String[] m : models) out.add(m[0]);
+        return out;
+    }
+
+    /** Ollama is not answering: start it in the background if there is one to start. True when it is being started. */
+    public static boolean wakeUp() {
+        if (busy || executable() == null) return false;
+        Thread t = new Thread(Ollama::ensureRunning, "HelperBuddy-OllamaStart");
+        t.setDaemon(true);
+        t.start();
+        return true;
+    }
+
     /** Removes the copy this mod installed (the models stay, Ollama keeps them in its own folder). */
     public static boolean remove() {
         return start("Removing Ollama", () -> {

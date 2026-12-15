@@ -84,6 +84,7 @@ public class AiSettingsScreen extends Screen {
                     HBConfig.AI_MODEL.set("");
                     HBConfig.AI_URL.set("");
                     HBConfig.SPEC.save();
+                    com.helperbuddy.talk.Talk.aiChanged();
                     clearWidgets();
                     init();
                 }));
@@ -142,6 +143,8 @@ public class AiSettingsScreen extends Screen {
     @Override
     public void removed() {
         HBConfig.SPEC.save();
+        // a new key, model or address: the next failure is told again, and what was learnt about the old AI is forgotten
+        com.helperbuddy.talk.Talk.aiChanged();
         super.removed();
     }
 

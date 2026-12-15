@@ -51,6 +51,8 @@ public final class AiBridge {
     static String model() {
         String m = HBConfig.AI_MODEL.get().trim();
         if (!m.isEmpty()) return m;
+        String pick = ollamaPick;
+        if (pick != null && provider().equals("ollama")) return pick;
         return switch (provider()) {
             case "anthropic" -> "claude-haiku-5-5";
             case "openai" -> "gpt-4o-mini";
@@ -75,7 +77,8 @@ public final class AiBridge {
         return switch (provider()) {
             case "anthropic" -> "https://api.anthropic.com/v1/messages";
             case "openai" -> "https://api.openai.com/v1/chat/completions";
-            case "ollama" -> "http://localhost:11434/v1/chat/completions";
+            // 127.0.0.1, not localhost: Ollama listens on IPv4 only, and localhost can mean ::1 first
+            case "ollama" -> "http://127.0.0.1:11434/v1/chat/completions";
             case "openrouter" -> "https://openrouter.ai/api/v1/chat/completions";
             case "groq" -> "https://api.groq.com/openai/v1/chat/completions";
             default -> "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
@@ -103,29 +106,36 @@ public final class AiBridge {
             else arr.add(msg("system", system));
             for (Msg m : msgs) arr.add(msg(m.role, m.text));
             body.add("messages", arr);
+            thinkingOff(body);
             HttpRequest.Builder rb = HttpRequest.newBuilder(URI.create(url()))
-                    .timeout(Duration.ofSeconds(Math.max(3, HBConfig.AI_TIMEOUT.get())))
+                    .timeout(Duration.ofSeconds(timeout()))
                     .header("content-type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(body.toString()));
             String key = HBConfig.AI_KEY.get().trim();
             if (anth) rb.header("x-api-key", key).header("anthropic-version", "2023-06-01");
             else if (!key.isEmpty()) rb.header("authorization", "Bearer " + key);
-            return client().sendAsync(rb.build(), HttpResponse.BodyHandlers.ofString()).thenApply(r -> {
+            return client().sendAsync(rb.build(), HttpResponse.BodyHandlers.ofString()).thenCompose(r -> {
                 if (r.statusCode() / 100 != 2) {
-                    HelperBuddy.LOG.warn("[Helper Buddy] AI request failed ({}): {}", r.statusCode(), trim(r.body(), 300));
-                    lastError = r.statusCode() + " " + trim(r.body(), 200);
-                    return (String) null;
+                    if (askAgain(r.statusCode(), r.body())) return send(system, msgs, maxTokens, temperature);
+                    failed(r.statusCode(), r.body());
+                    return CompletableFuture.completedFuture((String) null);
                 }
                 lastError = "";
-                return parse(r.body(), anth);
+                lastKind = "";
+                String text = parse(r.body(), anth);
+                if (text == null || text.replaceAll("(?s)<think>.*?</think>", "").isBlank()) {
+                    HelperBuddy.LOG.warn("[Helper Buddy] the AI answered with nothing: {}", trim(r.body(), 300));
+                    lastError = "empty answer";
+                    lastKind = "empty";
+                    text = null;
+                }
+                return CompletableFuture.completedFuture(text);
             }).exceptionally(e -> {
-                HelperBuddy.LOG.warn("[Helper Buddy] AI request failed: {}", e.toString());
-                lastError = String.valueOf(e.getMessage() == null ? e : e.getMessage());
+                failed(e);
                 return null;
             });
         } catch (Exception e) {
-            HelperBuddy.LOG.warn("[Helper Buddy] AI request could not be sent: {}", e.toString());
-            lastError = String.valueOf(e.getMessage() == null ? e : e.getMessage());
+            failed(e);
             return CompletableFuture.completedFuture(null);
         }
     }
@@ -171,41 +181,202 @@ public final class AiBridge {
                 for (Msg m : msgs) arr.add(msg(m.role, m.text));
                 body.add("messages", arr);
                 body.add("tools", anth ? AiTools.anthropic() : AiTools.openAi());
+                thinkingOff(body);
                 rb = HttpRequest.newBuilder(URI.create(url()));
                 if (anth) rb.header("x-api-key", key).header("anthropic-version", "2023-06-01");
                 else if (!key.isEmpty()) rb.header("authorization", "Bearer " + key);
             }
-            HttpRequest rq = rb.timeout(Duration.ofSeconds(Math.max(3, HBConfig.AI_TIMEOUT.get()))).header("content-type", "application/json")
+            HttpRequest rq = rb.timeout(Duration.ofSeconds(timeout())).header("content-type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
-            return client().sendAsync(rq, HttpResponse.BodyHandlers.ofString()).thenApply(r -> {
+            return client().sendAsync(rq, HttpResponse.BodyHandlers.ofString()).thenCompose(r -> {
                 if (r.statusCode() / 100 != 2) {
                     String b = r.body() == null ? "" : r.body();
+                    if (askAgain(r.statusCode(), b)) return sendTools(system, msgs, maxTokens, temperature);
                     // "registry.ollama.ai/library/gemma3:4b does not support tools", "tools are not supported", ...
                     if (r.statusCode() == 400 && b.toLowerCase(Locale.ROOT).matches("(?s).*(tool|function).*")) {
                         HelperBuddy.LOG.info("[Helper Buddy] the AI model {} can't use tools, reading its answers as text: {}", model(), trim(b, 200));
-                        return new AiTools.Reply("", List.of(), true);
+                        return CompletableFuture.completedFuture(new AiTools.Reply("", List.of(), true));
                     }
-                    HelperBuddy.LOG.warn("[Helper Buddy] AI request failed ({}): {}", r.statusCode(), trim(b, 300));
-                    lastError = r.statusCode() + " " + trim(b, 200);
-                    return (AiTools.Reply) null;
+                    failed(r.statusCode(), b);
+                    return CompletableFuture.completedFuture((AiTools.Reply) null);
                 }
                 lastError = "";
+                lastKind = "";
                 try {
-                    return gem ? AiTools.readGemini(r.body()) : anth ? AiTools.readAnthropic(r.body()) : AiTools.readOpenAi(r.body());
+                    AiTools.Reply rep = gem ? AiTools.readGemini(r.body()) : anth ? AiTools.readAnthropic(r.body()) : AiTools.readOpenAi(r.body());
+                    if (rep.calls().isEmpty() && (rep.text() == null || rep.text().replaceAll("(?s)<think>.*?</think>", "").isBlank())) {
+                        HelperBuddy.LOG.warn("[Helper Buddy] the AI answered with nothing: {}", trim(r.body(), 300));
+                        lastError = "empty answer";
+                        lastKind = "empty";
+                        return CompletableFuture.completedFuture((AiTools.Reply) null);
+                    }
+                    return CompletableFuture.completedFuture(rep);
                 } catch (Exception e) {
                     HelperBuddy.LOG.warn("[Helper Buddy] AI reply could not be read: {}", trim(r.body(), 300));
-                    return null;
+                    lastError = "unreadable answer";
+                    lastKind = "empty";
+                    return CompletableFuture.completedFuture((AiTools.Reply) null);
                 }
             }).exceptionally(e -> {
-                HelperBuddy.LOG.warn("[Helper Buddy] AI request failed: {}", e.toString());
-                lastError = String.valueOf(e.getMessage() == null ? e : e.getMessage());
+                failed(e);
                 return null;
             });
         } catch (Exception e) {
-            HelperBuddy.LOG.warn("[Helper Buddy] AI request could not be sent: {}", e.toString());
-            lastError = String.valueOf(e.getMessage() == null ? e : e.getMessage());
+            failed(e);
             return CompletableFuture.completedFuture(null);
         }
+    }
+
+    // ------------------------------------------------------------------ why a request failed, in words the player can act on
+
+    /** Why the last request failed: offline, nomodel, timeout, badkey, quota, empty, other; empty after one that worked. */
+    public static volatile String lastKind = "";
+
+    /** Ollama models that refused reasoning_effort (no thinking switch): they are asked without it. */
+    static final java.util.Set<String> NO_EFFORT = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** An installed Ollama model used when the default one is not downloaded (and no model is set). */
+    static volatile String ollamaPick;
+
+    /** Set when Ollama was found stopped and is being started. */
+    static volatile boolean ollamaStarting;
+
+    static boolean ollama() {
+        return provider().equals("ollama");
+    }
+
+    /** For tests: the current model is asked without the thinking switch. */
+    public static boolean thinkingSwitchRefused() {
+        return NO_EFFORT.contains(who());
+    }
+
+    /** For tests: seconds a request may take. */
+    public static int waitSeconds() {
+        return timeout();
+    }
+
+    /** Settings changed: forget what was learnt about the old AI. */
+    public static void reset() {
+        NO_EFFORT.clear();
+        ollamaPick = null;
+        ollamaStarting = false;
+        lastKind = "";
+        lastError = "";
+    }
+
+    /**
+     * Thinking models (qwen3.5, qwen3, deepseek-r1 ...) think before every answer in Ollama, which on an ordinary PC
+     * alone takes longer than the wait (and eats the answer's tokens): ask them to answer at once.
+     */
+    static void thinkingOff(JsonObject body) {
+        if (ollama() && !NO_EFFORT.contains(who())) body.addProperty("reasoning_effort", "none");
+    }
+
+    /** Seconds to wait. A local model is first loaded into the graphics card, which can take a minute. */
+    static int timeout() {
+        int t = Math.max(3, HBConfig.AI_TIMEOUT.get());
+        return ollama() ? Math.max(t, 90) : t;
+    }
+
+    /** True when the same question should be sent again: the model has no thinking switch, or it is not downloaded but another is. */
+    static boolean askAgain(int status, String body) {
+        if (!ollama()) return false;
+        String b = body == null ? "" : body.toLowerCase(Locale.ROOT);
+        if (status == 400 && !NO_EFFORT.contains(who()) && (b.contains("think") || b.contains("reasoning"))) {
+            HelperBuddy.LOG.info("[Helper Buddy] the Ollama model {} has no thinking switch, asking without it: {}", model(), trim(body, 200));
+            NO_EFFORT.add(who());
+            return true;
+        }
+        if (missingModel(status, b) && HBConfig.AI_MODEL.get().isBlank() && HBConfig.AI_URL.get().isBlank() && ollamaPick == null) {
+            String pick = installedModel();
+            if (pick != null) {
+                HelperBuddy.LOG.info("[Helper Buddy] the Ollama model {} is not downloaded, using {} that is", model(), pick);
+                ollamaPick = pick;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean missingModel(int status, String lowerBody) {
+        return lowerBody.contains("model") && lowerBody.contains("not found") || status == 404 && ollama() && lowerBody.contains("model");
+    }
+
+    /** A chat model this computer's Ollama has (null when none, or Ollama can't be asked). */
+    static String installedModel() {
+        try {
+            List<String> have = com.helperbuddy.ai.Ollama.installedNow();
+            // the models the mod recommends first, in its order, then any other chat model ("-instruct" ones are chat models in Ollama)
+            for (String[] r : com.helperbuddy.ai.Ollama.RECOMMENDED)
+                for (String m : have) if (m.equals(r[0]) || m.equals(r[0] + ":latest")) return m;
+            for (String m : have) if (chatModel(m.replace("instruct", ""))) return m;
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    static void failed(int status, String body) {
+        String b = body == null ? "" : body;
+        HelperBuddy.LOG.warn("[Helper Buddy] AI request failed ({}): {}", status, trim(b, 300));
+        lastError = status + " " + trim(b, 200);
+        String l = b.toLowerCase(Locale.ROOT);
+        if (missingModel(status, l)) lastKind = "nomodel";
+        else if (status == 401 || status == 403) lastKind = "badkey";
+        else if (status == 429 || l.contains("quota") || l.contains("rate limit")) lastKind = "quota";
+        else if (status == 408 || status == 504) lastKind = "timeout";
+        else lastKind = "other";
+    }
+
+    static void failed(Throwable e) {
+        Throwable c = e;
+        while ((c instanceof java.util.concurrent.CompletionException || c instanceof java.util.concurrent.ExecutionException) && c.getCause() != null) c = c.getCause();
+        HelperBuddy.LOG.warn("[Helper Buddy] AI request failed: {}", c.toString());
+        lastError = String.valueOf(c.getMessage() == null ? c : c.getMessage());
+        String l = c.toString().toLowerCase(Locale.ROOT);
+        boolean offline = c instanceof java.net.http.HttpConnectTimeoutException || c instanceof java.net.ConnectException || c instanceof java.net.UnknownHostException
+                || c instanceof java.nio.channels.UnresolvedAddressException || l.contains("connection refused") || l.contains("connectexception");
+        if (offline) {
+            lastKind = "offline";
+            // the helpers think with Ollama but it is not running (it was installed by the mod, or switched to during play): start it
+            if (ollama() && HBConfig.AI_URL.get().isBlank()) {
+                try {
+                    ollamaStarting = com.helperbuddy.ai.Ollama.wakeUp();
+                } catch (Throwable ignored) {
+                    ollamaStarting = false;
+                }
+            }
+        } else if (c instanceof java.net.http.HttpTimeoutException || l.contains("timed out") || l.contains("timeout")) lastKind = "timeout";
+        else lastKind = "other";
+    }
+
+    /** {Thai, English}: why the AI did not answer and what to do about it (no word of a key for Ollama, which needs none). */
+    public static String[] failText() {
+        String prov = AiDesign.providerLabel(), m = model();
+        boolean ol = ollama();
+        String err = trim(lastError == null ? "" : lastError, 90);
+        String key = HBConfig.AI_KEY.get().trim();
+        if (!key.isEmpty()) err = err.replace(key, "***");
+        return switch (lastKind == null ? "" : lastKind) {
+            case "offline" -> ol ? (ollamaStarting
+                    ? new String[] {"Ollama ยังไม่ได้เปิดอยู่ ผมกำลังเปิดให้ รอสัก 10 วิแล้วสั่งใหม่", "Ollama was not running, so I'm starting it: give it 10 seconds and ask again"}
+                    : new String[] {"Ollama ยังไม่ได้เปิดอยู่ (หรือที่อยู่ในช่อง URL ผิด) เปิดแอป Ollama หรือกด Local AI setup ในหน้า AI ของผู้ช่วย แล้วสั่งใหม่",
+                            "Ollama is not running (or the URL box is wrong). Start the Ollama app, or press Local AI setup on the helper's AI page, then ask again"})
+                    : new String[] {"ต่อ " + prov + " ไม่ได้ เช็กเน็ตแล้วลองใหม่", "I couldn't reach " + prov + ": check the internet and try again"};
+            case "nomodel" -> ol
+                    ? new String[] {"ใน Ollama ยังไม่มีรุ่น " + m + " พิมพ์ §eollama pull " + m + "§r ใน cmd (หรือโหลดในหน้า Local AI setup) แล้วสั่งใหม่",
+                            "Ollama has no model " + m + " yet: run §eollama pull " + m + "§r in a terminal (or download it on the Local AI setup page), then ask again"}
+                    : new String[] {prov + " ไม่มีรุ่นชื่อ " + m + " ลบชื่อในช่อง Model ให้ว่างเพื่อใช้ค่าเริ่มต้น", prov + " has no model called " + m + ": empty the Model box to use the default"};
+            case "timeout" -> ol
+                    ? new String[] {"Ollama ตอบไม่ทันใน " + timeout() + " วิ (ครั้งแรกมันต้องโหลดรุ่นเข้าการ์ดจอนาน ลองสั่งอีกที ถ้ายังช้าให้ใช้รุ่นเล็กลง เช่น qwen3:4b-instruct)",
+                            "Ollama did not answer within " + timeout() + " s (the first time it has to load the model, which is slow). Ask again; if it stays slow use a smaller model such as qwen3:4b-instruct"}
+                    : new String[] {prov + " ตอบไม่ทันใน " + timeout() + " วิ ลองใหม่ หรือเพิ่มเวลารอในหน้า Config", prov + " did not answer within " + timeout() + " s: try again, or wait longer (Config screen)"};
+            case "badkey" -> ol
+                    ? new String[] {"Ollama ไม่ยอมรับคำขอ (" + err + ")", "Ollama refused the request (" + err + ")"}
+                    : new String[] {prov + " ไม่รับ API key นี้ เช็ก key ที่ Mods > Helper Buddy > Config > AI", prov + " refused the API key: check it in Mods > Helper Buddy > Config > AI"};
+            case "quota" -> new String[] {prov + " บอกว่าใช้เกินโควตาแล้ว รอสักพักแล้วลองใหม่", prov + " says the quota is used up: wait a little and try again"};
+            case "empty" -> new String[] {prov + " (" + m + ") ตอบกลับมาว่างเปล่า ลองใหม่ หรือเปลี่ยนรุ่น", prov + " (" + m + ") answered with nothing: try again, or pick another model"};
+            default -> new String[] {"ถาม " + prov + " ไม่สำเร็จ (" + err + ") ดูรายละเอียดใน logs/latest.log", "Asking " + prov + " did not work (" + err + "), details in logs/latest.log"};
+        };
     }
 
     /** Which provider, model and address answer now (a model that can't use tools is remembered by this). */
@@ -250,7 +421,8 @@ public final class AiBridge {
                         JsonObject m = e.getAsJsonObject();
                         String id = (m.has("id") ? m.get("id").getAsString() : m.get("name").getAsString()).replaceFirst("^models/", "");
                         if (m.has("supportedGenerationMethods") && !m.get("supportedGenerationMethods").toString().contains("generateContent")) continue;
-                        if (chatModel(id) && !out.contains(id)) out.add(id);
+                        // "-instruct" models are chat models in Ollama
+                        if (chatModel(prov.equals("ollama") ? id.replace("instruct", "") : id) && !out.contains(id)) out.add(id);
                         if (out.size() >= 80) break;
                     }
                 } catch (Exception ex) {
@@ -300,11 +472,11 @@ public final class AiBridge {
                     .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
             return client().sendAsync(rq, HttpResponse.BodyHandlers.ofString()).thenApply(r -> {
                 if (r.statusCode() / 100 != 2) {
-                    HelperBuddy.LOG.warn("[Helper Buddy] {}", "AI request failed (" + r.statusCode() + "): " + trim(r.body(), 300));
-                    lastError = r.statusCode() + " " + trim(r.body(), 200);
+                    failed(r.statusCode(), r.body());
                     return (String) null;
                 }
                 lastError = "";
+                lastKind = "";
                 try {
                     JsonObject o = JsonParser.parseString(r.body()).getAsJsonObject();
                     StringBuilder sb = new StringBuilder();
@@ -320,12 +492,11 @@ public final class AiBridge {
                     return null;
                 }
             }).exceptionally(e -> {
-                HelperBuddy.LOG.warn("[Helper Buddy] {}", "AI request failed: " + e);
-                lastError = String.valueOf(e.getMessage() == null ? e : e.getMessage());
+                failed(e);
                 return null;
             });
         } catch (Exception e) {
-            HelperBuddy.LOG.warn("[Helper Buddy] {}", "AI request could not be sent: " + e);
+            failed(e);
             return CompletableFuture.completedFuture(null);
         }
     }

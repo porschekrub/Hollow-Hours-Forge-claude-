@@ -117,8 +117,14 @@ public final class AiDesign {
                     "§c" + prov + " took too long to answer.§r Try again, or wait longer (Config screen)"};
             case BAD_KEY -> new String[] {"§c" + prov + " ไม่รับ key นี้§r เช็ก key ในหน้า Config อีกทีนะ", "§c" + prov + " refused the key.§r Check it in the Config screen"};
             case QUOTA -> new String[] {"§c" + prov + " บอกว่าใช้เกินโควตาแล้ว§r รอสักพักแล้วลองใหม่", "§c" + prov + " says the quota is used up.§r Wait a little and try again"};
-            case NETWORK -> new String[] {"§cติดต่อ " + prov + " ไม่ได้§r เช็กเน็ต (หรือว่าเปิด Ollama ไว้หรือยัง) แล้วลองใหม่",
-                    "§cI couldn't reach " + prov + ".§r Check the internet (or that Ollama is running) and try again"};
+            case NETWORK -> {
+                if (java.util.List.of("offline", "nomodel", "empty").contains(AiBridge.lastKind)) {
+                    String[] why = AiBridge.failText();
+                    yield new String[] {"§c" + why[0], "§c" + why[1]};
+                }
+                yield new String[] {"§cติดต่อ " + prov + " ไม่ได้§r เช็กเน็ต (หรือว่าเปิด Ollama ไว้หรือยัง) แล้วลองใหม่",
+                        "§cI couldn't reach " + prov + ".§r Check the internet (or that Ollama is running) and try again"};
+            }
             case BAD_REPLY -> new String[] {"ขอโทษครับ " + prov + " ส่งแบบแปลนที่ใช้ไม่ได้กลับมา ลองอธิบายใหม่อีกทีนะ",
                     "Sorry, " + prov + " sent back a plan I can't use. Try describing it again"};
         };

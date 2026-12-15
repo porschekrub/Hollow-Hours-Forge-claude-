@@ -1434,6 +1434,7 @@ public final class Talk {
     /** The AI was set up anew in the game: forget what failed with the old settings. */
     public static void aiChanged() {
         AI_FAIL_TOLD.clear();
+        AiBridge.reset();
         NO_TOOLS.clear();
         NO_TOOLS_TOLD.clear();
         HISTORY.clear();
@@ -1507,9 +1508,14 @@ public final class Talk {
             if (res == null && before == null) AiDesign.giveBackOrder(pl.getUUID());
             JsonObject o = AiBridge.jsonIn(res);
             if (o == null) {
-                if (res == null && AI_FAIL_TOLD.add(pl.getUUID()))
-                    pl.sendSystemMessage(Component.literal(Say.t(pl, "§7[Helper Buddy] เชื่อมต่อ AI ไม่ได้ (เช็ก key และรุ่นที่ Mods > Helper Buddy > Config > AI หรือดูรายละเอียดใน logs/latest.log) ตอนนี้ใช้สมองในตัวแทน",
-                            "§7[Helper Buddy] The AI could not be reached (check the key and model in Mods > Helper Buddy > Config > AI, details in logs/latest.log). Using the built-in brain")));
+                if (res == null && AI_FAIL_TOLD.add(pl.getUUID())) {
+                    // say what went wrong (Ollama not running, model not downloaded, too slow, key refused ...), not a guess
+                    String[] why = AiBridge.failText();
+                    pl.sendSystemMessage(Component.literal(Say.t(pl, "§7[Helper Buddy] AI ยังตอบไม่ได้: §e" + why[0] + "§7 ตอนนี้ใช้สมองในตัวแทน",
+                            "§7[Helper Buddy] The AI did not answer: §e" + why[1] + "§7. Using the built-in brain for now")));
+                    // a slow first answer or a just-started Ollama: say it again next time if it still fails
+                    if (List.of("timeout", "offline").contains(AiBridge.lastKind)) AI_FAIL_TOLD.remove(pl.getUUID());
+                }
                 // no answer (or one that is not JSON): the built-in brain takes the player's own words
                 if (fallbackLocal || !Nlu.parse(text).k.equals("unknown")) {
                     local(pl, hh, text, false);

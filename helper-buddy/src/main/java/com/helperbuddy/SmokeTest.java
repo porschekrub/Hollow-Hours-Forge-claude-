@@ -5,6 +5,7 @@ import com.helperbuddy.brain.BuildJob;
 import com.helperbuddy.brain.Crafter;
 import com.helperbuddy.brain.Tasks;
 import com.helperbuddy.blocks.BlockMap;
+import com.helperbuddy.config.HBConfig;
 import com.helperbuddy.entity.HelperEntity;
 import com.helperbuddy.entity.Mode;
 import com.helperbuddy.gen.ExtraGen;
@@ -147,8 +148,109 @@ public final class SmokeTest {
         HelperBuddy.LOG.info("[smoke] AI tools: {} tools, every call becomes an order the body understands", com.helperbuddy.talk.AiTools.defs().size());
     }
 
+    /**
+     * Ollama needs no key: a fake Ollama on this machine answers like the real one (a model without a thinking switch,
+     * a model that is not downloaded, an empty answer, nothing running), and each failure is told as what it is.
+     */
+    static void ollamaChecks() {
+        String prov = HBConfig.AI_PROVIDER.get(), key = HBConfig.AI_KEY.get(), model = HBConfig.AI_MODEL.get(), url = HBConfig.AI_URL.get();
+        boolean on = HBConfig.AI_ENABLED.get();
+        com.sun.net.httpserver.HttpServer fake = null;
+        try {
+            String[] lastBody = {""}, lastAuth = {""};
+            fake = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+            fake.createContext("/", ex -> {
+                String body = new String(ex.getRequestBody().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                lastBody[0] = body;
+                String auth = ex.getRequestHeaders().getFirst("authorization");
+                lastAuth[0] = auth == null ? "" : auth;
+                com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(body).getAsJsonObject();
+                String m = o.get("model").getAsString();
+                int code = 200;
+                String out;
+                if (!ex.getRequestURI().getPath().equals("/v1/chat/completions")) {
+                    code = 404;
+                    out = "404 page not found";
+                } else if (m.equals("missing")) {
+                    code = 404;
+                    out = "{\"error\":{\"message\":\"model \\\"missing\\\" not found, try pulling it first\",\"type\":\"api_error\"}}";
+                } else if (m.equals("noswitch") && o.has("reasoning_effort")) {
+                    code = 400;
+                    out = "{\"error\":{\"message\":\"\\\"noswitch\\\" does not support thinking\",\"type\":\"invalid_request_error\"}}";
+                } else if (m.equals("thinker")) {
+                    out = "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"\",\"reasoning\":\"hmm...\"},\"finish_reason\":\"length\"}]}";
+                } else if (o.has("tools")) {
+                    out = "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"type\":\"function\",\"function\":{\"name\":\"command\",\"arguments\":\"{\\\"order\\\":\\\"follow me\\\"}\"}}]}}]}";
+                } else {
+                    out = "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"OK\"}}]}";
+                }
+                byte[] b = out.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                ex.getResponseHeaders().add("content-type", "application/json");
+                ex.sendResponseHeaders(code, b.length);
+                ex.getResponseBody().write(b);
+                ex.close();
+            });
+            fake.start();
+            HBConfig.AI_ENABLED.set(true);
+            HBConfig.AI_PROVIDER.set("ollama");
+            HBConfig.AI_KEY.set("");
+            HBConfig.AI_URL.set("http://127.0.0.1:" + fake.getAddress().getPort());
+            com.helperbuddy.talk.AiBridge.reset();
+            check(com.helperbuddy.talk.AiBridge.enabled(), "Ollama works without a key");
+            check(com.helperbuddy.talk.AiDesign.ready() == null || !HBConfig.AI_FOR_BUILDING.get(), "AI designs with Ollama need no key");
+            check(com.helperbuddy.talk.AiBridge.waitSeconds() >= 90, "a local model gets time to load");
+            var msgs = java.util.List.of(new com.helperbuddy.talk.AiBridge.Msg("user", "ping"));
+            // a thinking model is asked to answer at once
+            HBConfig.AI_MODEL.set("qwen3.5:4b");
+            String r = com.helperbuddy.talk.AiBridge.send("test", msgs, 50, 0).get(20, java.util.concurrent.TimeUnit.SECONDS);
+            check("OK".equals(r), "Ollama answers: " + r + " " + com.helperbuddy.talk.AiBridge.lastError);
+            check(lastBody[0].contains("\"reasoning_effort\":\"none\""), "Ollama is asked not to think first: " + lastBody[0]);
+            check(lastAuth[0].isEmpty(), "no key is sent to Ollama");
+            var tr = com.helperbuddy.talk.AiBridge.sendTools("test", msgs, 50, 0).get(20, java.util.concurrent.TimeUnit.SECONDS);
+            check(tr != null && com.helperbuddy.talk.AiTools.asCommands(tr).toString().contains("follow me"), "Ollama orders with tools: " + tr);
+            // a model without a thinking switch: asked again without it
+            HBConfig.AI_MODEL.set("noswitch");
+            r = com.helperbuddy.talk.AiBridge.send("test", msgs, 50, 0).get(20, java.util.concurrent.TimeUnit.SECONDS);
+            check("OK".equals(r) && com.helperbuddy.talk.AiBridge.thinkingSwitchRefused(), "a model without a thinking switch is asked again without it: " + r);
+            tr = com.helperbuddy.talk.AiBridge.sendTools("test", msgs, 50, 0).get(20, java.util.concurrent.TimeUnit.SECONDS);
+            check(tr != null && !tr.noTools() && !tr.calls().isEmpty(), "a model without a thinking switch still uses tools: " + tr);
+            // a model that is not downloaded
+            HBConfig.AI_MODEL.set("missing");
+            r = com.helperbuddy.talk.AiBridge.send("test", msgs, 50, 0).get(20, java.util.concurrent.TimeUnit.SECONDS);
+            String[] why = com.helperbuddy.talk.AiBridge.failText();
+            check(r == null && "nomodel".equals(com.helperbuddy.talk.AiBridge.lastKind) && why[1].contains("ollama pull missing"), "a missing Ollama model is told as one: " + com.helperbuddy.talk.AiBridge.lastKind + " / " + why[1]);
+            check(!why[0].toLowerCase().contains("key") && !why[1].toLowerCase().contains("key"), "no word of a key for Ollama: " + why[1]);
+            check(com.helperbuddy.talk.AiDesign.message(com.helperbuddy.talk.AiDesign.Fail.NETWORK, "x")[1].contains("ollama pull missing"), "an AI design tells the missing model too");
+            // an empty answer (all thinking, no words)
+            HBConfig.AI_MODEL.set("thinker");
+            r = com.helperbuddy.talk.AiBridge.send("test", msgs, 50, 0).get(20, java.util.concurrent.TimeUnit.SECONDS);
+            check(r == null && "empty".equals(com.helperbuddy.talk.AiBridge.lastKind), "an empty Ollama answer is told as one: " + com.helperbuddy.talk.AiBridge.lastKind);
+            // nothing running there
+            fake.stop(0);
+            fake = null;
+            HBConfig.AI_MODEL.set("");
+            r = com.helperbuddy.talk.AiBridge.send("test", msgs, 50, 0).get(30, java.util.concurrent.TimeUnit.SECONDS);
+            why = com.helperbuddy.talk.AiBridge.failText();
+            check(r == null && "offline".equals(com.helperbuddy.talk.AiBridge.lastKind) && why[1].contains("not running"), "Ollama not running is told as such: " + com.helperbuddy.talk.AiBridge.lastKind + " / " + why[1]
+                    + " / " + com.helperbuddy.talk.AiBridge.lastError);
+            check(!why[1].toLowerCase().contains("key"), "no word of a key when Ollama is not running: " + why[1]);
+            HelperBuddy.LOG.info("[smoke] Ollama: works without a key, thinking off, missing model / empty answer / not running are told as such");
+        } catch (Exception e) {
+            check(false, "Ollama checks: " + e);
+        } finally {
+            if (fake != null) fake.stop(0);
+            HBConfig.AI_PROVIDER.set(prov);
+            HBConfig.AI_KEY.set(key);
+            HBConfig.AI_MODEL.set(model);
+            HBConfig.AI_URL.set(url);
+            HBConfig.AI_ENABLED.set(on);
+            com.helperbuddy.talk.AiBridge.reset();
+        }
+    }
+
     static void staticChecks() {
         aiToolChecks();
+        ollamaChecks();
         moodChecks();
         // every block of every building exists in Java
         Set<String> missing = new TreeSet<>();

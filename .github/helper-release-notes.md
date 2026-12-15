@@ -1,7 +1,15 @@
-**Helper Buddy 2.20.0 — Minecraft Java 1.20.1, Forge 47.x** (put the jar in your `mods` folder; GeckoLib is inside)
-**Helper Buddy 2.20.0 — Minecraft Java 1.20.1, Forge 47.x** (ใส่ไฟล์ในโฟลเดอร์ `mods` ได้เลย GeckoLib อยู่ในไฟล์แล้ว)
+**Helper Buddy 2.20.1 — Minecraft Java 1.20.1, Forge 47.x** (put the jar in your `mods` folder; GeckoLib is inside)
+**Helper Buddy 2.20.1 — Minecraft Java 1.20.1, Forge 47.x** (ใส่ไฟล์ในโฟลเดอร์ `mods` ได้เลย GeckoLib อยู่ในไฟล์แล้ว)
 
 Other loaders and Minecraft versions: the last full release (v2.17.0). / ตัวโหลดอื่นและเวอร์ชันอื่น: ดู release เต็มล่าสุด (v2.17.0)
+
+**2.20.1 — Ollama works without a key**
+- **Ollama (local AI) needs no key, and the helper now says what is really wrong.** Before, any failed AI request said "check the key", even with Ollama. Now it tells you which it is: Ollama is not running (the helper starts the copy it installed), the model is not downloaded (with the exact `ollama pull` command), it took too long, or the answer was empty.
+  **Ollama (AI ในเครื่อง) ไม่ต้องใช้ key และผู้ช่วยบอกสาเหตุจริงแล้ว** เดิมถ้าเรียก AI ไม่สำเร็จ มันจะบอกให้เช็ก key ทุกครั้ง แม้ใช้ Ollama ตอนนี้มันบอกว่าเป็นอะไร: Ollama ไม่ได้เปิด (ถ้าเป็นตัวที่มอดติดตั้งให้ มันจะเปิดให้เอง) ยังไม่ได้โหลดโมเดล (บอกคำสั่ง `ollama pull` ให้เลย) ตอบช้าเกินไป หรือตอบว่างเปล่า
+- **Faster answers with Ollama**: thinking models (qwen3.5, qwen3 ...) are asked to answer at once instead of thinking first, which on a normal PC took longer than the wait. The wait for a local model is at least 90 seconds, so the first question (while the model loads) does not fail.
+  **Ollama ตอบเร็วขึ้น**: โมเดลที่คิดก่อนตอบ (qwen3.5, qwen3 ...) ถูกสั่งให้ตอบเลยไม่ต้องคิด ซึ่งเดิมบนคอมทั่วไปคิดนานจนหมดเวลารอ และเวลารอ AI ในเครื่องอย่างน้อย 90 วินาที คำถามแรกตอนโมเดลกำลังโหลดจะได้ไม่พัง
+- If the default model is not downloaded and no model is set, the helper uses a model your Ollama already has.
+  ถ้ายังไม่ได้โหลดโมเดลเริ่มต้นและไม่ได้ตั้งชื่อโมเดลไว้ ผู้ช่วยจะใช้โมเดลที่มีอยู่ใน Ollama ของคุณแทน
 
 **2.20.0 — redstone machines and farms, AI for every order, a helper with moods**
 - **Working redstone machines and farms**, each one tested in a real game before release: sugar cane farm, pumpkin/melon farm, crop farm, iron farm, mob/XP farm, chicken cooker, villager trading hall, honey farm, item sorter, super smelter, cobblestone generator, note block song player, slime flying machine. Ask for one by name, for example "สร้างฟาร์มเหล็ก", "build an iron farm", "สร้างฟาร์มน้ำผึ้ง 3 รัง", "สร้างห้องค้าขายชาวบ้าน 5 ห้อง". When it is done the helper tells you how to use it.

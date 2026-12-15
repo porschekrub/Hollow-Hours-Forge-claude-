@@ -234,7 +234,7 @@ public final class AiSetup {
         MinecraftServer server = p.server;
         UUID pid = p.getUUID();
         String provider = AiBridge.providerName(), secret = HBConfig.AI_KEY.get().trim();
-        AiBridge.chat("This is a connection test. Answer with the single word OK.", List.of(new AiBridge.Msg("user", "ping")), 30, 0).thenAccept(res ->
+        AiBridge.chat("This is a connection test. Answer with the single word OK.", List.of(new AiBridge.Msg("user", "ping")), 200, 0).thenAccept(res ->
                 AiBridge.listModels().thenAccept(list -> server.execute(() -> {
                     if (!list.isEmpty()) {
                         models = list;
@@ -246,22 +246,8 @@ public final class AiSetup {
                         tell(pl, "§a✔ AI ใช้งานได้แล้ว§r (" + provider + " · " + AiBridge.modelName() + ")" + (list.isEmpty() ? "" : " §7มีโมเดลให้เลือก " + list.size() + " ตัว กดลูกศรข้างช่อง Model"),
                                 "§a✔ The AI works§r (" + provider + " · " + AiBridge.modelName() + ")" + (list.isEmpty() ? "" : " §7" + list.size() + " models to pick from: the arrows next to the Model box"));
                     } else {
-                        String err = AiBridge.lastError == null ? "" : AiBridge.lastError;
-                        if (!secret.isEmpty()) err = err.replace(secret, "***");
-                        String code = err.length() >= 3 ? err.substring(0, 3) : "";
-                        String whyTh = switch (code) {
-                            case "400", "401", "403" -> "API key ไม่ถูกต้องหรือไม่มีสิทธิ์ใช้โมเดลนี้ (เช็กว่า key ตรงกับเจ้าที่เลือก)";
-                            case "404" -> "ไม่มีโมเดลชื่อนี้ (ลบชื่อในช่อง Model ให้ว่างเพื่อใช้ค่าเริ่มต้น หรือกดลูกศรเลือก)";
-                            case "429" -> "โควตาหมดชั่วคราว (รอสักพักหรือเปลี่ยนโมเดล)";
-                            default -> "ต่อไม่ติดหรือหมดเวลา";
-                        };
-                        String whyEn = switch (code) {
-                            case "400", "401", "403" -> "the API key was refused, or it may not use this model (is it the key of the provider you picked?)";
-                            case "404" -> "there is no model by that name (empty the Model box for the default, or pick one with the arrows)";
-                            case "429" -> "out of quota for now (wait a little, or pick another model)";
-                            default -> "no connection, or it took too long";
-                        };
-                        tell(pl, "§c✘ AI ยังไม่ตอบ:§r " + whyTh + " §8" + clip(err, 90), "§c✘ The AI did not answer:§r " + whyEn + " §8" + clip(err, 90));
+                        String[] why = AiBridge.failText();
+                        tell(pl, "§c✘ AI ยังไม่ตอบ:§r " + why[0], "§c✘ The AI did not answer:§r " + why[1]);
                     }
                     HelperEntity hh = com.helperbuddy.Helpers.byUuid(server, helper);
                     if (hh != null) Menus.refresh(pl, hh);
