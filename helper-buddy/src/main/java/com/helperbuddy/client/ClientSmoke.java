@@ -541,8 +541,12 @@ public final class ClientSmoke {
         STEPS.add(t -> {
             if (t == 0) server(sp -> {
                 clearHelpers(sp);
-                sp.teleportTo(sp.serverLevel(), ordSpot.x, ordSpot.y, ordSpot.z, 0f, 10f);
-                HelperEntity h = spawn(sp, ordSpot.add(1.5, 0, -1), 3);
+                // stand on the ground there: the world's spawn can sit on something the server test left, and a helper
+                // dropped from up high looks for planting spots around where it is still falling
+                int gy = sp.serverLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(ordSpot.x), (int) Math.floor(ordSpot.z));
+                Vec3 at = new Vec3(ordSpot.x, gy, ordSpot.z);
+                sp.teleportTo(sp.serverLevel(), at.x, at.y, at.z, 0f, 10f);
+                HelperEntity h = spawn(sp, at.add(1.5, 0, -1), 3);
                 if (h == null) {
                     ord[0] = "no helper for the AI orders";
                     return;
