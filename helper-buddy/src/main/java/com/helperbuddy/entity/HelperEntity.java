@@ -873,8 +873,17 @@ public class HelperEntity extends PathfinderMob implements GeoEntity {
         return super.isAlliedTo(other);
     }
 
+    /** The last names given out (so two new helpers in a row rarely share one). */
+    static final java.util.List<String> RECENT_NAMES = new java.util.ArrayList<>();
+
     public static void initNew(HelperEntity h, @Nullable Player owner) {
         if (owner != null) h.setOwner(owner);
+        if (h.rawName().isEmpty()) {
+            java.util.List<String> taken = new java.util.ArrayList<>();
+            if (owner != null)
+                for (HelperEntity o : com.helperbuddy.Helpers.owned(owner)) if (o != h) taken.add(o.rawName());
+            h.setHelperName(HelperNames.pick(new java.util.Random(h.getRandom().nextLong()), com.helperbuddy.talk.Say.thai(owner), taken, RECENT_NAMES));
+        }
         h.setSkin(h.getRandom().nextInt(SKINS));
         h.applyLevelStats();
         h.setHealth(h.getMaxHealth());

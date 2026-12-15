@@ -180,7 +180,7 @@ public final class HBEvents {
         }
     }
 
-    /** The first time a player joins they get a helper contract (config). */
+    /** The first time a player joins they get their one helper contract (config); it can't be crafted or bought. */
     static void login(PlayerEvent.PlayerLoggedInEvent e) {
         if (e.getEntity() instanceof ServerPlayer pl) {
             // helpers that were working (or coming after their owner) far away go on now that their owner is back
@@ -210,9 +210,10 @@ public final class HBEvents {
         if (keep.getBoolean("helperbuddy_contract")) return;
         keep.putBoolean("helperbuddy_contract", true);
         data.put("PlayerPersisted", keep);
-        p.getInventory().add(new ItemStack(HBRegistry.CONTRACT.get()));
-        p.sendSystemMessage(Component.literal(Say.t(p, "§6[Helper Buddy]§r คุณได้รับ §eสัญญาจ้างผู้ช่วย§r! คลิกขวาที่พื้นเพื่อเรียกผู้ช่วยมาทำงานให้",
-                "§6[Helper Buddy]§r You got a §eHelper Contract§r! Use it on the ground to call your helper")));
+        ItemStack contract = new ItemStack(HBRegistry.CONTRACT.get());
+        if (!p.getInventory().add(contract)) p.drop(contract, false); // a full inventory still gets it, at the player's feet
+        p.sendSystemMessage(Component.literal(Say.t(p, "§6[Helper Buddy]§r คุณได้รับ §eสัญญาจ้างผู้ช่วย§r! คลิกขวาที่พื้นเพื่อเรียกผู้ช่วยมาทำงานให้ (ได้คนละใบเดียว คราฟต์หรือซื้อเพิ่มไม่ได้ เก็บไว้ดีๆ นะ)",
+                "§6[Helper Buddy]§r You got a §eHelper Contract§r! Use it on the ground to call your helper (one per player: it can't be crafted or bought, so keep it safe)")));
     }
 
     static void started(ServerStartedEvent e) {

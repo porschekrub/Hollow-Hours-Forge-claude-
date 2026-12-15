@@ -484,6 +484,7 @@ public final class SmokeTest {
         HelperEntity x = HBRegistry.HELPER.get().create(level);
         HelperEntity.initNew(x, null);
         x.moveTo(0.5, 100, 0.5, 0, 0);
+        contractAndNameChecks(level, x);
         com.helperbuddy.brain.Fetch.Result r = com.helperbuddy.brain.Fetch.plan(null, x, "minecraft:iron_pickaxe", 1, false, true);
         StringBuilder plan = new StringBuilder();
         boolean mines = false, chops = false, smelts = false;
@@ -825,6 +826,42 @@ public final class SmokeTest {
     }
 
     /** Every animation the helper plays is in its animation file, uses only bones its model has, and the picks rarely repeat. */
+    /** The contract: one per player, no recipe makes it, it doesn't stack. New helpers get a fitting random name. */
+    static void contractAndNameChecks(ServerLevel level, HelperEntity x) {
+        int makers = 0;
+        for (var rec : level.getRecipeManager().getRecipes())
+            if (rec.getResultItem(level.registryAccess()).is(HBRegistry.CONTRACT.get())) makers++;
+        HelperBuddy.LOG.info("[smoke] recipes that make the contract: {}, contract stack size {}", makers, new net.minecraft.world.item.ItemStack(HBRegistry.CONTRACT.get()).getMaxStackSize());
+        check(makers == 0, "no recipe makes the helper contract");
+        check(new net.minecraft.world.item.ItemStack(HBRegistry.CONTRACT.get()).getMaxStackSize() == 1, "the helper contract doesn't stack");
+        java.util.Set<String> pool = new java.util.HashSet<>(java.util.Arrays.asList(com.helperbuddy.entity.HelperNames.EN));
+        pool.addAll(java.util.Arrays.asList(com.helperbuddy.entity.HelperNames.TH));
+        check(pool.contains(x.rawName()), "a new helper gets a name from the list (" + x.rawName() + ")");
+        StringBuilder names = new StringBuilder();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int i = 0; i < 8; i++) {
+            HelperEntity y = HBRegistry.HELPER.get().create(level);
+            HelperEntity.initNew(y, null);
+            names.append(y.rawName()).append(' ');
+            seen.add(y.rawName());
+            check(pool.contains(y.rawName()), "every new helper gets a name from the list");
+        }
+        HelperBuddy.LOG.info("[smoke] new helper names: {}{}", x.rawName() + " ", names);
+        check(seen.size() == 8, "eight new helpers in a row get eight different names");
+        // one owner's helpers never share a name, and the list runs out only after every name was used
+        for (boolean thai : new boolean[] {true, false}) {
+            java.util.List<String> taken = new java.util.ArrayList<>(), recent = new java.util.ArrayList<>();
+            String[] all = thai ? com.helperbuddy.entity.HelperNames.TH : com.helperbuddy.entity.HelperNames.EN;
+            java.util.Random r = new java.util.Random(7);
+            for (int i = 0; i < all.length; i++) taken.add(com.helperbuddy.entity.HelperNames.pick(r, thai, taken, recent));
+            check(new java.util.HashSet<>(taken).size() == all.length, "an owner's helpers all get different names (" + (thai ? "Thai" : "English") + ")");
+        }
+        check(com.helperbuddy.entity.HelperNames.TH.length >= 60 && com.helperbuddy.entity.HelperNames.EN.length >= 60, "plenty of names to pick from");
+        x.setHelperName("Captain");
+        HelperEntity.initNew(x, null);
+        check("Captain".equals(x.helperName()), "a helper keeps the name it was given");
+    }
+
     static void animChecks(HelperEntity h) {
         com.google.gson.JsonObject anims, geo;
         try (java.io.Reader r = new java.io.InputStreamReader(SmokeTest.class.getResourceAsStream("/assets/helperbuddy/animations/entity/helper.animation.json"), java.nio.charset.StandardCharsets.UTF_8);

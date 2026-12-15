@@ -27,7 +27,7 @@ public final class HBRegistry {
             () -> EntityType.Builder.<HelperEntity>of(HelperEntity::new, MobCategory.MISC).sized(0.6f, 1.75f).clientTrackingRange(10).updateInterval(2)
                     .build(HelperBuddy.MODID + ":helper"));
 
-    public static final Supplier<Item> CONTRACT = ITEMS.register("helper_contract", () -> new ContractItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
+    public static final Supplier<Item> CONTRACT = ITEMS.register("helper_contract", () -> new ContractItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
     public static final Supplier<Item> COMMAND_BOOK = ITEMS.register("command_book", () -> new CommandBookItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
     public static final Supplier<Item> SPAWN_EGG = ITEMS.register("helper_spawn_egg", () -> new ForgeSpawnEggItem(HELPER, 0x3A7BD5, 0xF5C542, new Item.Properties()));
 

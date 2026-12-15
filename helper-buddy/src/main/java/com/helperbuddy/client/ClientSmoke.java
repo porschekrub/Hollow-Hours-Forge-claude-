@@ -496,6 +496,7 @@ public final class ClientSmoke {
                 HBConfig.AI_BUILDS_PER_DAY.set(2);
                 if (AiDesign.ready() != AiDesign.Fail.NO_KEY) aiProblem[0] = "no key is not noticed";
                 HBConfig.AI_KEY.set("test-key");
+                HBConfig.SPEC.save(); // a reload of the file from an earlier save would undo these otherwise
                 if (AiDesign.ready() != null) aiProblem[0] = "a key is not enough to ask the AI";
                 if (AiDesign.fromReply(null, "java.net.http.HttpTimeoutException: request timed out", 32).fail() != AiDesign.Fail.TIMEOUT) aiProblem[0] = "a timeout is not told as one";
                 if (AiDesign.fromReply(null, "401 invalid x-api-key", 32).fail() != AiDesign.Fail.BAD_KEY) aiProblem[0] = "a refused key is not told as one";
@@ -532,6 +533,7 @@ public final class ClientSmoke {
                 HBConfig.AI_BUILDS_PER_DAY.set(0);
                 if (AiDesign.left(sp.getUUID()) != Integer.MAX_VALUE) aiProblem[0] = "0 designs a day is not 'no limit'";
                 HBConfig.AI_BUILDS_PER_DAY.set(2);
+                HBConfig.SPEC.save(); // a reload of the file from an earlier save would undo these otherwise
                 var r = AiDesign.fromReply("{\"boxes\":[{\"from\":[0,0,0],\"to\":[500,500,500],\"block\":\"minecraft:command_block\"}]}", "", 16);
                 if (!r.ok() || r.blocks().stream().anyMatch(b -> b.x() > 15 || b.y() > 15 || b.z() > 15 || b.id().contains("command"))) aiProblem[0] = "an AI design goes past the size limit or keeps a forbidden block";
             });
@@ -553,6 +555,7 @@ public final class ClientSmoke {
                     HBConfig.AI_KEY.set((String) saved[3]);
                     HBConfig.AI_URL.set((String) saved[4]);
                     HBConfig.AI_BUILDS_PER_DAY.set((Integer) saved[5]);
+                    HBConfig.SPEC.save(); // a reload of the file from an earlier save would undo these otherwise
                 });
             }
             return t >= 302;
@@ -593,6 +596,7 @@ public final class ClientSmoke {
                 HBConfig.AI_URL.set("");
                 HBConfig.AI_MODEL.set("");
                 HBConfig.AI_COMMANDS_PER_DAY.set(3);
+                HBConfig.SPEC.save(); // a reload of the file from an earlier save would undo these otherwise
                 Talk.aiChanged();
                 AiBridge.stub = (sys, msgs) -> {
                     calls[0]++;
@@ -664,6 +668,7 @@ public final class ClientSmoke {
                     HBConfig.AI_URL.set((String) ordSaved[4]);
                     HBConfig.AI_COMMANDS_PER_DAY.set((Integer) ordSaved[5]);
                     HBConfig.AI_MODEL.set((String) ordSaved[6]);
+                    HBConfig.SPEC.save(); // a reload of the file from an earlier save would undo these otherwise
                     Talk.aiChanged();
                 });
                 HelperBuddy.LOG.info("[client smoke] AI orders: {} ({} asks)", ord[0] == null ? "tool calls run, a model without tools is read as text, the day's number is kept, the built-in brain covers" : ord[0], calls[0]);

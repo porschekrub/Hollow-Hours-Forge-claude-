@@ -3,7 +3,11 @@
 
 Other loaders and Minecraft versions: the last full release (v2.17.0). / ตัวโหลดอื่นและเวอร์ชันอื่น: ดู release เต็มล่าสุด (v2.17.0)
 
-**2.22.0 — bamboo farm and cactus farm**
+**2.22.0 — bamboo and cactus farms, one contract each, random names**
+- **One contract per player**: you get your Helper Contract once, the first time you join (even with a full inventory it lands at your feet). It can't be crafted or bought any more, and it doesn't stack.
+  **สัญญาจ้างคนละใบ**: ได้ครั้งเดียวตอนเข้าเกมครั้งแรก (กระเป๋าเต็มก็ตกอยู่ที่เท้า) คราฟต์หรือซื้อเพิ่มไม่ได้แล้ว และซ้อนกันไม่ได้
+- **Every new helper gets its own name**, picked at random from 70 cute or cool names (Mochi, Nova, Pudding, Blaze ...; Thai players get Thai names like โมจิ, ข้าวปั้น, สายฟ้า, ภูผา). Your helpers never share a name, and you can still rename them.
+  **ผู้ช่วยใหม่ได้ชื่อของตัวเอง** สุ่มจากชื่อน่ารักหรือเท่ 70 ชื่อ (โมจิ ข้าวปั้น พุดดิ้ง สายฟ้า ภูผา โนวา ...) ผู้ช่วยของเราจะไม่ซ้ำชื่อกัน และยังเปลี่ยนชื่อเองได้เหมือนเดิม
 - **Automatic bamboo farm**: bamboo on mud, an observer and a piston over each stalk cut it above the first block, and the hoppers carry it to the chest. Say "สร้างฟาร์มไผ่" or "build a bamboo farm".
   **ฟาร์มไผ่อัตโนมัติ**: ไผ่ปลูกบนโคลน มี observer กับลูกสูบคอยตัดเหนือปล้องแรก แล้วฮอปเปอร์พาไผ่ไปลงหีบ สั่ง "สร้างฟาร์มไผ่" ได้เลย
 - **Automatic cactus farm**: when a cactus grows three tall, an observer and a piston break it off, and the pieces go to the chest. Say how many cacti, for example "สร้างฟาร์มกระบองเพชร 6 ต้น".
