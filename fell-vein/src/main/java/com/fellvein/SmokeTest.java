@@ -221,9 +221,14 @@ public final class SmokeTest {
                 var seen = mc.level.getEntitiesOfClass(FallingTreeEntity.class, new AABB(base).inflate(20));
                 if (!seen.isEmpty()) {
                     seenAt = now;
-                    // the cut log must be gone the moment the tree starts to fall
+                    // the cut log falls with the tree: no log left standing in the world, and it is in the falling tree
                     if (!mc.level.getBlockState(base).isAir())
-                        clientFail = "client: the cut log was still there when the tree started to fall";
+                        clientFail = "client: the cut log was still standing when the tree started to fall";
+                    FallingTreeEntity tree = seen.get(0);
+                    boolean hasCut = false;
+                    for (int i = 0; i < tree.blockCount(); i++)
+                        if (tree.blockState(i).is(Blocks.OAK_LOG) && tree.blockOffset(i).y() < 0.5f) hasCut = true;
+                    if (!hasCut) clientFail = "client: the cut log is missing from the falling tree";
                     FellVein.LOG.info("FELLVEIN client sees the falling tree, cut log {}", mc.level.getBlockState(base));
                 }
             }
