@@ -3,12 +3,14 @@ package com.fellvein;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
@@ -134,6 +136,11 @@ public final class TreeFeller {
         // 5. it falls away from the player
         Direction fall = p.getDirection();
         if (Config.TREE_ANIMATION.get()) {
+            // The game sends block changes to players at the end of the tick, but a new entity straight away, so
+            // players would see the falling tree while the cut log (and the tree) still stood. Tell them now.
+            List<BlockPos> gone = new ArrayList<>(positions);
+            gone.add(origin);
+            sendNow(level, gone, origin);
             int along = 0; // the trunk's far edge on the ground, in the direction it falls
             for (BlockPos log : logs)
                 if (log.getY() == origin.getY())
@@ -147,6 +154,20 @@ public final class TreeFeller {
                 FallingTreeEntity.dropBlock(level, states.get(i), positions.get(i), positions.get(i), p, toolCopy);
         }
         return true;
+    }
+
+    /** Sends the new (empty) state of these blocks to everyone who can see them, before the falling tree appears. */
+    static void sendNow(ServerLevel level, List<BlockPos> gone, BlockPos cut) {
+        Map<ChunkPos, List<ServerPlayer>> watchers = new HashMap<>();
+        for (BlockPos pos : gone) {
+            List<ServerPlayer> players = watchers.computeIfAbsent(new ChunkPos(pos),
+                    c -> level.getChunkSource().chunkMap.getPlayers(c, false));
+            if (players.isEmpty()) continue;
+            // the cut log is still in the world while the break event runs: send what it is about to become
+            BlockState now = pos.equals(cut) ? level.getFluidState(pos).createLegacyBlock() : level.getBlockState(pos);
+            ClientboundBlockUpdatePacket packet = new ClientboundBlockUpdatePacket(pos, now);
+            for (ServerPlayer sp : players) sp.connection.send(packet);
+        }
     }
 
     /** A natural leaf (or nether "leaf") that is no closer to some other log than it is to ours. */
