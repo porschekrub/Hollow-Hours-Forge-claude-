@@ -32,7 +32,8 @@ public final class Config {
         VEINS = b.comment("Turn vein mining on or off").define("enabled", true);
         VEIN_MODE = b.comment("When it works: ALWAYS, UNLESS_SNEAKING (hold sneak to mine one block), ONLY_SNEAKING")
                 .defineEnum("mode", Mode.UNLESS_SNEAKING);
-        VEIN_MAX_BLOCKS = b.comment("Most blocks mined at once").defineInRange("maxBlocks", 64, 2, 1024);
+        // a new key, so the old "maxBlocks = 64" in existing config files no longer caps the vein
+        VEIN_MAX_BLOCKS = b.comment("Most blocks mined at once (0 = no limit, the whole connected vein)").defineInRange("limit", 0, 0, 1_000_000);
         VEIN_BLOCKS_PER_TICK = b.comment("How fast the vein breaks (blocks per tick, 20 ticks = 1 second)").defineInRange("blocksPerTick", 3, 1, 64);
         VEIN_DROPS_TOGETHER = b.comment("Bring all the drops and experience to the block you mined").define("dropsTogether", true);
         VEIN_PROTECT_TOOL = b.comment("Stop before the pickaxe breaks").define("protectTool", true);

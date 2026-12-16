@@ -71,7 +71,7 @@ public final class VeinMiner {
         Set<TagKey<Block>> oreTags = state.getTags()
                 .filter(t -> t.location().getNamespace().equals("forge") && t.location().getPath().startsWith("ores/"))
                 .collect(Collectors.toSet());
-        int max = Config.VEIN_MAX_BLOCKS.get();
+        int max = Config.VEIN_MAX_BLOCKS.get(); // 0 = no limit
         LinkedHashSet<BlockPos> found = new LinkedHashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         found.add(origin);
@@ -87,7 +87,7 @@ public final class VeinMiner {
                         if (matches(level.getBlockState(n), block, oreTags)) {
                             found.add(n.immutable());
                             queue.add(n.immutable());
-                            if (found.size() >= max) break search;
+                            if (max > 0 && found.size() >= max) break search;
                         }
                     }
         }

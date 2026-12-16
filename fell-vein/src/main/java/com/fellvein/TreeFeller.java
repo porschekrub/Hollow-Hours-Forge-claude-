@@ -138,7 +138,8 @@ public final class TreeFeller {
             for (BlockPos log : logs)
                 if (log.getY() == origin.getY())
                     along = Math.max(along, (log.getX() - origin.getX()) * fall.getStepX() + (log.getZ() - origin.getZ()) * fall.getStepZ());
-            Vec3 pivot = new Vec3(origin.getX() + 0.5 + fall.getStepX() * (along + 0.5), origin.getY(),
+            // the hinge starts at the top of the cut: the tree drops into the gap the cut log left, then tips over
+            Vec3 pivot = new Vec3(origin.getX() + 0.5 + fall.getStepX() * (along + 0.5), origin.getY() + 1,
                     origin.getZ() + 0.5 + fall.getStepZ() * (along + 0.5));
             FallingTreeEntity.spawn(level, origin, pivot, fall, positions, states, toolCopy, p, top - origin.getY());
         } else {

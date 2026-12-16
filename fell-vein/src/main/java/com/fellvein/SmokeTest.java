@@ -107,18 +107,19 @@ public final class SmokeTest {
         // a "log house" wall: logs with no leaves must not be felled
         house = base.offset(0, 0, 8);
         for (int i = 0; i < 4; i++) level.setBlock(house.above(i), Blocks.SPRUCE_LOG.defaultBlockState(), 3);
-        // a vein: 3x2x3 of iron ore with one deepslate iron ore (same vein) and a coal ore touching (not the same)
-        ore = base.offset(-8, 0, 3);
+        // a vein: 5x3x5 of iron ore (75, more than the old 64 cap) with one deepslate iron ore (same vein)
+        // and a coal ore touching (not the same)
+        ore = base.offset(-10, 0, 1);
         veinBlocks.clear();
-        for (int dx = 0; dx < 3; dx++)
-            for (int dy = 0; dy < 2; dy++)
-                for (int dz = 0; dz < 3; dz++) {
+        for (int dx = 0; dx < 5; dx++)
+            for (int dy = 0; dy < 3; dy++)
+                for (int dz = 0; dz < 5; dz++) {
                     BlockPos p = ore.offset(dx, dy, dz);
                     level.setBlock(p, Blocks.IRON_ORE.defaultBlockState(), 3);
                     veinBlocks.add(p);
                 }
-        level.setBlock(ore.offset(3, 0, 0), Blocks.DEEPSLATE_IRON_ORE.defaultBlockState(), 3);
-        veinBlocks.add(ore.offset(3, 0, 0));
+        level.setBlock(ore.offset(5, 0, 0), Blocks.DEEPSLATE_IRON_ORE.defaultBlockState(), 3);
+        veinBlocks.add(ore.offset(5, 0, 0));
         level.setBlock(ore.offset(-1, 0, 0), Blocks.COAL_ORE.defaultBlockState(), 3);
 
         tester = FakePlayerFactory.get(level, new GameProfile(TEST_ID, "[FellVeinTest]"));
@@ -201,7 +202,8 @@ public final class SmokeTest {
     // ------------------------------------------------------------------ client: screenshots of the fall
 
     private static int shots;
-    private static long doneAt = -1;
+    private static long doneAt = -1, seenAt = -1;
+    private static volatile String clientFail;
 
     @SubscribeEvent
     public static void clientTick(TickEvent.ClientTickEvent e) {
@@ -215,16 +217,27 @@ public final class SmokeTest {
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null) return;
             long now = mc.level.getGameTime();
-            if (fellGameTime > 0) {
-                long[] at = {2, 8, 13, 18, 24, 40};
+            if (fellGameTime > 0 && seenAt < 0 && base != null) {
+                var seen = mc.level.getEntitiesOfClass(FallingTreeEntity.class, new AABB(base).inflate(20));
+                if (!seen.isEmpty()) {
+                    seenAt = now;
+                    // the cut log must be gone the moment the tree starts to fall
+                    if (!mc.level.getBlockState(base).isAir())
+                        clientFail = "client: the cut log was still there when the tree started to fall";
+                    FellVein.LOG.info("FELLVEIN client sees the falling tree, cut log {}", mc.level.getBlockState(base));
+                }
+            }
+            if (seenAt > 0) {
+                long[] at = {1, 4, 8, 12, 17, 30};
                 for (int i = 0; i < at.length; i++)
-                    if (shots == i && now >= fellGameTime + at[i]) { shot(mc, "tree_" + at[i]); shots++; }
+                    if (shots == i && now >= seenAt + at[i]) { shot(mc, "tree_" + at[i]); shots++; }
             }
             if (veinGameTime > 0 && shots == 6 && now >= veinGameTime + 3) { shot(mc, "vein_3"); shots++; }
             if (result != null && doneAt < 0) doneAt = now;
             if (doneAt > 0 && now >= doneAt + 20) {
-                if ("OK".equals(result)) FellVein.LOG.info("FELLVEIN CLIENT SMOKE OK");
-                else FellVein.LOG.error("FELLVEIN CLIENT SMOKE FAIL: {}", result);
+                String r = clientFail != null ? clientFail : seenAt < 0 ? "client: never saw the falling tree" : result;
+                if ("OK".equals(r)) FellVein.LOG.info("FELLVEIN CLIENT SMOKE OK");
+                else FellVein.LOG.error("FELLVEIN CLIENT SMOKE FAIL: {}", r);
                 doneAt = Long.MAX_VALUE;
                 mc.stop();
             }

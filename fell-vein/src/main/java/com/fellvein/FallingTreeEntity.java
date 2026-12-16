@@ -33,7 +33,8 @@ import java.util.UUID;
 /**
  * A felled tree on its way down. It holds the tree's blocks (taken out of the world), turns them about the foot of the
  * trunk until they lie on the ground, bounces once, then drops what the blocks would have dropped where they landed.
- * The entity's position is the hinge (the foot of the trunk on the side it falls to).
+ * The entity's position is the hinge: the top of the cut, on the side it falls to. The tree tips over that edge at once,
+ * so the gap the cut log left stays plain to see, and comes down the one block to the ground as it falls.
  */
 public class FallingTreeEntity extends Entity implements IEntityAdditionalSpawnData {
     public static final int BOUNCE = 8;
@@ -85,10 +86,16 @@ public class FallingTreeEntity extends Entity implements IEntityAdditionalSpawnD
         float t = tickCount + partialTick;
         if (t <= fallTicks) {
             float f = t / fallTicks;
-            return 90f * f * f; // speeds up like a real falling trunk
+            return 90f * (0.12f * f + 0.88f * f * f); // tips at once, then speeds up like a real falling trunk
         }
         float b = Math.min(1f, (t - fallTicks) / BOUNCE);
         return 90f - 7f * Mth.sin(b * Mth.PI) * (1f - b); // one small bounce off the ground
+    }
+
+    /** How far the hinge has come down from the top of the cut towards the ground, in blocks (0 to 1). */
+    public float sink(float partialTick) {
+        if (tickCount + partialTick >= fallTicks) return 1f;
+        return Mth.sin(angle(partialTick) * Mth.DEG_TO_RAD); // never lower than the ground: see the class comment
     }
 
     public Quaternionf rotation(float partialTick) {
@@ -131,7 +138,7 @@ public class FallingTreeEntity extends Entity implements IEntityAdditionalSpawnD
         ServerLevel sl = (ServerLevel) level();
         Quaternionf q = turn(90);
         Vec3 tip = landingCentre(q, farthest(q));
-        sl.playSound(null, getX(), getY() + 0.5, getZ(), SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 2.0f, 0.4f);
+        sl.playSound(null, getX(), getY() - 0.5, getZ(), SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 2.0f, 0.4f);
         sl.playSound(null, tip.x, tip.y, tip.z, SoundEvents.GRASS_BREAK, SoundSource.BLOCKS, 2.0f, 0.5f);
         sl.playSound(null, tip.x, tip.y, tip.z, SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.BLOCKS, 2.0f, 0.6f);
         // a cloud of bark and leaves along the trunk
@@ -155,7 +162,7 @@ public class FallingTreeEntity extends Entity implements IEntityAdditionalSpawnD
     private Vec3 landingCentre(Quaternionf q, int i) {
         Vector3f c = blockOffset(i).add(0.5f, 0.5f, 0.5f);
         q.transform(c);
-        return new Vec3(getX() + c.x, getY() + c.y, getZ() + c.z);
+        return new Vec3(getX() + c.x, getY() - 1 + c.y, getZ() + c.z); // by then it has dropped the one block
     }
 
     private void dropAll() {

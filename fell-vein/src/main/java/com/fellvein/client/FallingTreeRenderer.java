@@ -25,6 +25,7 @@ public class FallingTreeRenderer extends EntityRenderer<FallingTreeEntity> {
     @Override
     public void render(FallingTreeEntity tree, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         pose.pushPose();
+        pose.translate(0, -tree.sink(partialTick), 0);
         pose.mulPose(tree.rotation(partialTick));
         for (int i = 0; i < tree.blockCount(); i++) {
             Vector3f o = tree.blockOffset(i);
