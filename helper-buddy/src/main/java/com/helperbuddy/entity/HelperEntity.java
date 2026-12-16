@@ -760,7 +760,8 @@ public class HelperEntity extends PathfinderMob implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar reg) {
-        reg.add(new AnimationController<>(this, "body", 4, s -> {
+        // blend times (ticks) between one move and the next: long enough to read as one motion, short enough to stay snappy
+        reg.add(new AnimationController<>(this, "body", 6, s -> {
             if (isKO()) return s.setAndContinue(KO_ANIM);
             if (isSitting()) return s.setAndContinue(loop(AnimSet.SITS[Math.max(0, sitIx)]));
             if (isInWater()) return s.setAndContinue(SWIM);
@@ -771,15 +772,15 @@ public class HelperEntity extends PathfinderMob implements GeoEntity {
             if (sp > 0.05) return s.setAndContinue(loop(AnimSet.WALKS[Math.max(0, walkIx)]));
             return s.setAndContinue(loop(AnimSet.IDLES[Math.max(0, idleIx)]));
         }));
-        AnimationController<HelperEntity> fidget = new AnimationController<>(this, "fidget", 3, s -> PlayState.STOP);
+        AnimationController<HelperEntity> fidget = new AnimationController<>(this, "fidget", 5, s -> PlayState.STOP);
         for (String f : AnimSet.FIDGETS) fidget.triggerableAnim(f, RawAnimation.begin().thenPlay(AnimSet.PREFIX + f));
         reg.add(fidget);
-        reg.add(new AnimationController<>(this, "arms", 2, s -> {
+        reg.add(new AnimationController<>(this, "arms", 4, s -> {
             if (isKO()) return PlayState.STOP;
             if (isWorking()) return s.setAndContinue(WORK);
             return PlayState.STOP;
         }));
-        AnimationController<HelperEntity> action = new AnimationController<>(this, "action", 1, s -> PlayState.STOP);
+        AnimationController<HelperEntity> action = new AnimationController<>(this, "action", 3, s -> PlayState.STOP);
         for (String a : AnimSet.actionAnims()) action.triggerableAnim(a, RawAnimation.begin().thenPlay(AnimSet.PREFIX + a));
         reg.add(action);
     }
@@ -788,9 +789,19 @@ public class HelperEntity extends PathfinderMob implements GeoEntity {
     public void act(String what) {
         if (level().isClientSide) return;
         String kind = AnimSet.kindOf(what);
-        String v = kind == null ? null : AnimSet.pick(kind, animRng, recentActs, 3);
-        if (v != null) triggerAnim("action", v);
+        if (kind == null) return;
+        // the same kind again before the last one is over would cut it off with a jump: let it finish
+        if (kind.equals(lastActKind) && tickCount - lastActTick < 10 && tickCount >= lastActTick) return;
+        String v = AnimSet.pick(kind, animRng, recentActs, 3);
+        if (v != null) {
+            triggerAnim("action", v);
+            lastActKind = kind;
+            lastActTick = tickCount;
+        }
     }
+
+    private String lastActKind;
+    private int lastActTick;
 
     /** Picks a variant of an action without playing it (to repeat the same one during a long job). */
     public String pickAnim(String kind) {

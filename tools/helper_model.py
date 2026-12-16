@@ -1175,11 +1175,13 @@ def once(name, length, bones):
     return name, {"animation_length": length, "bones": bones}
 
 
-def wave(amp, period, phase=0.0, offset=0.0, axis=0, steps=8):
+def wave(amp, period, phase=0.0, offset=0.0, axis=0, steps=8, cycles=1):
+    """A sine over one loop of `period` seconds that repeats `cycles` times (so the track spans the whole loop)."""
     pts = []
+    steps *= cycles
     for i in range(steps + 1):
         t = period * i / steps
-        v = offset + amp * math.sin(2 * math.pi * i / steps + phase)
+        v = offset + amp * math.sin(2 * math.pi * cycles * i / steps + phase)
         vec = [0.0, 0.0, 0.0]
         vec[axis] = round(v, 2)
         pts.append((round(t, 3), vec))
@@ -1194,20 +1196,21 @@ def animations():
         "head": {"rotation": {"0.0": [0, 0, 0], "1.0": [3, 8, 0], "2.0": [-2, -6, 0], "3.0": [0, 0, 0]}},
         "rightArm": {"rotation": wave(3, 3.0, axis=2, offset=2)},
         "leftArm": {"rotation": wave(3, 3.0, axis=2, offset=-2, phase=math.pi)},
-        "antenna": {"rotation": wave(6, 1.5, axis=2)},
-        "scarfTail": {"rotation": wave(8, 1.5, axis=0, offset=10)},
+        "antenna": {"rotation": wave(6, 3.0, axis=2, cycles=2)},
+        "scarfTail": {"rotation": wave(8, 3.0, axis=0, offset=10, cycles=2)},
     })])
     # walk / run: legs and arms swing, body bobs
     for name, period, leg, arm, lean, bob in (("walk", 0.9, 32, 28, 2, 0.4), ("run", 0.55, 50, 55, 10, 0.8)):
         A.update([loop("animation.helper." + name, period, {
-            "rightLeg": {"rotation": wave(leg, period, axis=0)},
-            "leftLeg": {"rotation": wave(leg, period, axis=0, phase=math.pi)},
-            "rightArm": {"rotation": wave(arm, period, axis=0, phase=math.pi)},
-            "leftArm": {"rotation": wave(arm, period, axis=0)},
-            "body": {"rotation": {"0.0": [lean, 0, 0]}, "position": wave(bob, period / 2, axis=1)},
+            "rightLeg": {"rotation": wave(leg, period, axis=0, steps=16)},
+            "leftLeg": {"rotation": wave(leg, period, axis=0, phase=math.pi, steps=16)},
+            "rightArm": {"rotation": wave(arm, period, axis=0, phase=math.pi, steps=16)},
+            "leftArm": {"rotation": wave(arm, period, axis=0, steps=16)},
+            # lowest just after a foot lands (legs apart), highest as the legs pass each other
+            "body": {"rotation": {"0.0": [lean, 0, 0]}, "position": wave(bob, period, phase=math.pi / 2 - 0.35, axis=1, steps=8, cycles=2)},
             "head": {"rotation": {"0.0": [-lean * 0.6, 0, 0]}},
             "antenna": {"rotation": wave(12, period, axis=0, offset=-8)},
-            "scarfTail": {"rotation": wave(14, period / 2, axis=0, offset=35 if name == "run" else 20)},
+            "scarfTail": {"rotation": wave(14, period, axis=0, offset=35 if name == "run" else 20, cycles=2, phase=-0.6)},
         })])
     A.update([loop("animation.helper.sit", 2.0, {
         "body": {"position": {"0.0": [0, -7, 0]}},
@@ -1229,8 +1232,8 @@ def animations():
         "head": {"rotation": {"0.0": [-60, 0, 0]}},
         "rightArm": {"rotation": wave(70, 1.2, axis=0, offset=-110)},
         "leftArm": {"rotation": wave(70, 1.2, axis=0, offset=-110, phase=math.pi)},
-        "rightLeg": {"rotation": wave(20, 0.6, axis=0)},
-        "leftLeg": {"rotation": wave(20, 0.6, axis=0, phase=math.pi)},
+        "rightLeg": {"rotation": wave(20, 1.2, axis=0, cycles=2)},
+        "leftLeg": {"rotation": wave(20, 1.2, axis=0, phase=math.pi, cycles=2)},
     })])
     # work: chopping / pick swings with the right arm (loops while it is breaking a block)
     A.update([loop("animation.helper.work", 0.5, {
@@ -1284,6 +1287,10 @@ def main():
     with open(os.path.join(RES, "animations", "entity", "helper.animation.json"), "w") as f:
         json.dump(animations(), f, indent=1)
     print("helper model, %d skins and %d animations written" % (len(SKINS), len(animations()["animations"])))
+    # the variants and the animator's pass go on top (helper_anim_polish rebuilds the whole animation file)
+    sys.path.insert(0, HERE)
+    import helper_anim_polish
+    helper_anim_polish.main()
     if "--preview" in sys.argv:
         out = sys.argv[sys.argv.index("--preview") + 1]
         os.makedirs(out, exist_ok=True)

@@ -1,7 +1,19 @@
-**Helper Buddy 2.22.0 — Minecraft Java 1.20.1, Forge 47.x** (put the jar in your `mods` folder; GeckoLib is inside)
-**Helper Buddy 2.22.0 — Minecraft Java 1.20.1, Forge 47.x** (ใส่ไฟล์ในโฟลเดอร์ `mods` ได้เลย GeckoLib อยู่ในไฟล์แล้ว)
+**Helper Buddy 2.23.0 — Minecraft Java 1.20.1, Forge 47.x** (put the jar in your `mods` folder; GeckoLib is inside)
+**Helper Buddy 2.23.0 — Minecraft Java 1.20.1, Forge 47.x** (ใส่ไฟล์ในโฟลเดอร์ `mods` ได้เลย GeckoLib อยู่ในไฟล์แล้ว)
 
 Other loaders and Minecraft versions: the last full release (v2.17.0). / ตัวโหลดอื่นและเวอร์ชันอื่น: ดู release เต็มล่าสุด (v2.17.0)
+
+**2.23.0 — smoother, livelier animations**
+- **Every one of the 95 moves was redone to move like hand animation.** Moves ease in and out instead of moving at one speed, a quick swing winds up first and settles after it hits, and a held pose keeps breathing a little instead of freezing.
+  **ทำท่าใหม่ทั้ง 95 ท่าให้ขยับเหมือนแอนิเมชันทำมือ** ค่อยๆ เร่งค่อยๆ หยุดแทนการขยับความเร็วเดียว ท่าฟาดจะง้างก่อนแล้วสั่นนิดๆ ตอนหยุด และท่าที่ค้างไว้ยังขยับเบาๆ เหมือนหายใจ ไม่แข็งทื่อ
+- **Things that hang off it follow the body**: the antenna bounces, the scarf tail swings and the backpack jiggles a beat behind every move and every hop.
+  **ของที่ห้อยอยู่ขยับตามตัว**: เสาอากาศเด้ง ชายผ้าพันคอสะบัด กระเป๋าเป้โยก ตามหลังทุกท่าและทุกครั้งที่กระโดด
+- **Walking and running look natural**: the body bobs on every step (before it only bobbed on one), shifts its weight from side to side and twists with the arms, and the arms trail the legs a little.
+  **เดินกับวิ่งดูเป็นธรรมชาติ**: ตัวยวบขึ้นลงทุกก้าว (เดิมยวบแค่ข้างเดียว) ถ่ายน้ำหนักซ้ายขวา บิดตัวตามแขน และแขนแกว่งตามขาช้ากว่านิดหน่อย
+- **Swings, attacks, placing and eating start from where the arm is** instead of snapping straight to a raised arm, and one move blends into the next more slowly so nothing jumps. A swing or place in quick succession lets the last one finish instead of restarting it.
+  **ท่าฟาด ตี วางบล็อก กิน เริ่มจากท่าที่แขนอยู่** ไม่กระตุกไปยกแขนทันที และเปลี่ยนจากท่าหนึ่งไปอีกท่านุ่มขึ้น ไม่มีกระโดด ถ้าทำซ้ำติดๆ กัน มันจะเล่นท่าเดิมให้จบก่อนแทนการเริ่มใหม่
+- Standing still, it breathes.
+  ยืนเฉยๆ ก็หายใจเข้าออก
 
 **2.22.0 — bamboo and cactus farms, one contract each, random names**
 - **One contract per player**: you get your Helper Contract once, the first time you join (even with a full inventory it lands at your feet). It can't be crafted or bought any more, and it doesn't stack.

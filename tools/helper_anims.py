@@ -434,14 +434,11 @@ anim("tap_foot", 1.6, {"rightLeg": {"rotation": {0: [0, 0, 0], 0.2: [-15, 0, 0],
 
 
 def main():
-    root = sys.argv[1] if len(sys.argv) > 1 else "."
-    p = os.path.join(root, PATH)
-    d = json.load(open(p, encoding="utf-8"))
-    d["animations"].update(NEW)
-    with open(p, "w", encoding="utf-8") as f:
-        json.dump(d, f, indent=1, ensure_ascii=False)
-        f.write("\n")
-    print(len(NEW), "animations written,", len(d["animations"]), "in the file")
+    # these poses are the blocking: tools/helper_anim_polish.py turns them (with the basic set from helper_model.py)
+    # into the finished animation file
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import helper_anim_polish
+    helper_anim_polish.main(sys.argv[1] if len(sys.argv) > 1 else None)
 
 
 if __name__ == "__main__":
