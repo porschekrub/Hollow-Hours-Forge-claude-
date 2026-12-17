@@ -226,7 +226,7 @@ final class PromoFilm {
         });
 
         // the builds: a house, a hotel and a statue, each filmed from a slow orbit that follows what is built
-        String[][] builds = {{"standard", "house"}, {"hotel", "hotel"}, {"statue", "statue"}};
+        String[][] builds = {{"standard", "house"}, {"church", "church"}, {"barn", "barn"}};
         for (int bi = 0; bi < builds.length; bi++) {
             final String[] b = builds[bi];
             final int fbi = bi;
@@ -253,7 +253,7 @@ final class PromoFilm {
                     Gen.Opts op = new Gen.Opts();
                     op.type = b[0];
                     op.speed = 3;
-                    op.floors = b[0].equals("hotel") ? 3 : null;
+                    op.floors = null;
                     Talk.buildFromMenu(sp, h, op);
                 });
                 if (t < 58) return false;
@@ -280,7 +280,7 @@ final class PromoFilm {
                     mark("built", "build_" + b[1]);
                     HelperBuddy.LOG.info("[promo] {} box {} {} {} size {} height {} blocks {}", b[1], box[0], box[1], box[2], box[3], box[4], box[5]);
                 }
-                boolean end = (doneAt[0] > 0 && t >= doneAt[0] + 120) || t >= 2600;
+                boolean end = (doneAt[0] > 0 && t >= doneAt[0] + 120) || t >= 1500;
                 if (end) mark("end", "build_" + b[1]);
                 return end;
             });
@@ -329,11 +329,11 @@ final class PromoFilm {
                 ClientSmoke.server(sp -> {
                     clearAll(sp);
                     ServerLevel l = sp.serverLevel();
-                    tree(l, BlockPos.containing(meadow.x + 4, meadow.y, meadow.z + 8), TreeFeatures.OAK);
-                    tree(l, BlockPos.containing(meadow.x - 3, meadow.y, meadow.z + 10), TreeFeatures.BIRCH);
+                    tree(l, BlockPos.containing(meadow.x + 3, meadow.y, meadow.z + 6), TreeFeatures.OAK);
+                    tree(l, BlockPos.containing(meadow.x - 3, meadow.y, meadow.z + 7), TreeFeatures.BIRCH);
+                    tree(l, BlockPos.containing(meadow.x + 1, meadow.y, meadow.z + 11), TreeFeatures.OAK);
                     sp.teleportTo(l, cam.x, cam.y - 1.62, cam.z, 0f, 0f);
                     HelperEntity h = spawn(sp, meadow.add(0, 0, 1.5), cam, 1);
-                    if (h != null) h.setMode(Mode.FOLLOW);
                 });
             }
             List<HelperEntity> hs = clientHelpers(mc);
@@ -343,16 +343,23 @@ final class PromoFilm {
                 mark("start", "chop");
                 ClientSmoke.server(sp -> {
                     for (Entity en : sp.serverLevel().getAllEntities())
-                        if (en instanceof HelperEntity h) Talk.handle(sp, h, "ตัดไม้ 5 ท่อน แล้วเอามาให้");
+                        if (en instanceof HelperEntity h) Talk.handle(sp, h, "ตัดไม้");
                 });
             }
+            if (t == 70) ClientSmoke.server(sp -> {
+                for (Entity en : sp.serverLevel().getAllEntities())
+                    if (en instanceof HelperEntity h) {
+                        HelperBuddy.LOG.info("[promo] chop mode after the order: {}", h.mode());
+                        if (h.mode() != Mode.CHOP) h.setMode(Mode.CHOP);
+                    }
+            });
             if (t > 60 && t % 40 == 0) ClientSmoke.server(sp -> {
                 int logs = 0;
                 for (int s = 0; s < sp.getInventory().getContainerSize(); s++)
                     if (sp.getInventory().getItem(s).is(net.minecraft.tags.ItemTags.LOGS)) logs += sp.getInventory().getItem(s).getCount();
                 HelperBuddy.LOG.info("[promo] chop logs with the player {}", logs);
             });
-            boolean end = t >= 1100;
+            boolean end = t >= 900;
             if (end) mark("end", "chop");
             return end;
         });
@@ -360,11 +367,12 @@ final class PromoFilm {
         // fighting: husks come, it fights them off with a sword
         final Vec3 arena = base.add(0, 0, 90);
         steps.add(t -> {
-            Vec3 cam = arena.add(-4.5, 1.9, -2.5);
+            Vec3 cam = arena.add(-3.2, 1.5, -1.2);
             if (t == 0) {
                 resetEase();
                 ClientSmoke.server(sp -> {
                     world(sp, 12400);
+                    sp.server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
                     clearAll(sp);
                     sp.teleportTo(sp.serverLevel(), cam.x, cam.y - 1.62, cam.z, 0f, 0f);
                     decorate(sp.serverLevel(), arena.add(0, 0, 8), 34, -10, 10, -8, 14, 23, 18);
@@ -379,13 +387,13 @@ final class PromoFilm {
             });
             List<HelperEntity> hs = clientHelpers(mc);
             Vec3 hp = hs.isEmpty() ? arena.add(0, 0, 3) : hs.get(0).position();
-            ease(mc, cam, hp.add(0, 0.9, 2.5), t < 3 ? 1 : 0.08);
+            ease(mc, cam, hp.add(0, 0.8, 1.5), t < 3 ? 1 : 0.08);
             if (t == 70) {
                 mark("start", "fight");
                 ClientSmoke.server(sp -> {
                     ServerLevel l = sp.serverLevel();
                     for (int i = 0; i < 4; i++) {
-                        Vec3 p = arena.add(-4 + i * 2.7, 0, 11 + (i % 2) * 2);
+                        Vec3 p = arena.add(-3 + i * 2.2, 0, 9 + (i % 2) * 1.5);
                         var z = EntityType.HUSK.create(l);
                         if (z == null) continue;
                         z.moveTo(p.x, p.y, p.z, 180f, 0);
@@ -458,7 +466,7 @@ final class PromoFilm {
                     if (h != null) h.setMode(Mode.FOLLOW);
                 }
             });
-            double back = t < 60 ? 0 : (t - 60) * 0.16;
+            double back = t < 60 ? 0 : (t - 60) * 0.21;
             Vec3 eye = start.add(0.3, 1.7, back);
             cam(mc, eye, eye.add(0, -0.6, -6), t < 2);
             if (t == 60) mark("start", "squad");
