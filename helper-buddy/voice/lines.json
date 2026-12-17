@@ -1,0 +1,12 @@
+{
+  "voices": ["am_fenrir", "am_puck", "af_heart"],
+  "speed": 1.1,
+  "lines": {
+    "hook": "Tired of building everything yourself?",
+    "title": "Meet Mighty Mini, your tiny Minecraft helper!",
+    "fight": "Mobs coming at night? It grabs a sword and fights for you.",
+    "builds": "It builds all kinds of houses.",
+    "skins": "And it comes with eighteen outfits!",
+    "outro": "Mighty Mini, for Forge one point twenty point one."
+  }
+}

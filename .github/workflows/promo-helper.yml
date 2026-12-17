@@ -4,6 +4,7 @@ name: Film the Mighty Mini promo
 on:
   push:
     branches: [promo-helper]
+    paths-ignore: ['helper-buddy/voice/**', '.github/workflows/promo-voice.yml']
 jobs:
   film:
     runs-on: ubuntu-latest
