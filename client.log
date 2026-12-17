@@ -1,0 +1,168 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Fabric Loom: 1.17.21
+
+> Task :preprocess UP-TO-DATE
+
+> Task :compileJava
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/brain/BuildJob.java:899: error: cannot find symbol
+            if (st.name() != null) it.setHoverName(net.minecraft.network.chat.Component.literal(st.name()));
+                                     ^
+  symbol:   method setHoverName(MutableComponent)
+  location: variable it of type ItemStack
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/brain/BuildJob.java:913: error: ResourceLocation(String,String) has private access in ResourceLocation
+            var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(new net.minecraft.resources.ResourceLocation("minecraft", sp.type()));
+                                                                                       ^
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/brain/BuildJob.java:917: error: method finalizeSpawn in class Villager cannot be applied to given types;
+                v.finalizeSpawn(sl, sl.getCurrentDifficultyAt(w), net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED, null, null);
+                 ^
+  required: ServerLevelAccessor,DifficultyInstance,MobSpawnType,SpawnGroupData
+  found:    ServerLevel,DifficultyInstance,MobSpawnType,<null>,<null>
+  reason: actual and formal argument lists differ in length
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/brain/Pranks.java:127: error: cannot find symbol
+        return flower || GIFTS.contains(s.getItem()) || s.is(ItemTags.MUSIC_DISCS);
+                                                                     ^
+  symbol:   variable MUSIC_DISCS
+  location: class ItemTags
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/SmokeTest.java:833: error: cannot find symbol
+            if (rec.getResultItem(level.registryAccess()).is(HBRegistry.CONTRACT.get())) makers++;
+                   ^
+  symbol:   method getResultItem(RegistryAccess)
+  location: variable rec of type RecipeHolder<?>
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/RedstoneSmoke.java:182: error: cannot find symbol
+            SmokeTest.check(l.getBlockEntity(f) instanceof Container c && c.getItem(0).isEmpty() && c.getItem(4).is(Items.STICK) && c.getItem(4).hasCustomHoverName(),
+                                                                                                                                                ^
+  symbol:   method hasCustomHoverName()
+  location: class ItemStack
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/RedstoneSmoke.java:593: error: method isValidBonemealTarget in class BambooStalkBlock cannot be applied to given types;
+                if (s.getBlock() instanceof net.minecraft.world.level.block.BambooStalkBlock bb && bb.isValidBonemealTarget(l, c, s, false))
+                                                                                                     ^
+  required: LevelReader,BlockPos,BlockState
+  found:    ServerLevel,BlockPos,BlockState,boolean
+  reason: actual and formal argument lists differ in length
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/fml/ModLoadingContext.java:17: warning: [removal] ModConfig in net.minecraftforge.fml.config has been deprecated and marked for removal
+    public void registerConfig(ModConfig.Type type, net.minecraftforge.common.ForgeConfigSpec spec, String fileName) {
+                               ^
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/fml/ModLoadingContext.java:17: warning: [removal] Type in ModConfig has been deprecated and marked for removal
+    public void registerConfig(ModConfig.Type type, net.minecraftforge.common.ForgeConfigSpec spec, String fileName) {
+                                        ^
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/fml/ModLoadingContext.java:19: warning: [removal] register(String,Type,IConfigSpec<?>,String) in ForgeConfigRegistry has been deprecated and marked for removal
+        fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeConfigRegistry.INSTANCE.register(MOD_ID, type, spec, fileName);
+                                                                                ^
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/fml/event/config/ModConfigEvent.java:8: warning: [removal] ModConfig in net.minecraftforge.fml.config has been deprecated and marked for removal
+    private final ModConfig config;
+                  ^
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/fml/event/config/ModConfigEvent.java:10: warning: [removal] ModConfig in net.minecraftforge.fml.config has been deprecated and marked for removal
+    public ModConfigEvent(ModConfig config) {
+                          ^
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/fml/event/config/ModConfigEvent.java:14: warning: [removal] ModConfig in net.minecraftforge.fml.config has been deprecated and marked for removal
+    public ModConfig getConfig() {
+           ^
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/fml/event/config/ModConfigEvent.java:19: warning: [removal] ModConfig in net.minecraftforge.fml.config has been deprecated and marked for removal
+        public Loading(ModConfig config) {
+                       ^
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/fml/event/config/ModConfigEvent.java:25: warning: [removal] ModConfig in net.minecraftforge.fml.config has been deprecated and marked for removal
+        public Reloading(ModConfig config) {
+                         ^
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/internal/FabricMod.java:33: warning: [removal] ForgeModConfigEvents in fuzs.forgeconfigapiport.fabric.api.forge.v4 has been deprecated and marked for removal
+        fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents.loading(modid).register(c -> configEvent.accept(new com.helperbuddy.shim.fml.event.config.ModConfigEvent.Loading(c)));
+                                                   ^
+warning: [removal] ModConfig in net.minecraftforge.fml.config has been deprecated and marked for removal
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/internal/FabricMod.java:34: warning: [removal] ForgeModConfigEvents in fuzs.forgeconfigapiport.fabric.api.forge.v4 has been deprecated and marked for removal
+        fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents.reloading(modid).register(c -> configEvent.accept(new com.helperbuddy.shim.fml.event.config.ModConfigEvent.Reloading(c)));
+                                                   ^
+warning: [removal] ModConfig in net.minecraftforge.fml.config has been deprecated and marked for removal
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+7 errors
+12 warnings
+
+> Task :compileJava FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1797509455551.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').
+> Compilation failed; see the compiler output below.
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/brain/BuildJob.java:899: error: cannot find symbol
+              if (st.name() != null) it.setHoverName(net.minecraft.network.chat.Component.literal(st.name()));
+                                       ^
+    symbol:   method setHoverName(MutableComponent)
+    location: variable it of type ItemStack
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/SmokeTest.java:833: error: cannot find symbol
+              if (rec.getResultItem(level.registryAccess()).is(HBRegistry.CONTRACT.get())) makers++;
+                     ^
+    symbol:   method getResultItem(RegistryAccess)
+    location: variable rec of type RecipeHolder<?>
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/RedstoneSmoke.java:182: error: cannot find symbol
+              SmokeTest.check(l.getBlockEntity(f) instanceof Container c && c.getItem(0).isEmpty() && c.getItem(4).is(Items.STICK) && c.getItem(4).hasCustomHoverName(),
+                                                                                                                                                  ^
+    symbol:   method hasCustomHoverName()
+    location: class ItemStack
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/brain/BuildJob.java:913: error: ResourceLocation(String,String) has private access in ResourceLocation
+              var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(new net.minecraft.resources.ResourceLocation("minecraft", sp.type()));
+                                                                                         ^
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/brain/BuildJob.java:917: error: method finalizeSpawn in class Villager cannot be applied to given types;
+                  v.finalizeSpawn(sl, sl.getCurrentDifficultyAt(w), net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED, null, null);
+                   ^
+    required: ServerLevelAccessor,DifficultyInstance,MobSpawnType,SpawnGroupData
+    found:    ServerLevel,DifficultyInstance,MobSpawnType,<null>,<null>
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/RedstoneSmoke.java:593: error: method isValidBonemealTarget in class BambooStalkBlock cannot be applied to given types;
+                  if (s.getBlock() instanceof net.minecraft.world.level.block.BambooStalkBlock bb && bb.isValidBonemealTarget(l, c, s, false))
+                                                                                                       ^
+    required: LevelReader,BlockPos,BlockState
+    found:    ServerLevel,BlockPos,BlockState,boolean
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/brain/Pranks.java:127: error: cannot find symbol
+          return flower || GIFTS.contains(s.getItem()) || s.is(ItemTags.MUSIC_DISCS);
+                                                                       ^
+    symbol:   variable MUSIC_DISCS
+    location: class ItemTags
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/fml/ModLoadingContext.java:17: warning: [removal] ModConfig in net.minecraftforge.fml.config has been deprecated and marked for removal
+      public void registerConfig(ModConfig.Type type, net.minecraftforge.common.ForgeConfigSpec spec, String fileName) {
+                                 ^
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/fml/ModLoadingContext.java:17: warning: [removal] Type in ModConfig has been deprecated and marked for removal
+      public void registerConfig(ModConfig.Type type, net.minecraftforge.common.ForgeConfigSpec spec, String fileName) {
+                                          ^
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/fml/ModLoadingContext.java:19: warning: [removal] register(String,Type,IConfigSpec<?>,String) in ForgeConfigRegistry has been deprecated and marked for removal
+          fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeConfigRegistry.INSTANCE.register(MOD_ID, type, spec, fileName);
+                                                                                  ^
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/fml/event/config/ModConfigEvent.java:8: warning: [removal] ModConfig in net.minecraftforge.fml.config has been deprecated and marked for removal
+      private final ModConfig config;
+                    ^
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/fml/event/config/ModConfigEvent.java:10: warning: [removal] ModConfig in net.minecraftforge.fml.config has been deprecated and marked for removal
+      public ModConfigEvent(ModConfig config) {
+                            ^
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/fml/event/config/ModConfigEvent.java:14: warning: [removal] ModConfig in net.minecraftforge.fml.config has been deprecated and marked for removal
+      public ModConfig getConfig() {
+             ^
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/fml/event/config/ModConfigEvent.java:19: warning: [removal] ModConfig in net.minecraftforge.fml.config has been deprecated and marked for removal
+          public Loading(ModConfig config) {
+                         ^
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/fml/event/config/ModConfigEvent.java:25: warning: [removal] ModConfig in net.minecraftforge.fml.config has been deprecated and marked for removal
+          public Reloading(ModConfig config) {
+                           ^
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/internal/FabricMod.java:33: warning: [removal] ForgeModConfigEvents in fuzs.forgeconfigapiport.fabric.api.forge.v4 has been deprecated and marked for removal
+          fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents.loading(modid).register(c -> configEvent.accept(new com.helperbuddy.shim.fml.event.config.ModConfigEvent.Loading(c)));
+                                                     ^
+  warning: [removal] ModConfig in net.minecraftforge.fml.config has been deprecated and marked for removal
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.21.1/helper-buddy/build/pp/java/com/helperbuddy/shim/internal/FabricMod.java:34: warning: [removal] ForgeModConfigEvents in fuzs.forgeconfigapiport.fabric.api.forge.v4 has been deprecated and marked for removal
+          fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents.reloading(modid).register(c -> configEvent.accept(new com.helperbuddy.shim.fml.event.config.ModConfigEvent.Reloading(c)));
+                                                     ^
+  Note: Some input files use or override a deprecated API.
+  Note: Recompile with -Xlint:deprecation for details.
+  7 errors
+  12 warnings
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 9s
+2 actionable tasks: 1 executed, 1 up-to-date
