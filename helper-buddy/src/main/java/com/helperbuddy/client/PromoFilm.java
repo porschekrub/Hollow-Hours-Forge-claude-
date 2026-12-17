@@ -304,6 +304,9 @@ final class PromoFilm {
                 resetEase();
                 ClientSmoke.server(sp -> {
                     world(sp, 1000);
+                    // the low camera puts the player's feet in the ground; as a spectator (no collision) the
+                    // server no longer pulls it back every tick, which made the close-up jump back and forth
+                    sp.setGameMode(GameType.SPECTATOR);
                     clearAll(sp);
                     sp.teleportTo(sp.serverLevel(), meadow.x, meadow.y, meadow.z, 0f, 0f);
                     decorate(sp.serverLevel(), meadow, 36, -6, 6, -8, 8, 5, 26);
