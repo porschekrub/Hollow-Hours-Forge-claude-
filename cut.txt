@@ -1,0 +1,8 @@
+rec_start 1797506523612
+cut_from 37.012
+cut_to 73.115
+start hello 4.00
+end hello 17.01
+start skins 20.05
+end skins 34.05
+end all 34.10
