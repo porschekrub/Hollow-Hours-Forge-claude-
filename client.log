@@ -1,0 +1,43 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Fabric Loom: 1.11.8
+
+> Task :preprocess UP-TO-DATE
+
+> Task :compileJava
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.20.1/hollow-hours/build/pp/java/com/hollowhours/shim/internal/mixin/client/FogRendererMixin.java:24: warning: Unable to locate method mapping for @At(INVOKE.<target>) 'Lcom/mojang/blaze3d/systems/RenderSystem;clearColor(FFFF)V'
+    @Inject(method = "setupColor", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clearColor(FFFF)V"))
+    ^
+/home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.20.1/hollow-hours/build/pp/java/com/hollowhours/client/ClientEvents.java:49: error: cannot find symbol
+        e.addListener(net.minecraft.client.gui.components.Button.builder(net.minecraft.network.chat.Component.translatable("hollowhours.settings.button"), b -> Minecraft.getInstance().setScreen(new SettingsScreen(ps)))
+         ^
+  symbol:   method addListener(Button)
+  location: variable e of type Post
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+1 error
+1 warning
+
+> Task :compileJava FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1797509459676.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.20.1/hollow-hours/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava'.
+> Compilation failed; see the compiler output below.
+  /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/ports/fabric-1.20.1/hollow-hours/build/pp/java/com/hollowhours/shim/internal/mixin/client/FogRendererMixin.java:24: warning: Unable to locate method mapping for @At(INVOKE.<target>) 'Lcom/mojang/blaze3d/systems/RenderSystem;clearColor(FFFF)V'
+      @Inject(method = "setupColor", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clearColor(FFFF)V"))
+      ^
+  1 error
+  1 warning
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 11s
+2 actionable tasks: 1 executed, 1 up-to-date
