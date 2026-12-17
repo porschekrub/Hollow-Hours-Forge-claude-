@@ -38,8 +38,9 @@ minecraft {
         client {
             // CI client smoke test: opens the world "smoke", shows the helper, its menus and a few jobs and takes screenshots
             property 'helperbuddy.clientsmoke', System.getenv('HELPER_CLIENTSMOKE') ?: 'false'
+            property 'helperbuddy.promo', System.getenv('HELPER_PROMO') ?: 'false'
             if (System.getenv('HELPER_CLIENTSMOKE')) {
-                args '--quickPlaySingleplayer', 'smoke', '--width', '960', '--height', '540'
+                args '--quickPlaySingleplayer', 'smoke', '--width', System.getenv('MC_WIDTH') ?: '960', '--height', System.getenv('MC_HEIGHT') ?: '540'
             }
         }
         server {

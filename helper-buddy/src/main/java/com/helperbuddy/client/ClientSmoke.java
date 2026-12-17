@@ -44,7 +44,7 @@ public final class ClientSmoke {
 
     private ClientSmoke() {}
 
-    private interface Step {
+    interface Step {
         boolean tick(int t);
     }
 
@@ -118,7 +118,7 @@ public final class ClientSmoke {
         Screenshot.grab(mc.gameDirectory, String.format("%03d_%s.png", ++shotNo, name), mc.getMainRenderTarget(), c -> {});
     }
 
-    private static void server(Consumer<ServerPlayer> action) {
+    static void server(Consumer<ServerPlayer> action) {
         Minecraft mc = Minecraft.getInstance();
         IntegratedServer server = mc.getSingleplayerServer();
         if (server == null || mc.player == null) return;
@@ -178,6 +178,10 @@ public final class ClientSmoke {
         stepIndex = 0;
         origin = mc.player.position();
         HelperBuddy.LOG.info("[client smoke] in the world at {}", origin);
+        if (PromoFilm.ON) {
+            PromoFilm.film(mc, STEPS);
+            return;
+        }
         STEPS.add(t -> {
             if (t == 0) server(sp -> {
                 ServerLevel l = sp.serverLevel();

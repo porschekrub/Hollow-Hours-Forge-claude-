@@ -1,0 +1,78 @@
+name: Film the Mighty Mini promo
+# push the branch "promo-helper" to film Mighty Mini (Helper Buddy) in portrait: the game plays the scenes in
+# client/PromoFilm.java under a virtual display and ffmpeg records the screen; the video goes to "promo-helper-out"
+on:
+  push:
+    branches: [promo-helper]
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: helper-buddy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        run: |
+          chmod +x gradlew
+          for try in 1 2 3 4; do
+            ./gradlew build --no-daemon -q 2>&1 | tee build.log && break
+            [ $try -lt 4 ] || exit 1
+            echo "trying again"; sleep 45
+          done
+      - name: Make the world
+        run: |
+          mkdir -p run
+          echo "eula=true" > run/eula.txt
+          printf "online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\n" > run/server.properties
+          export HOLLOW_SMOKETEST=true HELPER_SMOKETEST=true
+          timeout 1500 ./gradlew runServer --no-daemon > smoke.log 2>&1 || true
+      - name: Film
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-utils ffmpeg > /dev/null
+          rm -rf run/saves/smoke && mkdir -p run/saves && cp -r run/world run/saves/smoke && rm -f run/saves/smoke/session.lock
+          printf "onboardAccessibility:false\npauseOnLostFocus:false\nrenderDistance:7\nsimulationDistance:6\ntutorialStep:none\njoinedFirstServer:true\nskipMultiplayerWarning:true\nnarrator:0\nguiScale:3\nfov:0.0\nentityShadows:true\ngraphicsMode:1\nao:true\n" > run/options.txt
+          sed -i 's/earlyWindowControl *= *true/earlyWindowControl = false/' run/config/fml.toml || true
+          Xvfb :99 -screen 0 720x1280x24 +extension GLX -nolisten tcp > xvfb.log 2>&1 &
+          sleep 3
+          export DISPLAY=:99
+          date +%s%3N > rec_start.txt
+          ffmpeg -loglevel warning -f x11grab -framerate 30 -video_size 720x1280 -i :99 -c:v libx264 -preset ultrafast -crf 14 -pix_fmt yuv420p rec.mkv > ffmpeg.log 2>&1 &
+          FF=$!
+          export HELPER_CLIENTSMOKE=true HELPER_PROMO=true MC_WIDTH=720 MC_HEIGHT=1280 LIBGL_ALWAYS_SOFTWARE=1
+          timeout 3600 ./gradlew runClient --no-daemon > client.log 2>&1 || true
+          kill -INT $FF; sleep 8
+          cp run/logs/latest.log client-latest.log || true
+          grep -a "\[promo\]\|ERROR" client-latest.log | tail -80 || true
+      - name: Cut and publish to "promo-helper-out"
+        if: always()
+        run: |
+          set +e
+          D=/tmp/out; mkdir -p $D
+          python3 - <<'PY'
+          import re, subprocess
+          rec0 = int(open('rec_start.txt').read().strip())
+          marks = [(m.group(1), m.group(2), int(m.group(3))) for m in re.finditer(r'\[promo\] (\w+) (\w+) at (\d+)', open('client-latest.log', errors='ignore').read())]
+          starts = [ms for w, n, ms in marks if w == 'start']
+          ends = [ms for w, n, ms in marks if w == 'end' and n == 'all'] or [ms for w, n, ms in marks]
+          ss = max(0, (min(starts) - rec0) / 1000 - 4) if starts else 0
+          to = (max(ends) - rec0) / 1000 + 2 if ends else 99999
+          open('/tmp/out/cut.txt', 'w').write(f'rec_start {rec0}\ncut_from {ss}\ncut_to {to}\n' + ''.join(f'{w} {n} {(ms - rec0) / 1000 - ss:.2f}\n' for w, n, ms in marks))
+          subprocess.run(['ffmpeg', '-y', '-loglevel', 'warning', '-ss', str(ss), '-to', str(to), '-i', 'rec.mkv', '-c:v', 'libx264', '-preset', 'medium', '-crf', '22', '-pix_fmt', 'yuv420p', '/tmp/out/promo.mp4'])
+          PY
+          ls -la $D rec.mkv
+          cd $D && split -b 45M -d promo.mp4 promo.mp4.part && rm promo.mp4
+          cp $GITHUB_WORKSPACE/helper-buddy/client-latest.log $GITHUB_WORKSPACE/helper-buddy/ffmpeg.log $D/ 2>/dev/null
+          git init -q
+          git checkout -q -b promo-helper-out
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Mighty Mini promo footage"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" promo-helper-out
