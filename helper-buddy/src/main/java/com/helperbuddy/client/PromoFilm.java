@@ -42,6 +42,16 @@ import java.util.List;
  */
 final class PromoFilm {
     static final boolean ON = Boolean.getBoolean("helperbuddy.promo");
+    /** only these shots (comma list), or all when empty */
+    private static final String ONLY = System.getProperty("helperbuddy.promo.only", "").trim();
+
+    private static boolean want(String shot) {
+        return ONLY.isEmpty() || java.util.Arrays.asList(ONLY.split(",")).contains(shot);
+    }
+
+    private static void add(List<ClientSmoke.Step> steps, String shot, ClientSmoke.Step st) {
+        if (want(shot)) steps.add(st);
+    }
 
     private PromoFilm() {}
 
@@ -234,7 +244,7 @@ final class PromoFilm {
             final int[] doneAt = {-1};
             final double[] box = {spot.x, spot.y + 3, spot.z + 14, 12, 6, 0};
             final double startAng = bi == 1 ? 215 : 235;
-            steps.add(t -> {
+            add(steps, "build_" + b[1], t -> {
                 if (t == 0) {
                     resetEase();
                     ClientSmoke.server(sp -> {
@@ -288,7 +298,7 @@ final class PromoFilm {
 
         // hello: close up, it waves, jumps, flips and plays peekaboo
         final Vec3 meadow = base;
-        steps.add(t -> {
+        add(steps, "hello", t -> {
             Vec3 hp = meadow.add(0, 0, 3);
             if (t == 0) {
                 resetEase();
@@ -321,32 +331,37 @@ final class PromoFilm {
             return end;
         });
 
-        // chopping: told in Thai to cut 5 logs and bring them; a fixed camera turns to follow it
-        steps.add(t -> {
-            Vec3 cam = meadow.add(-5.5, 3.2, -3.5);
+        // chopping: told in Thai to chop wood; the camera follows it to the trees
+        final Vec3 grove = base.add(0, 0, -90);
+        add(steps, "chop", t -> {
             if (t == 0) {
                 resetEase();
                 ClientSmoke.server(sp -> {
+                    world(sp, 1000);
                     clearAll(sp);
                     ServerLevel l = sp.serverLevel();
-                    tree(l, BlockPos.containing(meadow.x + 3, meadow.y, meadow.z + 6), TreeFeatures.OAK);
-                    tree(l, BlockPos.containing(meadow.x - 3, meadow.y, meadow.z + 7), TreeFeatures.BIRCH);
-                    tree(l, BlockPos.containing(meadow.x + 1, meadow.y, meadow.z + 11), TreeFeatures.OAK);
-                    sp.teleportTo(l, cam.x, cam.y - 1.62, cam.z, 0f, 0f);
-                    HelperEntity h = spawn(sp, meadow.add(0, 0, 1.5), cam, 1);
+                    sp.teleportTo(l, grove.x - 4, grove.y + 2, grove.z - 4, 0f, 0f);
+                    decorate(l, grove, 30, -5, 5, -6, 4, 41, 10);
+                    tree(l, BlockPos.containing(grove.x + 2, grove.y, grove.z + 5), TreeFeatures.OAK);
+                    tree(l, BlockPos.containing(grove.x - 3, grove.y, grove.z + 6), TreeFeatures.BIRCH);
+                    tree(l, BlockPos.containing(grove.x + 5, grove.y, grove.z + 9), TreeFeatures.OAK);
+                    tree(l, BlockPos.containing(grove.x - 1, grove.y, grove.z + 10), TreeFeatures.OAK);
                 });
             }
+            if (t == 30) ClientSmoke.server(sp -> spawn(sp, grove, grove.add(-4, 0, -4), 1));
             List<HelperEntity> hs = clientHelpers(mc);
-            Vec3 look = hs.isEmpty() ? meadow.add(0, 1, 5) : hs.get(0).position().add(0, 0.9, 0);
-            ease(mc, cam, look, t < 3 ? 1 : 0.12);
-            if (t == 30) {
+            Vec3 hp = hs.isEmpty() ? grove : hs.get(0).position();
+            double a = 225 + t * 0.05;
+            Vec3 want = orbit(hp, a, 4.2, 2.3);
+            ease(mc, want, hp.add(0, 0.9, 0), t < 3 ? 1 : 0.06);
+            if (t == 60) {
                 mark("start", "chop");
                 ClientSmoke.server(sp -> {
                     for (Entity en : sp.serverLevel().getAllEntities())
                         if (en instanceof HelperEntity h) Talk.handle(sp, h, "ตัดไม้");
                 });
             }
-            if (t == 70) ClientSmoke.server(sp -> {
+            if (t == 100) ClientSmoke.server(sp -> {
                 for (Entity en : sp.serverLevel().getAllEntities())
                     if (en instanceof HelperEntity h) {
                         HelperBuddy.LOG.info("[promo] chop mode after the order: {}", h.mode());
@@ -355,18 +370,18 @@ final class PromoFilm {
             });
             if (t > 60 && t % 40 == 0) ClientSmoke.server(sp -> {
                 int logs = 0;
-                for (int s = 0; s < sp.getInventory().getContainerSize(); s++)
-                    if (sp.getInventory().getItem(s).is(net.minecraft.tags.ItemTags.LOGS)) logs += sp.getInventory().getItem(s).getCount();
-                HelperBuddy.LOG.info("[promo] chop logs with the player {}", logs);
+                for (Entity en : sp.serverLevel().getAllEntities())
+                    if (en instanceof net.minecraft.world.entity.item.ItemEntity it && it.getItem().is(net.minecraft.tags.ItemTags.LOGS)) logs += it.getItem().getCount();
+                HelperBuddy.LOG.info("[promo] chop logs on the ground {} at {}", logs, System.currentTimeMillis());
             });
-            boolean end = t >= 900;
+            boolean end = t >= 1000;
             if (end) mark("end", "chop");
             return end;
         });
 
         // fighting: husks come, it fights them off with a sword
         final Vec3 arena = base.add(0, 0, 90);
-        steps.add(t -> {
+        add(steps, "fight", t -> {
             Vec3 cam = arena.add(-3.2, 1.5, -1.2);
             if (t == 0) {
                 resetEase();
@@ -417,7 +432,7 @@ final class PromoFilm {
         // all the outfits in a row, the camera glides past them as they wave
         final Vec3 row = base.add(90, 0, 0);
         final int n = HelperEntity.SKINS;
-        steps.add(t -> {
+        add(steps, "skins", t -> {
             double len = (n - 1) * 1.25;
             if (t == 0) {
                 resetEase();
@@ -449,7 +464,7 @@ final class PromoFilm {
         });
 
         // the squad: three helpers run after the camera across the meadow
-        steps.add(t -> {
+        add(steps, "squad", t -> {
             Vec3 start = meadow.add(0, 0, -6);
             if (t == 0) {
                 resetEase();
