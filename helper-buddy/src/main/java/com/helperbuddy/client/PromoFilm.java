@@ -441,6 +441,7 @@ final class PromoFilm {
                 resetEase();
                 ClientSmoke.server(sp -> {
                     world(sp, 1000);
+                    sp.setGameMode(GameType.SPECTATOR); // low camera: see the close-up shot
                     clearAll(sp);
                     sp.teleportTo(sp.serverLevel(), row.x, row.y + 1, row.z - 3, 0f, 0f);
                     decorate(sp.serverLevel(), row.add(len / 2, 0, 4), 34, -16, (int) len + 16, -6, 6, 31, 20);
