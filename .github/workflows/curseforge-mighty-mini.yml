@@ -1,0 +1,88 @@
+name: Upload Mighty Mini to CurseForge
+
+# Uploads the Mighty Mini (Helper Buddy) jar from a GitHub release to the CurseForge project.
+# Needs the repo secret CURSEFORGE_TOKEN (an API token from curseforge.com account settings, API tokens).
+on:
+  push:
+    branches: [ "curseforge/**" ]
+  workflow_dispatch:
+
+concurrency:
+  group: curseforge-mighty-mini
+  cancel-in-progress: false
+
+env:
+  CF_PROJECT_ID: "1881720"
+  RELEASE_TAG: "helper-v2.23.1"
+  JAR_NAME: "helperbuddy-forge-1.20.1-2.23.1.jar"
+  DISPLAY_NAME: "Mighty Mini 2.23.1"
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check token
+        env:
+          CF_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: |
+          if [ -z "$CF_TOKEN" ]; then
+            echo "::error::Add the repo secret CURSEFORGE_TOKEN first, then run this again."
+            exit 1
+          fi
+
+      - name: Download jar from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" -p "$JAR_NAME"
+          ls -l "$JAR_NAME"
+
+      - name: Find CurseForge game version ids
+        env:
+          CF_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: |
+          set -euo pipefail
+          api=https://minecraft.curseforge.com/api
+          curl -fsS -H "X-Api-Token: $CF_TOKEN" "$api/game/version-types" > types.json
+          curl -fsS -H "X-Api-Token: $CF_TOKEN" "$api/game/versions" > versions.json
+          ids=$(jq -c --slurpfile t types.json '
+            ($t[0] | map({(.id|tostring): .slug}) | add) as $slug
+            | map(. + {slug: ($slug[(.gameVersionTypeID|tostring)] // "")})
+            | [ (map(select(.name=="1.20.1" and (.slug|startswith("minecraft-1-20"))))[0].id),
+                (map(select(.name=="Forge" and .slug=="modloader"))[0].id),
+                (map(select(.name=="Java 17" and .slug=="java"))[0].id),
+                (map(select(.name=="Client" and .slug=="environment"))[0].id),
+                (map(select(.name=="Server" and .slug=="environment"))[0].id) ]' versions.json)
+          echo "game version ids: $ids"
+          if echo "$ids" | grep -q null; then echo "::error::Could not find every game version id"; exit 1; fi
+          echo "CF_VERSION_IDS=$ids" >> "$GITHUB_ENV"
+
+      - name: Upload to CurseForge
+        env:
+          CF_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: |
+          set -euo pipefail
+          cat > changelog.md <<'LOG'
+          First release on CurseForge.
+
+          2.23.1
+          - The mod is now called Mighty Mini in game too. Same mod id, so old worlds and helpers keep working.
+
+          2.23.0
+          - Every animation polished by hand: smoother curves, wind-up and settle on hits, weight shift when walking and running.
+          - The antenna, scarf and backpack now swing and follow through.
+          - Actions blend into each other more smoothly and no longer restart while still playing.
+          LOG
+          sed -i 's/^          //' changelog.md
+          meta=$(jq -n --rawfile log changelog.md --arg name "$DISPLAY_NAME" --argjson ids "$CF_VERSION_IDS" \
+            '{changelog: $log, changelogType: "markdown", displayName: $name, gameVersions: $ids, releaseType: "release"}')
+          echo "$meta"
+          curl -fsS -H "X-Api-Token: $CF_TOKEN" \
+            --form-string "metadata=$meta" \
+            -F "file=@$JAR_NAME" \
+            "https://minecraft.curseforge.com/api/projects/$CF_PROJECT_ID/upload-file"
+          echo
+          echo "Uploaded. CurseForge now reviews the file and the project."
