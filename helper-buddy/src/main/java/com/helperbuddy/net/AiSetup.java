@@ -189,7 +189,7 @@ public final class AiSetup {
     }
 
     static void tell(ServerPlayer p, String th, String en) {
-        p.sendSystemMessage(Component.literal("§6[Helper Buddy]§r " + Say.t(p, th, en)));
+        p.sendSystemMessage(Component.literal("§6[Mighty Mini]§r " + Say.t(p, th, en)));
     }
 
     static String clip(String s, int max) {

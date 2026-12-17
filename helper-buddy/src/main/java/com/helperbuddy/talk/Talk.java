@@ -1476,8 +1476,8 @@ public final class Talk {
         if (before == null && !AiDesign.takeOrder(p.getUUID())) {
             if (LIMIT_TOLD.add(p.getUUID() + "|" + java.time.LocalDate.now())) {
                 int n = HBConfig.AI_COMMANDS_PER_DAY.get();
-                p.sendSystemMessage(Component.literal(Say.t(p, "§7[Helper Buddy] วันนี้ส่งคำสั่งให้ AI ครบ " + n + " ครั้งแล้ว ใช้สมองในตัวไปก่อนจนถึงพรุ่งนี้ (เปลี่ยนจำนวนได้ที่ Mods > Helper Buddy > Config > AI)",
-                        "§7[Helper Buddy] That's all " + n + " AI orders for today; the built-in brain answers until tomorrow (the number is in Mods > Helper Buddy > Config > AI)")));
+                p.sendSystemMessage(Component.literal(Say.t(p, "§7[Mighty Mini] วันนี้ส่งคำสั่งให้ AI ครบ " + n + " ครั้งแล้ว ใช้สมองในตัวไปก่อนจนถึงพรุ่งนี้ (เปลี่ยนจำนวนได้ที่ Mods > Mighty Mini > Config > AI)",
+                        "§7[Mighty Mini] That's all " + n + " AI orders for today; the built-in brain answers until tomorrow (the number is in Mods > Mighty Mini > Config > AI)")));
             }
             local(p, h, text, false);
             return;
@@ -1511,16 +1511,16 @@ public final class Talk {
             HelperEntity hh = Helpers.byUuid(server, hid);
             if (pl == null || hh == null) return;
             if (NO_TOOLS.contains(who) && NO_TOOLS_TOLD.add(who))
-                pl.sendSystemMessage(Component.literal(Say.t(pl, "§7[Helper Buddy] รุ่น " + AiBridge.modelName() + " ใช้เครื่องมือ (tools) ไม่ได้ ผมเลยอ่านคำตอบแบบข้อความแทน ยังสั่งได้ทุกอย่าง แต่ถ้าอยากให้แม่นขึ้นใช้รุ่นที่รองรับ tools เช่น " + AiBridge.OLLAMA_DEFAULT,
-                        "§7[Helper Buddy] The model " + AiBridge.modelName() + " can't use tools, so I read its answers as text. Every order still works; for better results pick a model with tool support such as " + AiBridge.OLLAMA_DEFAULT)));
+                pl.sendSystemMessage(Component.literal(Say.t(pl, "§7[Mighty Mini] รุ่น " + AiBridge.modelName() + " ใช้เครื่องมือ (tools) ไม่ได้ ผมเลยอ่านคำตอบแบบข้อความแทน ยังสั่งได้ทุกอย่าง แต่ถ้าอยากให้แม่นขึ้นใช้รุ่นที่รองรับ tools เช่น " + AiBridge.OLLAMA_DEFAULT,
+                        "§7[Mighty Mini] The model " + AiBridge.modelName() + " can't use tools, so I read its answers as text. Every order still works; for better results pick a model with tool support such as " + AiBridge.OLLAMA_DEFAULT)));
             if (res == null && before == null) AiDesign.giveBackOrder(pl.getUUID());
             JsonObject o = AiBridge.jsonIn(res);
             if (o == null) {
                 if (res == null && AI_FAIL_TOLD.add(pl.getUUID())) {
                     // say what went wrong (Ollama not running, model not downloaded, too slow, key refused ...), not a guess
                     String[] why = AiBridge.failText();
-                    pl.sendSystemMessage(Component.literal(Say.t(pl, "§7[Helper Buddy] AI ยังตอบไม่ได้: §e" + why[0] + "§7 ตอนนี้ใช้สมองในตัวแทน",
-                            "§7[Helper Buddy] The AI did not answer: §e" + why[1] + "§7. Using the built-in brain for now")));
+                    pl.sendSystemMessage(Component.literal(Say.t(pl, "§7[Mighty Mini] AI ยังตอบไม่ได้: §e" + why[0] + "§7 ตอนนี้ใช้สมองในตัวแทน",
+                            "§7[Mighty Mini] The AI did not answer: §e" + why[1] + "§7. Using the built-in brain for now")));
                     // a slow first answer or a just-started Ollama: say it again next time if it still fails
                     if (List.of("timeout", "offline").contains(AiBridge.lastKind)) AI_FAIL_TOLD.remove(pl.getUUID());
                 }

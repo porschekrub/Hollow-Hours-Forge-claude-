@@ -107,10 +107,10 @@ public final class AiDesign {
         String prov = providerLabel();
         int n = HBConfig.AI_BUILDS_PER_DAY.get();
         return switch (f) {
-            case OFF -> new String[] {"ผมยังไม่รู้จักวิธีสร้าง \"" + text + "\" ครับ ถ้าเปิด AI ออกแบบไว้ ผมจะออกแบบอะไรก็ได้ให้ §7(Mods > Helper Buddy > Config > AI)",
-                    "I don't know how to build \"" + text + "\" yet. Turn on AI designs and I can design anything §7(Mods > Helper Buddy > Config > AI)"};
-            case NO_KEY -> new String[] {"§cยังไม่ได้ใส่ key ของ " + prov + "§r ใส่ได้ที่ Mods > Helper Buddy > Config > AI (หรือเลือก Ollama ที่ไม่ต้องใช้ key)",
-                    "§cThere is no key for " + prov + " yet.§r Add it in Mods > Helper Buddy > Config > AI (or pick Ollama, which needs none)"};
+            case OFF -> new String[] {"ผมยังไม่รู้จักวิธีสร้าง \"" + text + "\" ครับ ถ้าเปิด AI ออกแบบไว้ ผมจะออกแบบอะไรก็ได้ให้ §7(Mods > Mighty Mini > Config > AI)",
+                    "I don't know how to build \"" + text + "\" yet. Turn on AI designs and I can design anything §7(Mods > Mighty Mini > Config > AI)"};
+            case NO_KEY -> new String[] {"§cยังไม่ได้ใส่ key ของ " + prov + "§r ใส่ได้ที่ Mods > Mighty Mini > Config > AI (หรือเลือก Ollama ที่ไม่ต้องใช้ key)",
+                    "§cThere is no key for " + prov + " yet.§r Add it in Mods > Mighty Mini > Config > AI (or pick Ollama, which needs none)"};
             case LIMIT -> new String[] {"วันนี้ใช้ AI ออกแบบครบ " + n + " ครั้งแล้วครับ พรุ่งนี้มาใหม่นะ (เปลี่ยนจำนวนได้ในหน้า Config)",
                     "That's all " + n + " AI designs for today. More tomorrow (the number is in the Config screen)"};
             case TIMEOUT -> new String[] {"§c" + prov + " ตอบช้าเกินไป§r ลองใหม่อีกที หรือเพิ่มเวลารอในหน้า Config",

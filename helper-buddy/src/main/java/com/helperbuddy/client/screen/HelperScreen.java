@@ -732,7 +732,7 @@ public class HelperScreen extends Screen {
         CompoundTag o = d.getCompound("ollama");
         int x = left + 8;
         boolean running = o.getBoolean("running"), installed = !o.getString("exe").isEmpty();
-        String state = running ? "§aOllama is running§7 " + o.getString("version") + (o.getBoolean("ours") ? " (installed by Helper Buddy)" : "")
+        String state = running ? "§aOllama is running§7 " + o.getString("version") + (o.getBoolean("ours") ? " (installed by Mighty Mini)" : "")
                 : installed ? "§eOllama is installed but not running" : o.getBoolean("canInstall") ? "§7Ollama is not installed (about 1.5 GB on Windows)" : "§7Linux: install Ollama from ollama.com/download, then come back";
         g.drawString(font, state, x, top + 4, 0xFFFFFF);
         String job = o.getString("job"), err = o.getString("error"), done = o.getString("done");

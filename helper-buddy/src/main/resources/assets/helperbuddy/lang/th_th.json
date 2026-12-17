@@ -5,8 +5,8 @@
   "item.helperbuddy.command_book": "หนังสือสั่งงาน",
   "item.helperbuddy.command_book.tip": "สั่งผู้ช่วยได้จากทุกที่",
   "item.helperbuddy.helper_spawn_egg": "ไข่เรียกผู้ช่วย",
-  "itemGroup.helperbuddy": "Helper Buddy",
+  "itemGroup.helperbuddy": "Mighty Mini",
   "helperbuddy.subtitle.voice": "ผู้ช่วยพูด",
   "key.helperbuddy.talk": "พูดกับผู้ช่วย (กดค้างแล้วพูด)",
-  "key.categories.helperbuddy": "Helper Buddy (ผู้ช่วย)"
+  "key.categories.helperbuddy": "Mighty Mini (ผู้ช่วย)"
 }

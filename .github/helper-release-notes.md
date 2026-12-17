@@ -1,7 +1,11 @@
-**Helper Buddy 2.23.0 — Minecraft Java 1.20.1, Forge 47.x** (put the jar in your `mods` folder; GeckoLib is inside)
-**Helper Buddy 2.23.0 — Minecraft Java 1.20.1, Forge 47.x** (ใส่ไฟล์ในโฟลเดอร์ `mods` ได้เลย GeckoLib อยู่ในไฟล์แล้ว)
+**Mighty Mini 2.23.1 (formerly Helper Buddy) — Minecraft Java 1.20.1, Forge 47.x** (put the jar in your `mods` folder; GeckoLib is inside)
+**Mighty Mini 2.23.1 (เดิมชื่อ Helper Buddy) — Minecraft Java 1.20.1, Forge 47.x** (ใส่ไฟล์ในโฟลเดอร์ `mods` ได้เลย GeckoLib อยู่ในไฟล์แล้ว)
 
 Other loaders and Minecraft versions: the last full release (v2.17.0). / ตัวโหลดอื่นและเวอร์ชันอื่น: ดู release เต็มล่าสุด (v2.17.0)
+
+**2.23.1 — new name: Mighty Mini**
+- **The mod is now called Mighty Mini**: in the Mods list, the settings screens, the item tab, the controls and the helper's chat messages. The mod id is still `helperbuddy`, so your worlds, helpers and settings carry over as they are.
+  **ม็อดเปลี่ยนชื่อเป็น Mighty Mini**: ในหน้า Mods หน้าตั้งค่า แท็บไอเทม หน้าปุ่มควบคุม และข้อความแชตของผู้ช่วย mod id ยังเป็น `helperbuddy` เหมือนเดิม โลก ผู้ช่วย และค่าที่ตั้งไว้ใช้ต่อได้เลย
 
 **2.23.0 — smoother, livelier animations**
 - **Every one of the 95 moves was redone to move like hand animation.** Moves ease in and out instead of moving at one speed, a quick swing winds up first and settles after it hits, and a held pose keeps breathing a little instead of freezing.

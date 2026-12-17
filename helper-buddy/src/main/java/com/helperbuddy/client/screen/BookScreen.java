@@ -23,7 +23,7 @@ public class BookScreen extends Screen {
     EditBox box;
 
     public BookScreen(CompoundTag data) {
-        super(Component.literal("Helper Buddy"));
+        super(Component.literal("Mighty Mini"));
         this.d = data;
     }
 

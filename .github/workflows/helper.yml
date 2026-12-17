@@ -148,7 +148,7 @@ jobs:
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: Helper Buddy ${{ steps.tag.outputs.tag }} (Forge 1.20.1)
+          name: Mighty Mini ${{ steps.tag.outputs.tag }} (Forge 1.20.1)
           body_path: .github/helper-release-notes.md
           files: dist/*.jar
           fail_on_unmatched_files: true

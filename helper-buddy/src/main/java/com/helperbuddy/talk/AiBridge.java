@@ -372,7 +372,7 @@ public final class AiBridge {
                     : new String[] {prov + " ตอบไม่ทันใน " + timeout() + " วิ ลองใหม่ หรือเพิ่มเวลารอในหน้า Config", prov + " did not answer within " + timeout() + " s: try again, or wait longer (Config screen)"};
             case "badkey" -> ol
                     ? new String[] {"Ollama ไม่ยอมรับคำขอ (" + err + ")", "Ollama refused the request (" + err + ")"}
-                    : new String[] {prov + " ไม่รับ API key นี้ เช็ก key ที่ Mods > Helper Buddy > Config > AI", prov + " refused the API key: check it in Mods > Helper Buddy > Config > AI"};
+                    : new String[] {prov + " ไม่รับ API key นี้ เช็ก key ที่ Mods > Mighty Mini > Config > AI", prov + " refused the API key: check it in Mods > Mighty Mini > Config > AI"};
             case "quota" -> new String[] {prov + " บอกว่าใช้เกินโควตาแล้ว รอสักพักแล้วลองใหม่", prov + " says the quota is used up: wait a little and try again"};
             case "empty" -> new String[] {prov + " (" + m + ") ตอบกลับมาว่างเปล่า ลองใหม่ หรือเปลี่ยนรุ่น", prov + " (" + m + ") answered with nothing: try again, or pick another model"};
             default -> new String[] {"ถาม " + prov + " ไม่สำเร็จ (" + err + ") ดูรายละเอียดใน logs/latest.log", "Asking " + prov + " did not work (" + err + "), details in logs/latest.log"};

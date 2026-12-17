@@ -212,8 +212,8 @@ public final class HBEvents {
         data.put("PlayerPersisted", keep);
         ItemStack contract = new ItemStack(HBRegistry.CONTRACT.get());
         if (!p.getInventory().add(contract)) p.drop(contract, false); // a full inventory still gets it, at the player's feet
-        p.sendSystemMessage(Component.literal(Say.t(p, "§6[Helper Buddy]§r คุณได้รับ §eสัญญาจ้างผู้ช่วย§r! คลิกขวาที่พื้นเพื่อเรียกผู้ช่วยมาทำงานให้ (ได้คนละใบเดียว คราฟต์หรือซื้อเพิ่มไม่ได้ เก็บไว้ดีๆ นะ)",
-                "§6[Helper Buddy]§r You got a §eHelper Contract§r! Use it on the ground to call your helper (one per player: it can't be crafted or bought, so keep it safe)")));
+        p.sendSystemMessage(Component.literal(Say.t(p, "§6[Mighty Mini]§r คุณได้รับ §eสัญญาจ้างผู้ช่วย§r! คลิกขวาที่พื้นเพื่อเรียกผู้ช่วยมาทำงานให้ (ได้คนละใบเดียว คราฟต์หรือซื้อเพิ่มไม่ได้ เก็บไว้ดีๆ นะ)",
+                "§6[Mighty Mini]§r You got a §eHelper Contract§r! Use it on the ground to call your helper (one per player: it can't be crafted or bought, so keep it safe)")));
     }
 
     static void started(ServerStartedEvent e) {

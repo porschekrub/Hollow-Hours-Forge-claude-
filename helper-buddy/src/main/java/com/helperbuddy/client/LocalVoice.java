@@ -133,7 +133,7 @@ public final class LocalVoice {
             told = true;
             Minecraft mc = Minecraft.getInstance();
             mc.execute(() -> {
-                if (mc.player != null) mc.player.displayClientMessage(Component.literal("§8[Helper Buddy] The helper's own voice could not start on this computer ("
+                if (mc.player != null) mc.player.displayClientMessage(Component.literal("§8[Mighty Mini] The helper's own voice could not start on this computer ("
                         + t.getClass().getSimpleName() + "), so it babbles. Details in logs/latest.log"), false);
             });
         }
@@ -142,7 +142,7 @@ public final class LocalVoice {
     static void note(String text) {
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
-            if (mc.player != null) mc.player.displayClientMessage(Component.literal("§8[Helper Buddy] " + text), false);
+            if (mc.player != null) mc.player.displayClientMessage(Component.literal("§8[Mighty Mini] " + text), false);
         });
     }
 
