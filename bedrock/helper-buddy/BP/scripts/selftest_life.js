@@ -57,7 +57,16 @@ export async function life(p, h, log) {
     for (let i = 0; i < 6; i++) {
         const r = rt(h);
         r.trickMode = getMode(h);
+        if (i === 2)
+            dim.getBlock({ x: at.x + 3, y: at.y, z: at.z }).setType(M + "cake");
+        if (i === 3) {
+            dim.getBlock({ x: at.x + 3, y: at.y, z: at.z }).setType(M + "air");
+            h.teleport({ x: at.x + 1.5, y: at.y, z: at.z + 1.5 });
+            await wait(3);
+            p.getComponent("minecraft:inventory").container.setItem(5, new ItemStack(M + "bread", 3));
+        }
         const ok = startTrick(h, p, i);
+        need(ok, "trick " + i + " does not start");
         for (let k = 0; k < 30 && r.trick && !(i === 0 && r.trick.step === 1); k++)
             await wait(10);
         const how = r.trick ? "still " + r.trick.k + " step " + r.trick.step : "over";
@@ -65,6 +74,13 @@ export async function life(p, h, log) {
         log(`life: trick ${i} started ${ok}, ${how}, face ${getSkin(h)}`);
         await wait(65);
         need(getSkin(h) !== 18, "the scary face stays on");
+        if (i === 3) {
+            const bread = () => p.getComponent("minecraft:inventory").container.getItem(5)?.amount;
+            need(bread() === 2, "bread " + bread());
+            r.pinched.at = 0;
+            await wait(60);
+            need(!r.pinched, "the bread is not given back");
+        }
     }
     // trees
     storageAdd(h, new ItemStack(M + "birch_sapling", 3));
@@ -107,7 +123,7 @@ export async function life(p, h, log) {
     for (let i = 0; i < 80 && getMode(h) === "build"; i++)
         await wait(10);
     const sb = [{ x: at.x - 12, y: at.y, z: at.z - 12 }, { x: at.x + 12, y: at.y + 6, z: at.z + 12 }];
-    const got = ["unpowered_comparator", "unpowered_repeater", "redstone_torch", "barrel", "chest"].map((x) => count(dim, ...sb, x));
+    const got = ["comparator", "repeater", "redstone_torch", "barrel", "chest"].map((x) => /^(comp|rep)/.test(x) ? count(dim, ...sb, "powered_" + x) + count(dim, ...sb, "unpowered_" + x) : count(dim, ...sb, x));
     need(getMode(h) !== "build" && got.join() === "4,4,4,4,2", "built " + got);
     h.setDynamicProperty("h:speed", 0);
 }

@@ -273,12 +273,12 @@ function originFor(opts, c, facing) {
     const a = toWorld(j, plan.minX, 0, plan.minZ), b = toWorld(j, plan.maxX, 0, plan.maxZ);
     return { x: c.x - Math.min(a.x, b.x), y: c.y, z: c.z - Math.min(a.z, b.z) };
 }
-const CELL = 24;
+const CELL = 22;
 async function runAll(list, facing, layer, log) {
     const dim = world.getDimension("overworld");
     const res = await Promise.all(list.map(async (type, i) => {
         await wait(1 + i * 4);
-        const c = { x: -36 + (i % 4) * CELL, y: -44 + layer * 45, z: -60 + Math.floor(i / 4) * CELL };
+        const c = { x: -36 + (i % 5) * CELL, y: -44 + layer * 45, z: -36 + Math.floor(i / 5) * CELL };
         try {
             const opts = { type, size: 1, light: true, furniture: true, ...(T["opts_" + type] ?? {}) };
             dim.fillBlocks(new BlockVolumeOf({ x: c.x - 1, y: c.y - 1, z: c.z - 1 }, { x: c.x + 21, y: c.y - 1, z: c.z + 21 }), M + "stone");
@@ -301,24 +301,26 @@ import { BlockVolume as BlockVolumeOf } from "@minecraft/server";
 /** Looks for a way to make the item filter work here: one lane, 40 stones, then nothing more. */
 export async function sortprobe(p, args, log) {
     const dim = p.dimension;
-    await Promise.all(["plain", "sticks", "touch", "side", "step", "slow"].map(async (kind, i) => {
-        const s = new Site(dim, { type: "sorter", w: 1, size: 0 }, { x: -20 + i * 8, y: -20, z: 20 }, "south");
-        await wait(10);
+    await Promise.all(["one", "both", "touch", "side", "step", "slow", "far"].map(async (kind, i) => {
+        const s = new Site(dim, { type: "sorter", size: 0 }, { x: -30 + i * 8, y: -20 + 12 * (i % 2), z: 60 }, "south");
+        await wait(20);
         const inv = s.at(0, 2, 1).getComponent("minecraft:inventory").container;
-        if (kind === "sticks")
-            for (let k = 1; k < 5; k++) inv.setItem(k, new ItemStack(M + "stick", 1));
-        put(s.find("chest", 4), 0, "cobblestone", 40);
+        const top = s.find("chest", 4);
+        put(top, 0, "cobblestone", 30);
+        if (kind !== "one") put(top, 1, "dirt", 30);
         const tr = [];
-        for (let t = 0; t < 700; t += 2) {
+        const sig = (y, z) => s.at(0, y, z).permutation.getState("redstone_signal");
+        for (let t = 0; t < 800; t += 2) {
             await wait(2);
+            if (t === 640) put(top, 0, "cobblestone", 5);
             if (kind === "touch" && t % 10 === 0) s.set(-1, 2, 2, t % 20 ? "stone" : "air");
             if (kind === "side" && t % 10 === 0) s.set(-1, 2, 2, t % 20 ? "redstone_block" : "air");
             if (kind === "step" && t % 10 === 0) { const c = s.at(0, 2, 2); c.setPermutation(c.permutation.withState("output_subtract_bit", !c.permutation.getState("output_subtract_bit"))); }
             if (kind === "slow" && t % 10 === 0) { const it = inv.getItem(1); inv.setItem(1, it); }
-            const now = `${count(s.at(0, 2, 1), "cobblestone")}/${count(s.at(0, 1, 1), "cobblestone")}${s.at(0, 1, 1).permutation.getState("toggle_bit") ? "L" : "-"}${s.at(0, 2, 3).permutation.getState("redstone_signal")}`;
+            const now = `${count(s.at(0, 2, 1), "cobblestone")}/${count(s.at(0, 1, 1), "cobblestone")}${s.at(0, 1, 1).permutation.getState("toggle_bit") ? "L" : "-"}${s.at(0, 0, 1).typeId === M + "redstone_torch" ? "T" : "-"}${s.at(0, 0, 3).typeId === M + "powered_repeater" ? "R" : "-"}${sig(2, 3)}${sig(1, 4)}`;
             if (now !== tr[tr.length - 1]?.slice(tr[tr.length - 1].indexOf(":") + 1)) tr.push(t + ":" + now);
         }
-        log(`sortprobe ${kind}: ${tr.slice(14, 90).join(" ")}`);
+        log(`sortprobe ${kind}: ${tr.slice(16, 90).join(" ")}`);
     }));
 }
 export async function machines(p, args, log) {

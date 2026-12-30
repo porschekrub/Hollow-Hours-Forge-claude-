@@ -8,11 +8,11 @@ gamerule domobspawning true
 wait 5
 scriptevent helper:test words
 expect 15 \[test\] (PASS|FAIL) words
-scriptevent helper:test machines south autodoor cobblegen honeyfarm mobfarm ironfarm
+scriptevent helper:test machines south autodoor cobblegen honeyfarm mobfarm sorter
 scriptevent helper:test sortprobe
 expect 60 \[test\] (PASS|FAIL) sortprobe
 scriptevent helper:test helper
 expect 30 \[test\] (PASS|FAIL) helper
 scriptevent helper:test life
 expect 200 \[test\] (PASS|FAIL) life
-expect 260 \[test\] (PASS|FAIL) machines south
+expect 100 \[test\] (PASS|FAIL) machines south
