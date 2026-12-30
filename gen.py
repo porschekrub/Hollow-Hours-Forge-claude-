@@ -9,9 +9,12 @@ from faster_whisper import WhisperModel
 
 lang, part, parts = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 TAKES, GOOD = 3, 0.13
+ROUND = int(open("round.txt").read())
 only = set(open("only.txt").read().split()) if os.path.exists("only.txt") else None
 todo = [l for l in LINES if only is None or f"{lang}/{l['id']}" in only][part::parts]
 os.makedirs(f"out/{lang}", exist_ok=True)
+if not todo:
+    sys.exit("nothing to record")
 ref = json.load(open("ref/ref.json"))[lang]
 m, sr = load()
 asr = WhisperModel("large-v3", device="cpu", compute_type="int8", cpu_threads=4)
@@ -31,7 +34,7 @@ t0 = time.time()
 for l in todo:
     text, best = l[lang], None
     for k in range(TAKES):
-        w = take(text, 100 * k + 7)
+        w = take(text, 1000 * (ROUND - 1) + 100 * k + 7)
         heard = hear(w)
         r = {"id": l["id"], "lang": lang, "text": text, "heard": heard, "cer": round(cer(text, heard), 3), "sec": round(len(w) / sr, 2), "f0": round(f0(w, sr)), "take": k}
         # a take in another voice, or one that drags on, counts as a bad one too

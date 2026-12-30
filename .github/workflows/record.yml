@@ -10,8 +10,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lang: [th, en]
-        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        lang: [th]
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,7 +19,8 @@ jobs:
       - run: |
           pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchaudio==2.8.0
           pip install -q voxcpm==2.0.3 faster-whisper librosa soundfile
-      - run: python gen.py ${{ matrix.lang }} ${{ matrix.part }} 10
+      - run: sudo fallocate -l 16G /mnt/swap2 && sudo chmod 600 /mnt/swap2 && sudo mkswap /mnt/swap2 && sudo swapon /mnt/swap2; free -g
+      - run: nice -n 5 python gen.py ${{ matrix.lang }} ${{ matrix.part }} 16
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'rec-${{ matrix.lang }}-${{ matrix.part }}', path: out }

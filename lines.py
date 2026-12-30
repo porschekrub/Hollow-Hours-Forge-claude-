@@ -56,7 +56,7 @@ L("gather_tool", "ไปเก็บ.*แล้วนะ!", "ไปเก็บ�
 L("food_go", "ไปหาอาหารแล้วนะ", "ไปหาอาหารแล้วนะ! เดี๋ยวกลับมา", "I'm off to find some food!")
 L("dig_go", "สร้างเหมือง!(?!.*ต้องใช้)", "ไปสร้างเหมืองแล้วนะ! ใส่คบเพลิงให้ผมด้วยก็ดี", "Time to dig a mine! Some torches would help.")
 L("dig_tool", "สร้างเหมือง!", "ไปสร้างเหมืองแล้วนะ แต่ผมยังขาดเครื่องมือ ส่งมาให้ผมด้วยนะ", "I'm ready to dig a mine, but I still need tools.")
-L("dig_ok", "รับทราบ! สร้างเหมือง", "รับทราบครับ! เดี๋ยวขุดเหมืองให้", "Got it! One mine coming up.")
+L("dig_ok", "รับทราบ! สร้างเหมือง", "ได้เลยครับ! เดี๋ยวขุดเหมืองให้", "Got it! One mine coming up.")
 L("cancel", "ยกเลิกงานแล้ว", "ยกเลิกงานแล้ว ผมรออยู่ตรงนี้นะ", "Job cancelled. I'll wait here.")
 L("cancel_none", "โอเค ไม่มีงานค้างอยู่", "ไม่มีงานค้างอยู่ครับ ผมรออยู่ตรงนี้นะ", "Nothing to cancel. I'll wait here.")
 L("cancel_mine", "ยกเลิกงานสร้างเหมือง", "ยกเลิกงานสร้างเหมืองแล้วครับ", "I've stopped digging the mine.")
@@ -90,7 +90,7 @@ L("mine_torch", "ถ้าใส่ คบเพลิง", "ถ้าให้�
 L("mine_dim", "เหมืองที่สั่งไว้อยู่คนละมิติ", "เหมืองอยู่คนละมิติกับผม พาผมกลับไปก่อนนะ", "The mine is in another dimension. Please take me back first.")
 L("mine_progress", "สร้างเหมืองไปแล้ว", "เหมืองคืบหน้าไปเรื่อยๆ แล้วนะ", "The mine is coming along nicely.")
 # plans
-L("plan", "รับทราบ! ผมจะทำตามนี้", "รับทราบครับ! ผมจะทำตามที่สั่งเลย", "Got it! I'll do all of that.")
+L("plan", "รับทราบ! ผมจะทำตามนี้", "ได้เลยครับ! ผมจะทำตามที่สั่งเลย", "Got it! I'll do all of that.")
 L("plan_last", "ขั้นสุดท้าย:", "ขั้นสุดท้ายแล้ว ผมจะทำไปเรื่อยๆ จนกว่าจะสั่งใหม่นะ", "Last step! I'll keep going until you tell me to stop.")
 L("plan_step_next", "✔.*ต่อไป:", "เสร็จไปหนึ่งอย่าง ไปทำอันต่อไปนะ", "One thing done, on to the next!")
 L("plan_step", "✔", "เสร็จแล้วครับ!", "All done!")
@@ -169,9 +169,9 @@ HOUSES = [  # as the game writes it, as it is spoken, English
 for i, (game, spoken, en) in enumerate(HOUSES):
     s = spoken or game
     L(f"built{i:02d}", f"สร้าง{re.escape(game)}เสร็จแล้ว", f"สร้าง{s}เสร็จแล้ว! มาดูเร็ว!", f"Your {re.sub('^an? ', '', en)} is finished! Come and see!")
-    L(f"build{i:02d}", f"รับทราบ! {re.escape(game)}", f"รับทราบ! เดี๋ยวสร้าง{s}ให้ครับ", f"Got it! I'll build you {en}.")
+    L(f"build{i:02d}", f"รับทราบ! {re.escape(game)}", f"ได้เลยครับ! เดี๋ยวสร้าง{s}ให้นะ", f"Got it! I'll build you {en}.")
 L("built", "สร้าง.*เสร็จแล้ว", "สร้างเสร็จแล้ว! มาดูเร็ว!", "It's finished! Come and see!")
-L("build_ok", "รับทราบ! ", "รับทราบครับ! เดี๋ยวสร้างให้เลย", "Got it! I'll build it for you.")
+L("build_ok", "รับทราบ! ", "ได้เลยครับ! เดี๋ยวสร้างให้เลย", "Got it! I'll build it for you.")
 L("build_start", "เริ่มสร้างบ้านแล้ว", "เริ่มสร้างแล้วนะ! รอดูได้เลย", "I'm starting to build! Watch this!")
 L("build_which", "อยากได้บ้านแบบไหน", "อยากได้บ้านแบบไหนครับ? เลือกได้เลย", "What kind of house would you like? Pick one!")
 L("build_as_said", "เข้าใจแล้ว!|จัดให้ตามนั้น", "เข้าใจแล้ว! จัดให้ตามนั้นครับ", "Understood! Just the way you want it.")
