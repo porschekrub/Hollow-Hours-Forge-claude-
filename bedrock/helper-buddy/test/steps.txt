@@ -21,11 +21,6 @@ expect 330 \[test\] (PASS|FAIL) machines south ironfarm
 gamerule domobspawning false
 kill @e[type=!player,type=!helper:helper]
 wait 2
-# a slime that dies leaves small ones behind, and the helper gets up to fight those
-kill @e[type=!player,type=!helper:helper]
-wait 2
-kill @e[type=!player,type=!helper:helper]
-wait 2
 scriptevent helper:test life
 expect 200 \[test\] (PASS|FAIL) life
 scriptevent helper:test buildings

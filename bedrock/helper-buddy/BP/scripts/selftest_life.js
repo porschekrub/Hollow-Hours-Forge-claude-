@@ -114,6 +114,9 @@ const count = (dim, a, b, id) => { let n = 0; for (let x = a.x; x <= b.x; x++) f
 export async function life(p, h, log) {
     const dim = p.dimension;
     const at = { x: Math.floor(p.location.x), y: Math.floor(p.location.y), z: Math.floor(p.location.z) };
+    // a slime killed before this leaves small ones behind, and the helper would get up to fight them
+    for (const e of dim.getEntities({ families: ["monster"] }))
+        e.remove();
     // moves: the number for the resource pack goes up and comes back to nothing
     setModeProp(h, "stay");
     await wait(5);
