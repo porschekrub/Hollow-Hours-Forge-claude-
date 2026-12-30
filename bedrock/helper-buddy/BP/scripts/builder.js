@@ -253,6 +253,16 @@ function alreadyThere(blk, b) {
 }
 /** What a finished machine still needs: things in its containers, creatures in their places. */
 export function finishPlan(dim, j, plan) {
+    for (const b of plan.blocks) { // water and lava that were set down still stand still here: wake them up
+        if (b.id !== "minecraft:water" && b.id !== "minecraft:lava")
+            continue;
+        try {
+            const blk = safeBlock(dim, toWorld(j, b.x, b.y, b.z));
+            if (blk && alreadyThere(blk, b) && [blk.below(), blk.north(), blk.south(), blk.east(), blk.west()].some((n) => n?.isAir))
+                blk.setPermutation(BlockPermutation.resolve(b.id.replace(":", ":flowing_"), { liquid_depth: 0 }));
+        }
+        catch { /* unloaded */ }
+    }
     for (const s of plan.stock ?? []) {
         try {
             const c = safeBlock(dim, toWorld(j, s.x, s.y, s.z))?.getComponent("minecraft:inventory")?.container;

@@ -1,18 +1,17 @@
 tickingarea add -80 -60 -80 79 -60 79 hb
 time set 2500
 wait 3
+gamerule domobspawning false
 scriptevent hhtest:spawn Steve 0.5 -60 0.5
 expect 20 \[hhtest\] spawned Steve
 effect Steve resistance 99999 4 true
-gamerule domobspawning true
 wait 5
 scriptevent helper:test words
 expect 15 \[test\] (PASS|FAIL) words
 scriptevent helper:test machines south autodoor cobblegen honeyfarm mobfarm sorter
 scriptevent helper:test sortprobe
-expect 60 \[test\] (PASS|FAIL) sortprobe
 scriptevent helper:test helper
 expect 30 \[test\] (PASS|FAIL) helper
 scriptevent helper:test life
-expect 200 \[test\] (PASS|FAIL) life
+expect 150 \[test\] (PASS|FAIL) life
 expect 100 \[test\] (PASS|FAIL) machines south

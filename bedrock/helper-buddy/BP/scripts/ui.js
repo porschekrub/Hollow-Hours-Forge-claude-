@@ -853,7 +853,7 @@ async function fallbackMenu(p, h, text) {
 }
 // talk.ts asks the UI to show the house forms
 setHouseHooks({
-    design: (p, h) => houseDesignMenu(p, h),
+    design: (p, h) => buildMenu(p, h),
     fallback: (p, h, text) => fallbackMenu(p, h, text),
     confirm: (p, h, o) => confirmSite(p, h, o),
 });

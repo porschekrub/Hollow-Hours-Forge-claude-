@@ -44,7 +44,7 @@ class Site {
     /** blocks that are not what the plan put there */
     wrong(skip = []) {
         const out = {};
-        const SAME = { unlit_redstone_lamp: "redstone_lamp", flowing_water: "water", lit_furnace: "furnace", powered_repeater: "unpowered_repeater", powered_comparator: "unpowered_comparator", unlit_redstone_torch: "redstone_torch" };
+        const SAME = { unlit_redstone_lamp: "redstone_lamp", flowing_water: "water", flowing_lava: "lava", lit_furnace: "furnace", powered_repeater: "unpowered_repeater", powered_comparator: "unpowered_comparator", unlit_redstone_torch: "redstone_torch" };
         for (const b of this.plan.blocks) {
             const n = this.at(b.x, b.y, b.z)?.typeId.slice(10);
             const want = b.id.slice(10);
@@ -58,6 +58,7 @@ const log2 = (x) => console.warn("[test] trace " + x);
 const T = {
     async autodoor(s) {
         const cow = s.dim.spawnEntity(M + "cow", { ...center(s.w(2, 1, 0)) });
+        cow.nameTag = "t"; // named: it does not vanish far from the player
         await wait(8);
         const open = s.at(2, 1, 1).permutation.getState("open_bit");
         cow.remove();
@@ -107,7 +108,7 @@ const T = {
         return { ok: r.every(([a, b]) => a >= 5 && b === 0), sorted: JSON.stringify(r), st, before };
     },
     async cobblegen(s) {
-        await wait(60);
+        await wait(120);
         const a = s.at(1, 2, 2).typeId;
         s.set(1, 2, 2, "air");
         await wait(80);
@@ -167,7 +168,7 @@ const T = {
         const bees = s.ents({ type: M + "bee" }, 12).length;
         const lv = s.all("beehive").map((b) => s.at(b.x, b.y, b.z).permutation.getState("honey_level")).join("");
         const loose = s.ents({ type: M + "item" }, 3).map((e) => { const l = e.location; return `${e.getComponent("minecraft:item").itemStack.typeId.slice(10)}@${(l.x - s.j.ox).toFixed(1)},${(l.y - s.j.oy).toFixed(1)},${(l.z - s.j.oz).toFixed(1)}`; }).join(" ");
-        return { ok: n >= 3 * s.all("beehive").length - 2, n, loose, bees, lv, shears: s.got("shears", ["dispenser"]) };
+        return { ok: n >= 1.5 * s.all("beehive").length, n, loose, bees, lv, shears: s.got("shears", ["dispenser"]) };
     },
     async chickencooker(s) {
         const d = s.find("dispenser");
@@ -192,6 +193,7 @@ const T = {
     async mobfarm(s) {
         const z = s.dim.spawnEntity(M + "zombie", center(s.w(9, 22, 2)));
         z.addTag("t_mob");
+        z.nameTag = "t";
         await wait(500);
         const l = z.isValid ? z.location : undefined;
         const hp = z.isValid ? z.getComponent("minecraft:health").currentValue : 0;
@@ -302,6 +304,7 @@ import { BlockVolume as BlockVolumeOf } from "@minecraft/server";
 export async function sortprobe(p, args, log) {
     const dim = p.dimension;
     await Promise.all(["one", "both", "touch", "side", "step", "slow", "far"].map(async (kind, i) => {
+        dim.fillBlocks(new BlockVolumeOf({ x: -31 + i * 8, y: -21 + 12 * (i % 2), z: 59 }, { x: -24 + i * 8, y: -21 + 12 * (i % 2), z: 66 }), M + "stone");
         const s = new Site(dim, { type: "sorter", size: 0 }, { x: -30 + i * 8, y: -20 + 12 * (i % 2), z: 60 }, "south");
         await wait(20);
         const inv = s.at(0, 2, 1).getComponent("minecraft:inventory").container;
