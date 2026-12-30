@@ -1,0 +1,6 @@
+Helper Buddy (Bedrock) - the voice
+
+The recordings in sounds/helper were made by AI with VoxCPM2 by OpenBMB,
+https://huggingface.co/openbmb/VoxCPM2 , licensed under the Apache License 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). The voices were designed from a
+written description. They are not recordings or copies of a real person.

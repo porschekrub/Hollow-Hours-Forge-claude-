@@ -15,6 +15,8 @@ scriptevent helper:test golem
 expect 40 \[test\] (PASS|FAIL) golem
 scriptevent helper:test menus
 expect 60 \[test\] (PASS|FAIL) menus
+scriptevent helper:test voice
+expect 60 \[test\] (PASS|FAIL) voice
 expect 330 \[test\] (PASS|FAIL) machines south ironfarm
 gamerule domobspawning false
 kill @e[type=!player,type=!helper:helper]

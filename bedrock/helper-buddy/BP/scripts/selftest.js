@@ -4,7 +4,7 @@ import { world, system } from "@minecraft/server";
 import { parseTalk } from "./talk.js";
 import { cmdAttack, cmdSpeed } from "./attack.js";
 import { machines, buildings } from "./selftest_machines.js";
-import { life, menus } from "./selftest_life.js";
+import { life, menus, voice } from "./selftest_life.js";
 import { speedLevel, getOwnerId, workMult } from "./state.js";
 
 const log = (s) => console.warn("[test] " + s);
@@ -14,6 +14,7 @@ const helperOf = (p) => p.dimension.getEntities({ type: "helper:helper", locatio
 
 const TESTS = {
   async menus(p) { const h = helperOf(p); need(h, "run 'helper' first"); await menus(p, h, log); },
+  async voice(p) { const h = helperOf(p); need(h, "run 'helper' first"); await voice(p, h, log); },
   async life(p) { const h = helperOf(p); need(h, "run 'helper' first"); await life(p, h, log); },
   machines: (p, arg) => machines(p, arg, log),
   buildings: (p, arg) => buildings(p, arg, log),
