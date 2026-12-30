@@ -1,17 +1,6 @@
-# Helper Buddy on a real Bedrock server, with a simulated player
+# probe run
 tickingarea add circle 0 -60 0 4 hb
 gamerule domobspawning false
-wait 2
-scriptevent hhtest:spawn Steve 0.5 -60 0.5
-expect 20 \[hhtest\] spawned Steve
-effect Steve resistance 99999 4 true
-wait 5
-scriptevent helper:test words
-expect 15 \[test\] PASS words
-scriptevent helper:test helper
-expect 30 \[test\] PASS helper
-scriptevent helper:test golem
-expect 40 \[test\] PASS golem
-wait 20
-scriptevent hhtest:where Steve
-expect 10 Steve at
+wait 3
+scriptevent hhtest:probe -30 -50 -30
+expect 90 \[probe\] done

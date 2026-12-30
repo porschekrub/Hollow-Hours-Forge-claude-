@@ -21,7 +21,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        addon: [ hollow-hours, helper-buddy ]
+        # a branch for one add-on (bedrock/helper-..., bedrock/hbwork-..., bedrock/hollow-...) tests only that one
+        addon: ${{ fromJSON((startsWith(github.ref, 'refs/heads/bedrock/helper-') || startsWith(github.ref, 'refs/heads/bedrock/hbwork-')) && '["helper-buddy"]' || (startsWith(github.ref, 'refs/heads/bedrock/hollow-') && '["hollow-hours"]' || '["hollow-hours", "helper-buddy"]')) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
