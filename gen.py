@@ -4,7 +4,7 @@ import glob, json, os, sys, time
 import numpy as np, soundfile as sf, torch
 from common import cer, f0
 from lines import LINES
-from voxcpm import VoxCPM
+from model import load
 from faster_whisper import WhisperModel
 
 lang, part, parts = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
@@ -12,17 +12,15 @@ TAKES, GOOD = 5, 0.08
 only = set(open("only.txt").read().split()) if os.path.exists("only.txt") else None
 todo = [l for l in LINES if only is None or f"{lang}/{l['id']}" in only][part::parts]
 os.makedirs(f"out/{lang}", exist_ok=True)
-torch.set_num_threads(4)
 ref = json.load(open("ref/ref.json"))[lang]
-m = VoxCPM.from_pretrained("openbmb/VoxCPM2", load_denoiser=False, optimize=False, device="cpu")
-sr = m.tts_model.sample_rate
+m, sr = load()
 asr = WhisperModel("large-v3", device="cpu", compute_type="int8", cpu_threads=4)
 f_ref = ref["f0"]
 
 def take(text, seed):
     torch.manual_seed(seed)
     np.random.seed(seed)
-    return np.asarray(m.generate(text=text, cfg_value=2.0, inference_timesteps=10, reference_wav_path=ref["wav"], prompt_wav_path=ref["wav"], prompt_text=ref["text"]), dtype=np.float32)
+    return np.asarray(m.generate(text=text, cfg_value=2.0, inference_timesteps=10, reference_wav_path=ref["wav"]), dtype=np.float32)
 
 def hear(wav):
     sf.write("/tmp/t.wav", wav, sr)

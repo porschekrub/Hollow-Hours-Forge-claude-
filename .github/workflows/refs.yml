@@ -1,0 +1,37 @@
+name: Helper voice candidates
+on:
+  push:
+    branches: [helper-voice-gen]
+    paths: [refs.py]
+jobs:
+  refs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [th, en]
+        kind: [bright, cartoon, robotbuddy]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: |
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchaudio==2.8.0
+          pip install -q voxcpm==2.0.3 faster-whisper librosa soundfile
+      - run: python refs.py ${{ matrix.lang }} ${{ matrix.kind }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'ref-${{ matrix.lang }}-${{ matrix.kind }}', path: out }
+  collect:
+    needs: refs
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: d, merge-multiple: true }
+      - run: |
+          cd d && git init -q -b helper-voice-ref && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "voice candidates"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" helper-voice-ref
