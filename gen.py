@@ -8,7 +8,7 @@ from model import load
 from faster_whisper import WhisperModel
 
 lang, part, parts = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-TAKES, GOOD = 3, 0.13
+TAKES, GOOD = 5, 0.01
 ROUND = int(open("round.txt").read())
 only = set(open("only.txt").read().split()) if os.path.exists("only.txt") else None
 todo = [l for l in LINES if only is None or f"{lang}/{l['id']}" in only][part::parts]
