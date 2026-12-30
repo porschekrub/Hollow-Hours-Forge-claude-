@@ -59,5 +59,5 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
   if (!fn) { log("FAIL " + name + ": no such test"); return; }
   const p = world.getAllPlayers().find((x) => x.name === "Steve") || world.getAllPlayers()[0];
   if (!p) { log("FAIL " + name + ": no player"); return; }
-  fn(p, args).then(() => log("PASS " + name)).catch((e) => log("FAIL " + name + ": " + e + " " + String(e && e.stack ? e.stack : "").split("\n").slice(0, 3).join(" | ")));
+  fn(p, args).then(() => log("PASS " + [name, ...args].join(" "))).catch((e) => log("FAIL " + [name, ...args].join(" ") + ": " + e + " " + String(e && e.stack ? e.stack : "").split("\n").slice(0, 3).join(" | ")));
 });

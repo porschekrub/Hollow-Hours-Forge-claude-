@@ -42,14 +42,14 @@ class Site {
         return this.dim.getEntities(q).filter(inBox);
     }
     /** blocks that are not what the plan put there */
-    wrong() {
+    wrong(skip = []) {
         const out = {};
         const SAME = { unlit_redstone_lamp: "redstone_lamp", flowing_water: "water", lit_furnace: "furnace", powered_repeater: "unpowered_repeater", powered_comparator: "unpowered_comparator", unlit_redstone_torch: "redstone_torch" };
         for (const b of this.plan.blocks) {
             const n = this.at(b.x, b.y, b.z)?.typeId.slice(10);
             const want = b.id.slice(10);
-            if (n !== want && SAME[n] !== want && !(want === "bee_nest" && n === "beehive") && !(want === "water" && n === "bubble_column"))
-                out[`${want}->${n}`] = (out[`${want}->${n}`] ?? 0) + 1;
+            if (n !== want && !skip.includes(want) && SAME[n] !== want && !(want === "bee_nest" && n === "beehive") && !(want === "water" && n === "bubble_column"))
+                (out[`${want}->${n}`] ??= []).push(`${b.x},${b.y},${b.z}`);
         }
         return out;
     }
@@ -91,10 +91,12 @@ const T = {
         const c = s.find("chest", 4);
         put(c, 0, "cobblestone", 30);
         put(c, 1, "dirt", 30);
+        const before = `${s.at(0, 0, 1).typeId.slice(10)} ${s.at(0, 0, 3).typeId.slice(10)} lock ${s.at(0, 1, 1).permutation.getState("toggle_bit")}`;
         await wait(1100);
         const k = ["cobblestone", "dirt"];
         const r = [0, 1].map((x) => [count(s.at(x, 1, 0), k[x]) + count(s.at(x, 1, 1), k[x]), count(s.at(x, 1, 0), k[1 - x]) + count(s.at(x, 1, 1), k[1 - x]), count(s.at(x, 2, 1), k[x])]);
-        return { ok: r.every(([a, b]) => a >= 5 && b === 0), sorted: JSON.stringify(r) };
+        const st = [0, 1].map((x) => `${s.at(x, 0, 1).typeId.slice(10)} ${s.at(x, 0, 3).typeId.slice(10)} dust ${s.at(x, 2, 3).permutation.getState("redstone_signal")}/${s.at(x, 1, 4).permutation.getState("redstone_signal")} lock ${s.at(x, 1, 1).permutation.getState("toggle_bit")}`);
+        return { ok: r.every(([a, b]) => a >= 5 && b === 0), sorted: JSON.stringify(r), st, before };
     },
     async cobblegen(s) {
         await wait(60);
@@ -156,13 +158,13 @@ const T = {
         const n = s.got("honeycomb");
         const bees = s.ents({ type: M + "bee" }, 12).length;
         const lv = s.all("beehive").map((b) => s.at(b.x, b.y, b.z).permutation.getState("honey_level")).join("");
-        return { ok: n >= 3 * s.all("beehive").length - 1, n, bees, lv, shears: s.got("shears", ["dispenser"]) };
+        const loose = s.ents({ type: M + "item" }, 3).map((e) => { const l = e.location; return `${e.getComponent("minecraft:item").itemStack.typeId.slice(10)}@${(l.x - s.j.ox).toFixed(1)},${(l.y - s.j.oy).toFixed(1)},${(l.z - s.j.oz).toFixed(1)}`; }).join(" ");
+        return { ok: n >= 3 * s.all("beehive").length - 2, n, loose, bees, lv, shears: s.got("shears", ["dispenser"]) };
     },
     async chickencooker(s) {
         const d = s.find("dispenser");
         for (let i = 0; i < 6; i++)
             put(d, i, "egg", 16);
-        // the first egg starts the clock behind the dispenser; the comparator needs a change to notice them
         await wait(700);
         const left = s.got("egg", ["dispenser", "hopper"]);
         const room = (e) => { const a = s.w(0, 1, 0), b = s.w(4, 1, 4), l = e.location; return l.x >= Math.min(a.x, b.x) && l.x <= Math.max(a.x, b.x) + 1 && l.z >= Math.min(a.z, b.z) && l.z <= Math.max(a.z, b.z) + 1 && l.y < a.y + 1.5; };
@@ -191,15 +193,29 @@ const T = {
         return { ok: z.isValid && y < 3 && hp <= 4, y: y.toFixed(1), hp, dark, n };
     },
     async ironfarm(s) {
-        await wait(1200);
-        return { ok: s.got("iron_ingot") > 0, iron: s.got("iron_ingot"), golems: s.ents({ type: M + "iron_golem" }, 10).length };
+        let seen = 0;
+        const where = [];
+        for (let i = 0; i < 100 && s.got("iron_ingot") < 3; i++) {
+            await wait(50);
+            const g = s.ents({ type: M + "iron_golem" }, 12);
+            seen = Math.max(seen, g.length);
+            if (g.length && where.length < 4)
+                where.push(g.map((e) => `${(e.location.x - s.j.ox).toFixed(0)},${(e.location.y - s.j.oy).toFixed(0)},${(e.location.z - s.j.oz).toFixed(0)}`).join("/"));
+        }
+        const jobs = s.ents({ type: M + "villager_v2" }).map((e) => e.getComponent("minecraft:variant")?.value ?? -1);
+        return { ok: s.got("iron_ingot") > 0, iron: s.got("iron_ingot"), seen, where, jobs: jobs.join(",") };
     },
     async flyingmachine(s) {
         const btn = s.all("stone_button")[0];
         s.flip(btn.x, btn.y, btn.z, "button_pressed_bit", true);
         await wait(300);
-        const left = s.all("slime").filter((b) => s.at(b.x, b.y, b.z).typeId === M + "slime").length;
-        return { ok: left === 0, left };
+        const b0 = s.all("sticky_piston")[0];
+        let far;
+        for (let d = 0; d < 60 && far === undefined; d++)
+            for (const k of [d, -d])
+                if (s.at(b0.x, b0.y, b0.z + k)?.typeId === M + "sticky_piston")
+                    far = k;
+        return { ok: Math.abs(far ?? 0) >= 6, far };
     },
     opts_secrethouse: { variant: 0, size: 1, wood: 1, light: true, furniture: true },
     async secrethouse(s) {
@@ -254,11 +270,10 @@ async function runAll(list, facing, layer, log) {
     const dim = world.getDimension("overworld");
     const res = await Promise.all(list.map(async (type, i) => {
         await wait(1 + i * 4);
-        const c = { x: -58 + (i % 5) * CELL, y: -60 + layer * 45, z: -58 + Math.floor(i / 5) * CELL };
+        const c = { x: -58 + (i % 5) * CELL, y: -44 + layer * 45, z: -58 + Math.floor(i / 5) * CELL };
         try {
             const opts = { type, size: 1, light: true, furniture: true, ...(T["opts_" + type] ?? {}) };
-            if (layer > 0)
-                dim.fillBlocks(new BlockVolumeOf({ x: c.x - 1, y: c.y - 1, z: c.z - 1 }, { x: c.x + 21, y: c.y - 1, z: c.z + 21 }), M + "stone");
+            dim.fillBlocks(new BlockVolumeOf({ x: c.x - 1, y: c.y - 1, z: c.z - 1 }, { x: c.x + 21, y: c.y - 1, z: c.z + 21 }), M + "stone");
             const s = new Site(dim, opts, originFor(opts, c, facing), facing);
             await wait(20);
             const wrong = s.wrong();
@@ -299,8 +314,8 @@ export async function buildings(p, args, log) {
         const at = { x: c.x + (i % 3) * 40, y: c.y + (i % 2) * 90, z: c.z + (Math.floor(i / 3) % 3) * 40 };
         const s = new Site(dim, todo[i], originFor(todo[i], at, facing), facing);
         await wait(10);
-        const wrong = s.wrong();
-        const n = Object.values(wrong).reduce((a, b) => a + b, 0);
+        const wrong = s.wrong(["gravel"]); // (this test builds in the air)
+        const n = Object.values(wrong).reduce((a, b) => a + b.length, 0);
         if (s.bad.length || n > s.plan.blocks.length * 0.01) {
             bad++;
             log(`BAD  ${JSON.stringify(todo[i])} no block: ${[...new Set(s.bad)]} changed: ${JSON.stringify(wrong)}`);

@@ -1,4 +1,4 @@
-tickingarea add circle 0 -60 0 4 hb
+tickingarea add -64 -60 -64 63 -60 63 hb
 gamerule domobspawning false
 wait 3
 scriptevent hhtest:spawn Steve 0.5 -60 0.5
@@ -8,6 +8,9 @@ wait 2
 scriptevent helper:test words
 expect 15 \[test\] (PASS|FAIL) words
 scriptevent helper:test machines south
-expect 90 \[test\] (PASS|FAIL) machines
+wait 25
+scriptevent helper:test machines north ironfarm
+expect 330 \[test\] (PASS|FAIL) machines north
+expect 90 \[test\] (PASS|FAIL) machines south
 scriptevent helper:test buildings
 expect 90 \[test\] (PASS|FAIL) buildings

@@ -548,76 +548,83 @@ export function itemSorter(o) {
 
 
 // ------------------------------------------------------------------ farms
-export const FARM_ZOMBIE = "ซอมบี้ประจำฟาร์ม / farm zombie";
-
 /**
- * Iron farm: three villagers on beds in a glass pod see a zombie in a cell across a one-block slot, panic and call
- * iron golems. A golem can only spawn in the kill room next to the pod (everything else is glass, leaves or a bed with
- * no head room), where water pushes it along the floor under lava held up by signs: it burns, and its iron floats
- * onto hoppers that lead into a chest at the front.
+ * Iron farm for Bedrock (the Java one scares three villagers with a zombie; here golems belong to a village instead): ten
+ * villagers with ten job blocks and twenty beds live in a glass room, which makes the place a village that calls a golem
+ * every minute or so. Under the room lies the only floor a golem fits on: water carries it to the hole in the middle,
+ * lava held up by signs gets it at the bottom and the iron drops onto hoppers into the chest.
  *
- * Kill room: x 1..3, z 1..8, floor y = 3, water y = 4 (sources at z = 1), wall signs y = 5, lava y = 6 at x = 1 and 3
- * (hanging signs between them at x = 2), glass roof y = 7. Pod: x 6..8 (walls 5 and 9), beds z 3..4 at y = 8, glass
- * roof y = 11, the zombie at (7, 9, 7). The villagers sleep 8 blocks above the ground, so no golem spawns outside.
+ * Floor y = 9 (x, z 0..17): water from both long sides runs 7 blocks to the trench z 8..9 (one lower), whose water runs
+ * to the hole x, z 8..9. Shaft down to signs y = 1 under lava y = 2, hoppers y = 0, chest at (8, 0, 6). The room: floor
+ * y = 14, two blocks high (too low for a golem), beds along both walls, the job blocks in the middle.
  */
 export function ironFarm(o) {
-    let W = 10, D = 10;
+    let W = 18, D = 18, F = 9;
     let ctx = new Ctx();
-    let stone = M + "stone_bricks", glass = M + "glass";
-    // kill room: base, walls and floor
-    for (let x = 0; x <= 4; x++)
-        for (let z = 0; z <= 9; z++)
-            for (let y = 0; y <= 6; y++) {
-                let inside = x >= 1 && x <= 3 && z >= 1 && z <= 8;
-                if (inside && y >= 4) continue;
-                if (x === 3 && z === 8 && (y === 1 || y === 2)) continue; // hopper chain
-                if (x === 3 && z === 9 && (y === 1 || y === 2)) continue; // chest, glass over it
-                ctx.put(x, y, z, y === 4 && (x === 0 || x === 4) && z >= 2 && z <= 7 ? glass : stone, 1);
-            }
-    for (let x = 1; x <= 3; x++) ctx.put(x, 3, 8, M + "hopper", 2, St.f(x < 3 ? "px" : "down"));
-    ctx.put(3, 2, 8, M + "hopper", 2);
-    ctx.put(3, 1, 8, M + "hopper", 2, St.f("pz"));
-    ctx.put(3, 1, 9, M + "chest", 2, St.f("pz"));
-    ctx.put(3, 2, 9, glass, 2); // a chest opens under glass
-    // roof of the kill room, floor of the pod
-    for (let x = 0; x <= 9; x++)
-        for (let z = 0; z <= 9; z++)
-            if (x <= 4 || z >= 2 && z <= 8) ctx.put(x, 7, z, glass, 2);
-    for (let z = 1; z <= 8; z++) {
-        ctx.put(1, 5, z, M + "oak_wall_sign", 3, St.f("px"), Ex.item(M + "oak_sign"));
-        ctx.put(3, 5, z, M + "oak_wall_sign", 3, St.f("nx"), Ex.item(M + "oak_sign"));
-        ctx.put(2, 6, z, M + "oak_hanging_sign", 3);
-        ctx.put(1, 6, z, M + "lava", 5);
-        ctx.put(3, 6, z, M + "lava", 5);
-    }
-    for (let x = 1; x <= 3; x++) ctx.put(x, 4, 1, M + "water", 4);
-    // pod: three beds in glass, open at head height toward the zombie
-    for (let x = 5; x <= 9; x++)
-        for (let z = 2; z <= 5; z++)
-            for (let y = 8; y <= 11; y++) {
-                let inn = x >= 6 && x <= 8 && z >= 3 && z <= 4;
-                if (inn && y <= 10) continue;
-                if (z === 5 && y === 10 && x >= 6 && x <= 8) continue; // the slot the villagers look through
-                ctx.put(x, y, z, glass, y === 11 ? 4 : 3);
-            }
-    for (let x = 6; x <= 8; x++) {
-        ctx.put(x, 8, 3, M + "red_bed", 3, St.bed("pz", false));
-        ctx.put(x, 8, 4, M + "red_bed", 3, St.bed("pz", true));
-    }
-    // the zombie's cell, under leaves so the sun never burns it (and no golem can spawn on top)
-    for (let x = 5; x <= 9; x++)
-        for (let z = 6; z <= 8; z++) {
-            for (let y = 8; y <= 10; y++) {
-                if (x === 7 && z === 7 && y >= 9) continue; // the zombie stands here
-                if (z === 6 && y === 10 && x >= 6 && x <= 8) continue; // the line of sight
-                ctx.put(x, y, z, stone, 3);
-            }
-            ctx.put(x, 11, z, M + "oak_leaves", 4);
+    let stone = M + "stone_bricks", glass = M + "glass", wood = M + "spruce_planks";
+    let hole = (x, z) => x >= 8 && x <= 9 && z >= 8 && z <= 9;
+    for (let x = -1; x <= 18; x++)
+        for (let z = -1; z <= 18; z++) {
+            let edge = x < 0 || x > 17 || z < 0 || z > 17;
+            let trench = z >= 8 && z <= 9;
+            if (edge) {
+                ctx.put(x, F, z, stone, 1);
+                if (trench) ctx.put(x, F - 1, z, stone, 1);
+                for (let y = F + 1; y <= F + 3; y++) ctx.put(x, y, z, glass, 2);
+            } else if (trench) {
+                if (!hole(x, z)) ctx.put(x, F - 1, z, stone, 1);
+            } else ctx.put(x, F, z, stone, 1);
         }
+    for (let x = 0; x <= 17; x++) {
+        ctx.put(x, F + 1, 0, M + "water", 4);
+        ctx.put(x, F + 1, 17, M + "water", 4);
+    }
+    for (const x of [0, 17]) for (let z = 8; z <= 9; z++) ctx.put(x, F, z, M + "water", 4);
+    // the shaft
+    for (let y = 0; y < F - 1; y++)
+        for (let x = 7; x <= 10; x++)
+            for (let z = 7; z <= 10; z++) {
+                if (hole(x, z)) continue;
+                if (z === 7 && x === 8 && y <= 1) continue; // the hopper out, glass over it
+                ctx.put(x, y, z, y >= 1 && y <= 3 && (x === 7 || x === 10) ? glass : stone, 1);
+            }
+    ctx.put(9, 0, 9, M + "hopper", 2, St.f("nz"));
+    ctx.put(9, 0, 8, M + "hopper", 2, St.f("nx"));
+    ctx.put(8, 0, 9, M + "hopper", 2, St.f("nz"));
+    ctx.put(8, 0, 8, M + "hopper", 2, St.f("nz"));
+    ctx.put(8, 0, 7, M + "chest", 2, St.f("nz"));
+    ctx.put(8, 1, 7, glass, 2);
+    for (let z = 8; z <= 9; z++) {
+        ctx.put(8, 1, z, M + "oak_wall_sign", 3, St.f("px"), Ex.item(M + "oak_sign"));
+        ctx.put(9, 1, z, M + "oak_wall_sign", 3, St.f("nx"), Ex.item(M + "oak_sign"));
+        ctx.put(8, 2, z, M + "lava", 5);
+        ctx.put(9, 2, z, M + "lava", 5);
+    }
+    // four legs
+    for (const x of [0, 17]) for (const z of [0, 17]) for (let y = 0; y < F; y++) ctx.put(x, y, z, M + "spruce_log", 1);
+    // the villagers' room, carried by its walls' corners
+    let x0 = 2, x1 = 15, z0 = 4, z1 = 12, R = F + 5;
+    for (const x of [x0, x1]) for (const z of [z0, z1]) for (let y = F + 1; y < R; y++) ctx.put(x, y, z, M + "spruce_log", 1);
     let spawns = new JList();
-    for (let x = 6; x <= 8; x++) spawns.add(new Spawn(x, 8, 3, "villager", null));
-    spawns.add(new Spawn(7, 9, 7, "zombie", FARM_ZOMBIE));
-    let p = Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(3));
+    for (let x = x0; x <= x1; x++)
+        for (let z = z0; z <= z1; z++) {
+            let wall = x === x0 || x === x1 || z === z0 || z === z1;
+            ctx.put(x, R, z, wood, 1);
+            if (wall) for (let y = R + 1; y <= R + 2; y++) ctx.put(x, y, z, glass, 2);
+            ctx.put(x, R + 3, z, glass, 6);
+        }
+    for (let i = 0; i < 10; i++) {
+        let x = x0 + 2 + i;
+        ctx.put(x, R + 1, z0 + 1, M + "red_bed", 3, St.bed("nz", true));
+        ctx.put(x, R + 1, z0 + 2, M + "red_bed", 3, St.bed("nz", false));
+        ctx.put(x, R + 1, z1 - 2, M + "red_bed", 3, St.bed("pz", false));
+        ctx.put(x, R + 1, z1 - 1, M + "red_bed", 3, St.bed("pz", true));
+        let job = M + JOBS[i % JOBS.length];
+        ctx.put(x, R + 1, z0 + 4, job, 3, job.endsWith("composter") || job.endsWith("_table") ? null : St.f("nz"));
+        spawns.add(new Spawn(x, R + 1, i % 2 === 0 ? z0 + 3 : z0 + 5, "villager", null));
+    }
+    for (const x of [x0 + 1, x1 - 1]) for (const z of [z0 + 1, z1 - 1]) ctx.put(x, R + 1, z, M + "lantern", 4, St.hanging(false));
+    let p = Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(8));
     p.spawns = spawns;
     return p;
 }
@@ -781,17 +788,17 @@ export function chickenCooker(o) {
             if (wallX || z === 8) ctx.put(x, 1, z, stone, 1);
             ctx.put(x, 2, z, stone, 2);
         }
-    ctx.put(1, 1, 5, stone, 1);
+    ctx.put(1, 1, 4, glass, 1);
     ctx.put(3, 1, 4, stone, 1); // powered by the second repeater, it powers the dispenser
     ctx.put(2, 1, 4, M + "dispenser", 3, St.f("nz"));
-    ctx.put(2, 1, 5, M + "comparator", 4, St.comparator("pz", false));
+    // a comparator that subtracts its own delayed signal: it blinks for as long as there are eggs in the dispenser
+    ctx.put(2, 1, 5, M + "comparator", 4, St.comparator("pz", true));
     ctx.put(2, 1, 6, M + "repeater", 4, St.repeater("pz", 1));
     ctx.put(2, 1, 7, M + "redstone_wire", 5);
     ctx.put(3, 1, 7, M + "redstone_wire", 5);
     ctx.put(3, 1, 6, M + "redstone_wire", 5);
     ctx.put(3, 1, 5, M + "repeater", 4, St.repeater("nz", 1));
-    ctx.put(1, 1, 6, stone, 1);
-    ctx.put(1, 1, 7, stone, 1);
+    for (let z = 5; z <= 7; z++) ctx.put(1, 1, z, M + "redstone_wire", 5);
     ctx.put(2, 2, 4, M + "hopper", 4, St.f("down"));
     // the pen: hoppers under the chickens, all into the one above the dispenser
     ctx.put(1, 3, 5, M + "hopper", 4, St.f("px"));

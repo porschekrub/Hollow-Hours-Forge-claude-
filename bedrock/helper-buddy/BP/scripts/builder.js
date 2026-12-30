@@ -272,6 +272,8 @@ export function finishPlan(dim, j, plan) {
             const w = toWorld(j, s.x, s.y, s.z);
             const e = dim.spawnEntity("minecraft:" + (s.type === "villager" ? "villager_v2" : s.type), { x: w.x + 0.5, y: w.y + (s.dy ?? 0), z: w.z + 0.5 });
             e.addTag(FARM_TAG);
+            if (e.getComponent("minecraft:is_baby"))
+                e.triggerEvent("minecraft:ageable_grow_up");
             if (s.name)
                 e.nameTag = s.name;
         }
