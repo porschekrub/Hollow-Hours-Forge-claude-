@@ -1,4 +1,4 @@
-import { JOBS } from "./house_redstone.js";
+import { JOBS as JOB_BLOCKS } from "./house_redstone.js";
 import { BlockPermutation, ItemStack, system, world } from "@minecraft/server";
 import { addXp } from "./combat.js";
 import { DIG_SOFT, DIG_STONE, LEAF_LIKE, LOGS, ORES } from "./data.js";
@@ -307,7 +307,7 @@ function spawnFor(dim, j, s, again) {
 }
 const NITWIT = 14;
 const jobOf = (e) => e.getComponent("minecraft:variant")?.value ?? 0;
-const JOB_IDS = new Set(JOBS.map((id) => "minecraft:" + id));
+const JOB_IDS = new Set(JOB_BLOCKS.map((id) => "minecraft:" + id));
 /** A villager without a job has set its mind on somebody else's block: its own one is taken away and put back. */
 function findThemJobs(dim, j, plan) {
     try {
