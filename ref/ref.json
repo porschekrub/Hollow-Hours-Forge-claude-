@@ -1,0 +1,12 @@
+{
+ "th": {
+  "wav": "ref/th.wav",
+  "text": "สวัสดีครับ! วันนี้ให้ผมช่วยอะไรดี ขุดแร่ ตัดไม้ หรือสร้างบ้าน บอกมาได้เลยครับ",
+  "f0": 215
+ },
+ "en": {
+  "wav": "ref/en.wav",
+  "text": "Hey there! What should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "f0": 235
+ }
+}

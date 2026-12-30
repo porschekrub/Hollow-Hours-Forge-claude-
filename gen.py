@@ -8,7 +8,7 @@ from model import load
 from faster_whisper import WhisperModel
 
 lang, part, parts = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-TAKES, GOOD = 5, 0.08
+TAKES, GOOD = 3, 0.13
 only = set(open("only.txt").read().split()) if os.path.exists("only.txt") else None
 todo = [l for l in LINES if only is None or f"{lang}/{l['id']}" in only][part::parts]
 os.makedirs(f"out/{lang}", exist_ok=True)
@@ -36,7 +36,7 @@ for l in todo:
         r = {"id": l["id"], "lang": lang, "text": text, "heard": heard, "cer": round(cer(text, heard), 3), "sec": round(len(w) / sr, 2), "f0": round(f0(w, sr)), "take": k}
         # a take in another voice, or one that drags on, counts as a bad one too
         off = abs(np.log2(max(r["f0"], 1) / f_ref))
-        r["score"] = round(r["cer"] + max(0, off - 0.35) + max(0, r["sec"] / (0.9 + len(text) * 0.085) - 1.3), 3)
+        r["score"] = round(r["cer"] + max(0, off - 0.6) + max(0, r["sec"] / (0.9 + len(text) * 0.085) - 1.3), 3)
         if best is None or r["score"] < best["score"]:
             best = r
             sf.write(f"out/{lang}/{l['id']}.wav", w, sr, subtype="PCM_16")
