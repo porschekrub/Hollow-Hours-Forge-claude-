@@ -517,7 +517,7 @@ export const FILLER = "ตัวกั้น / filler";
  */
 export function itemSorter(o) {
     let n = sortSlots(o);
-    let W = n + 1, D = 5;
+    let W = n + 1, D = 6;
     let ctx = new Ctx();
     let st = M + "stone";
     let stock = new JList();
@@ -526,17 +526,22 @@ export function itemSorter(o) {
         ctx.put(x, 0, 2, st, 1);
         ctx.put(x, 1, 2, st, 1);
         ctx.put(x, 1, 3, st, 1);
-        ctx.put(x, 0, 4, st, 1);
+        ctx.put(x, 1, 4, st, 1);
+        ctx.put(x, 0, 5, st, 1);
         ctx.put(x, 1, 0, M + "barrel", 2);
         ctx.put(x, 1, 1, M + "hopper", 2, St.f("nz")); // into the barrel
         ctx.put(x, 2, 1, M + "hopper", 3, St.f("pz")); // the filter: its spout points at the comparator, so only the locked hopper under it can take things out
         ctx.put(x, 3, 1, M + "hopper", 4, St.f("px")); // the line
         ctx.put(x, 2, 2, M + "comparator", 3, St.comparator("pz", false));
-        ctx.put(x, 0, 3, M + "repeater", 3, St.repeater("nz", 4)); // slow: two items go down each time, so the torch never burns out
+        ctx.put(x, 0, 4, M + "repeater", 3, St.repeater("nz", 4)); // slow: two items go down each time, so the torch never burns out
+        ctx.put(x, 0, 3, M + "repeater", 3, St.repeater("nz", 1));
         ctx.put(x, 0, 1, M + "redstone_wall_torch", 4, St.f("nz"), Ex.item(M + "redstone_torch"));
         ctx.put(x, 2, 3, M + "redstone_wire", 4);
-        ctx.put(x, 1, 4, M + "redstone_wire", 4);
-        for (let slot = 1; slot <= 4; slot++) stock.add(new Stock(x, 2, 1, slot, M + "stick", 1, FILLER));
+        // Bedrock: the comparator blinks to 2 when another kind passes above, so here only a 3 counts: one more step of
+        // dust, and more sticks to make up for it
+        ctx.put(x, 2, 4, M + "redstone_wire", 4);
+        ctx.put(x, 1, 5, M + "redstone_wire", 4);
+        for (let slot = 1; slot <= 4; slot++) stock.add(new Stock(x, 2, 1, slot, M + "stick", 7, FILLER));
     }
     for (let y = 0; y < 3; y++) ctx.put(n, y, 1, st, 1);
     ctx.put(n, 3, 1, M + "chest", 5, St.f("nz")); // what no filter takes
