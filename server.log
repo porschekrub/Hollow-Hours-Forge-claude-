@@ -1,0 +1,232 @@
+[30Dec2026 12:32:49.194] [main/INFO] [cpw.mods.modlauncher.Launcher/MODLAUNCHER]: ModLauncher running: args [--launchTarget, forgeserveruserdev, --gameDir, ., --fml.forgeVersion, 47.4.8, --fml.mcVersion, 1.20.1, --fml.forgeGroup, net.minecraftforge, --fml.mcpVersion, 20230612.114412, --nogui]
+[30Dec2026 12:32:49.197] [main/INFO] [cpw.mods.modlauncher.Launcher/MODLAUNCHER]: ModLauncher 10.0.9+10.0.9+main.dcd20f30 starting: java version 17.0.21.1 by Eclipse Adoptium; OS Linux arch amd64 version 7.0.0-1024-azure
+[30Dec2026 12:32:49.260] [main/WARN] [net.minecraftforge.fml.loading.FMLConfig/CORE]: Configuration file /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/helper-buddy/run/config/fml.toml is not correct. Correcting
+[30Dec2026 12:32:49.261] [main/INFO] [net.minecraftforge.fml.loading.FMLConfig/CORE]: Incorrect key [earlyWindowSkipGLVersions] was corrected from null to []
+[30Dec2026 12:32:49.261] [main/INFO] [net.minecraftforge.fml.loading.FMLConfig/CORE]: Incorrect key [earlyWindowLogHelpMessage] was corrected from null to true
+[30Dec2026 12:32:49.261] [main/INFO] [net.minecraftforge.fml.loading.FMLConfig/CORE]: Incorrect key [earlyWindowSquir] was corrected from null to false
+[30Dec2026 12:32:49.262] [main/INFO] [net.minecraftforge.fml.loading.FMLConfig/CORE]: Incorrect key [earlyWindowShowCPU] was corrected from null to false
+[30Dec2026 12:32:49.273] [main/INFO] [net.minecraftforge.fml.loading.ImmediateWindowHandler/]: ImmediateWindowProvider not loading because launch target is forgeserveruserdev
+[30Dec2026 12:32:49.301] [main/INFO] [mixin/]: SpongePowered MIXIN Subsystem Version=0.8.5 Source=union:/home/runner/.gradle/caches/modules-2/files-2.1/org.spongepowered/mixin/0.8.5/9d1c0c3a304ae6697ecd477218fa61b850bf57fc/mixin-0.8.5.jar%23126!/ Service=ModLauncher Env=SERVER
+[30Dec2026 12:32:49.520] [main/WARN] [net.minecraftforge.fml.loading.moddiscovery.ModFileParser/LOADING]: Mod file /home/runner/.gradle/caches/modules-2/files-2.1/net.minecraftforge/javafmllanguage/1.20.1-47.4.8/721e2d976494c8275bd81b3404e7dd109b7558c/javafmllanguage-1.20.1-47.4.8.jar is missing mods.toml file
+[30Dec2026 12:32:49.521] [main/WARN] [net.minecraftforge.fml.loading.moddiscovery.ModFileParser/LOADING]: Mod file /home/runner/.gradle/caches/modules-2/files-2.1/net.minecraftforge/lowcodelanguage/1.20.1-47.4.8/73022064045853db9acea4a61e8c76aad4df52d6/lowcodelanguage-1.20.1-47.4.8.jar is missing mods.toml file
+[30Dec2026 12:32:49.522] [main/WARN] [net.minecraftforge.fml.loading.moddiscovery.ModFileParser/LOADING]: Mod file /home/runner/.gradle/caches/modules-2/files-2.1/net.minecraftforge/mclanguage/1.20.1-47.4.8/f6f8fcedd2034d8aeb4c696bae232555fbc99bd3/mclanguage-1.20.1-47.4.8.jar is missing mods.toml file
+[30Dec2026 12:32:49.523] [main/WARN] [net.minecraftforge.fml.loading.moddiscovery.ModFileParser/LOADING]: Mod file /home/runner/.gradle/caches/modules-2/files-2.1/net.minecraftforge/fmlcore/1.20.1-47.4.8/21a451a2c815d519fd534d90eddbd8fd0c44d36e/fmlcore-1.20.1-47.4.8.jar is missing mods.toml file
+[30Dec2026 12:32:49.595] [main/INFO] [net.minecraftforge.fml.loading.moddiscovery.JarInJarDependencyLocator/]: Found 1 dependencies adding them to mods collection
+[30Dec2026 12:32:50.633] [main/INFO] [mixin/]: Compatibility level set to JAVA_17
+[30Dec2026 12:32:50.637] [main/INFO] [cpw.mods.modlauncher.LaunchServiceHandler/MODLAUNCHER]: Launching target 'forgeserveruserdev' with arguments [--gameDir, ., --nogui]
+[30Dec2026 12:32:50.862] [main/INFO] [mixin/]: Remapping refMap geckolib.refmap.json using /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/helper-buddy/build/createSrgToMcp/output.srg
+[30Dec2026 12:32:54.085] [modloading-worker-0/INFO] [net.minecraftforge.common.ForgeMod/FORGEMOD]: Forge mod loading, version 47.4.8, for MC 1.20.1 with MCP 20230612.114412
+[30Dec2026 12:32:54.088] [modloading-worker-0/INFO] [net.minecraftforge.common.MinecraftForge/FORGE]: MinecraftForge v47.4.8 Initialized
+[30Dec2026 12:32:54.284] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Configuration file /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/helper-buddy/run/config/helperbuddy-common.toml is not correct. Correcting
+[30Dec2026 12:32:54.285] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key helper was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:32:54.286] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key helper.sightRadius was corrected from null to its default, 0. 
+[30Dec2026 12:32:54.286] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key helper.maxHelpersPerPlayer was corrected from null to its default, 8. 
+[30Dec2026 12:32:54.286] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key helper.workSpeed was corrected from null to its default, 1.25. 
+[30Dec2026 12:32:54.286] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key helper.damageMultiplier was corrected from null to its default, 1.0. 
+[30Dec2026 12:32:54.286] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key helper.buildSpeed was corrected from null to its default, 1. 
+[30Dec2026 12:32:54.286] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key helper.freeBuild was corrected from null to its default, true. 
+[30Dec2026 12:32:54.286] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key helper.contractOnFirstJoin was corrected from null to its default, true. 
+[30Dec2026 12:32:54.286] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key helper.fightBackPlayers was corrected from null to its default, true. 
+[30Dec2026 12:32:54.286] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key helper.teleportToOwner was corrected from null to its default, true. 
+[30Dec2026 12:32:54.286] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key helper.keepCommandBookOnDeath was corrected from null to its default, true. 
+[30Dec2026 12:32:54.286] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key helper.keepChunksLoaded was corrected from null to its default, true. 
+[30Dec2026 12:32:54.286] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key helper.exploreFurther was corrected from null to its default, true. 
+[30Dec2026 12:32:54.288] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key personality was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:32:54.288] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key personality.talkStyle was corrected from null to its default, auto. 
+[30Dec2026 12:32:54.288] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key personality.trolling was corrected from null to its default, true. 
+[30Dec2026 12:32:54.288] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key personality.trickChance was corrected from null to its default, 0.1. 
+[30Dec2026 12:32:54.289] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key personality.helpersTalk was corrected from null to its default, true. 
+[30Dec2026 12:32:54.289] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key personality.memory was corrected from null to its default, true. 
+[30Dec2026 12:32:54.291] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key voice was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:32:54.291] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key voice.voiceSource was corrected from null to its default, mod. 
+[30Dec2026 12:32:54.293] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key voice.speechProvider was corrected from null to its default, same. 
+[30Dec2026 12:32:54.293] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key voice.speechKey was corrected from null to its default, . 
+[30Dec2026 12:32:54.293] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key voice.speechModelName was corrected from null to its default, . 
+[30Dec2026 12:32:54.293] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key voice.speechVoice was corrected from null to its default, . 
+[30Dec2026 12:32:54.293] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key voice.thaiVoiceDownload was corrected from null to its default, true. 
+[30Dec2026 12:32:54.293] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key voice.volume was corrected from null to its default, 1.0. 
+[30Dec2026 12:32:54.293] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key voice.listen was corrected from null to its default, true. 
+[30Dec2026 12:32:54.297] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:32:54.297] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai.enabled was corrected from null to its default, false. 
+[30Dec2026 12:32:54.297] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai.provider was corrected from null to its default, gemini. 
+[30Dec2026 12:32:54.297] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai.apiKey was corrected from null to its default, . 
+[30Dec2026 12:32:54.297] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai.model was corrected from null to its default, . 
+[30Dec2026 12:32:54.297] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai.url was corrected from null to its default, . 
+[30Dec2026 12:32:54.297] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai.timeoutSeconds was corrected from null to its default, 25. 
+[30Dec2026 12:32:54.297] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai.useForCommands was corrected from null to its default, true. 
+[30Dec2026 12:32:54.297] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai.useForChat was corrected from null to its default, true. 
+[30Dec2026 12:32:54.297] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai.useForBuilding was corrected from null to its default, true. 
+[30Dec2026 12:32:54.297] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai.maxBuildSize was corrected from null to its default, 32. 
+[30Dec2026 12:32:54.540] [Forge Version Check/INFO] [net.minecraftforge.fml.VersionChecker/]: [forge] Starting version check at https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json
+[30Dec2026 12:32:54.991] [Forge Version Check/INFO] [net.minecraftforge.fml.VersionChecker/]: [forge] Found status: OUTDATED Current: 47.4.8 Target: 47.4.32
+[30Dec2026 12:32:55.126] [main/INFO] [com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService/]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
+[30Dec2026 12:32:55.156] [main/WARN] [net.minecraft.server.packs.VanillaPackResourcesBuilder/]: Assets URL 'union:/home/runner/.gradle/caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.20.1-47.4.8_mapped_official_1.20.1/forge-1.20.1-47.4.8_mapped_official_1.20.1.jar%23191!/assets/.mcassetsroot' uses unexpected schema
+[30Dec2026 12:32:55.157] [main/WARN] [net.minecraft.server.packs.VanillaPackResourcesBuilder/]: Assets URL 'union:/home/runner/.gradle/caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.20.1-47.4.8_mapped_official_1.20.1/forge-1.20.1-47.4.8_mapped_official_1.20.1.jar%23191!/data/.mcassetsroot' uses unexpected schema
+[30Dec2026 12:32:55.653] [main/ERROR] [net.minecraft.server.dedicated.DedicatedServerProperties/]: No key layers in MapLike[{}]
+[30Dec2026 12:32:56.324] [main/INFO] [net.minecraft.world.item.crafting.RecipeManager/]: Loaded 7 recipes
+[30Dec2026 12:32:56.408] [main/INFO] [net.minecraft.advancements.AdvancementList/]: Loaded 1271 advancements
+[30Dec2026 12:32:56.714] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Starting minecraft server version 1.20.1
+[30Dec2026 12:32:56.714] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Loading properties
+[30Dec2026 12:32:56.714] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Default game type: SURVIVAL
+[30Dec2026 12:32:56.714] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Generating keypair
+[30Dec2026 12:32:56.768] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Starting Minecraft server on *:25565
+[30Dec2026 12:32:56.786] [Server thread/INFO] [net.minecraft.server.network.ServerConnectionListener/]: Using epoll channel type
+[30Dec2026 12:32:56.846] [Server thread/WARN] [net.minecraft.server.dedicated.DedicatedServer/]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[30Dec2026 12:32:56.846] [Server thread/WARN] [net.minecraft.server.dedicated.DedicatedServer/]: The server will make no attempt to authenticate usernames. Beware.
+[30Dec2026 12:32:56.846] [Server thread/WARN] [net.minecraft.server.dedicated.DedicatedServer/]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[30Dec2026 12:32:56.846] [Server thread/WARN] [net.minecraft.server.dedicated.DedicatedServer/]: To change this, set "online-mode" to "true" in the server.properties file.
+[30Dec2026 12:32:56.859] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Configuration file ./world/serverconfig/forge-server.toml is not correct. Correcting
+[30Dec2026 12:32:56.859] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:32:56.859] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server.removeErroringBlockEntities was corrected from null to its default, false. 
+[30Dec2026 12:32:56.859] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server.removeErroringEntities was corrected from null to its default, false. 
+[30Dec2026 12:32:56.859] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server.fullBoundingBoxLadders was corrected from null to its default, false. 
+[30Dec2026 12:32:56.859] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server.zombieBaseSummonChance was corrected from null to its default, 0.1. 
+[30Dec2026 12:32:56.859] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server.zombieBabyChance was corrected from null to its default, 0.05. 
+[30Dec2026 12:32:56.859] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server.permissionHandler was corrected from null to its default, forge:default_handler. 
+[30Dec2026 12:32:56.859] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server.advertiseDedicatedServerToLan was corrected from null to its default, true. 
+[30Dec2026 12:32:56.859] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server.useItemWithDurationZero was corrected from null to its default, false. 
+[30Dec2026 12:32:56.878] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Preparing level "world"
+[30Dec2026 12:32:57.509] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Preparing start region for dimension minecraft:overworld
+[30Dec2026 12:32:57.948] [Worker-Main-1/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 0%
+[30Dec2026 12:32:58.011] [Worker-Main-3/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 0%
+[30Dec2026 12:32:58.510] [Worker-Main-2/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 42%
+[30Dec2026 12:32:59.010] [Worker-Main-1/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 73%
+[30Dec2026 12:32:59.309] [Server thread/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Time elapsed: 1800 ms
+[30Dec2026 12:32:59.310] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Done (2.452s)! For help, type "help"
+[30Dec2026 12:32:59.320] [Server thread/INFO] [net.minecraftforge.gametest.ForgeGameTestHooks/]: Enabled Gametest Namespaces: []
+[30Dec2026 12:32:59.323] [Server thread/INFO] [net.minecraftforge.server.permission.PermissionAPI/]: Successfully initialized permission handler forge:default_handler
+[30Dec2026 12:33:00.076] [Server thread/INFO] [HelperBuddy/]: [smoke] 720 plans, 926340 blocks checked
+[30Dec2026 12:33:00.190] [Server thread/INFO] [HelperBuddy/]: [smoke] plan for an iron pickaxe from nothing: chop | task:craft minecraft:wooden_pickaxe | gather | task:craft minecraft:stone_pickaxe | mine | task:smelt  | task:craft minecraft:iron_pickaxe | 
+[30Dec2026 12:33:00.207] [Server thread/INFO] [HelperBuddy/]: [smoke] soul sand from the overworld: ok=false Soul Sand is only found in a soul sand valley in the Nether, and there is no nether portal within 128 blocks for me to take. Say "build a nether portal" (give me 10 obsidian and a flint and steel first), or take me there and ask again
+[30Dec2026 12:33:00.218] [Server thread/INFO] [HelperBuddy/]: [smoke] ollama linux asset null home /home/runner/.local/share/helperbuddy/ollama recommended ["qwen3.5:4b","qwen3:4b-instruct","llama3.2:3b","granite4:micro","qwen3:8b","qwen3.5:9b"]
+[30Dec2026 12:33:00.253] [Server thread/INFO] [HelperBuddy/]: [smoke] build site: ok=true 
+[30Dec2026 12:33:02.704] [Server thread/INFO] [HelperBuddy/]: [smoke] t=50 mode BUILD status '47%' tasks false bag 9/36
+[30Dec2026 12:33:04.203] [Server thread/INFO] [HelperBuddy/]: [Buddy says] The House is finished! Enjoy your new place
+[30Dec2026 12:33:07.703] [Server thread/INFO] [HelperBuddy/]: [smoke] t=150 mode FOLLOW status '' tasks false bag 9/36
+[30Dec2026 12:33:12.703] [Server thread/INFO] [HelperBuddy/]: [smoke] t=250 mode FOLLOW status '' tasks false bag 9/36
+[30Dec2026 12:33:15.203] [Server thread/INFO] [HelperBuddy/]: [smoke] build progress 0% (placed blocks)
+[30Dec2026 12:33:17.703] [Server thread/INFO] [HelperBuddy/]: [smoke] t=350 mode MINE status '250/250' tasks false bag 9/36
+[30Dec2026 12:33:22.704] [Server thread/INFO] [HelperBuddy/]: [smoke] t=450 mode GATHER status '250/250' tasks false bag 9/36
+[30Dec2026 12:33:27.703] [Server thread/INFO] [HelperBuddy/]: [smoke] t=550 mode FARM status '' tasks false bag 9/36
+[30Dec2026 12:33:32.654] [Server thread/INFO] [HelperBuddy/]: [Buddy says] The mine is done! I dug 0 blocks and found 0 ores. I'm waiting inside (entrance at 4, -60, 2)
+[30Dec2026 12:33:32.703] [Server thread/INFO] [HelperBuddy/]: [smoke] t=650 mode STAY status '80%' tasks false bag 9/36
+[30Dec2026 12:33:35.258] [Server thread/INFO] [HelperBuddy/]: [Buddy says] Crafted 1 Crafting Table!
+[30Dec2026 12:33:35.259] [Server thread/INFO] [HelperBuddy/]: [Buddy] task craft done (count 0, phase 0)
+[30Dec2026 12:33:37.703] [Server thread/INFO] [HelperBuddy/]: [smoke] t=750 mode FOLLOW status '' tasks false bag 10/36
+[30Dec2026 12:33:39.453] [Server thread/INFO] [HelperBuddy/]: [Buddy says] Smelted 4 items, they're in my bag
+[30Dec2026 12:33:39.454] [Server thread/INFO] [HelperBuddy/]: [Buddy] task smelt done (count 4, phase 0)
+[30Dec2026 12:33:39.786] [Server thread/INFO] [HelperBuddy/]: [smoke] nearest village: BlockPos{x=112, y=-60, z=320} (82 ms)
+[30Dec2026 12:33:40.203] [Server thread/INFO] [HelperBuddy/]: [smoke] bag: 1 iron_pickaxe, 1 iron_shovel, 1 iron_hoe, 61 torch, 16 bread, 15 coal, 16 wheat_seeds, 15 oak_log, 1 crafting_table, 4 iron_ingot, 
+[30Dec2026 12:33:40.204] [Server thread/INFO] [HelperBuddy/]: [smoke] mode STAY status '' bag 10/36
+[30Dec2026 12:33:40.211] [Server thread/INFO] [HelperBuddy/]: [smoke] skills started
+[30Dec2026 12:33:40.212] [Server thread/INFO] [HelperBuddy/]: [Buddy says] Got it! I'll collect 3 Soul Sand
+[30Dec2026 12:33:40.214] [Server thread/INFO] [HelperBuddy/]: [Buddy says] I had no pickaxe, so I made myself a Wooden Pickaxe
+[30Dec2026 12:33:40.266] [Server thread/INFO] [HelperBuddy/]: [Buddy says] Enchanted (level 6, 0 bookshelves): Enchanted Book
+[30Dec2026 12:33:40.266] [Server thread/INFO] [HelperBuddy/]: [Buddy] task enchant done (count 0, phase 1)
+[30Dec2026 12:33:40.276] [Server thread/INFO] [HelperBuddy/]: [Buddy says] Put 2 Raw Iron in the Furnace, I'll wait and collect what comes out
+[30Dec2026 12:33:40.280] [Server thread/INFO] [HelperBuddy/]: [Buddy] task craft done (count 0, phase 0)
+[30Dec2026 12:33:40.854] [Server thread/INFO] [HelperBuddy/]: [Buddy says] Traded for 1 Emerald, they're in my bag
+[30Dec2026 12:33:40.854] [Server thread/INFO] [HelperBuddy/]: [Buddy] task trade done (count 1, phase 0)
+[30Dec2026 12:33:41.207] [Server thread/INFO] [HelperBuddy/]: [smoke] nearest nether portal: BlockPos{x=-24, y=-59, z=0}
+[30Dec2026 12:33:41.904] [Server thread/INFO] [HelperBuddy/]: [Buddy says] ✔ collect 3 Soul Sand done! (3/3 blocks)
+[30Dec2026 12:33:42.704] [Server thread/INFO] [HelperBuddy/]: [smoke] t=850 mode STAY status '' tasks false bag 10/36
+[30Dec2026 12:33:43.254] [Server thread/INFO] [HelperBuddy/]: [Buddy says] Caught 2 fish, they're in my bag
+[30Dec2026 12:33:43.254] [Server thread/INFO] [HelperBuddy/]: [Buddy] task fish done (count 2, phase 2)
+[30Dec2026 12:33:45.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:33:45.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:33:45.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:33:45.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode TASK status 'brewing 1/2' task true
+[30Dec2026 12:33:45.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode TASK status 'machine 0' task true
+[30Dec2026 12:33:45.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:33:47.704] [Server thread/INFO] [HelperBuddy/]: [smoke] t=950 mode STAY status '' tasks false bag 10/36
+[30Dec2026 12:33:50.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:33:50.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:33:50.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:33:50.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode TASK status 'brewing 1/2' task true
+[30Dec2026 12:33:50.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode TASK status 'machine 0' task true
+[30Dec2026 12:33:50.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:33:52.703] [Server thread/INFO] [HelperBuddy/]: [smoke] t=1050 mode STAY status '' tasks false bag 10/36
+[30Dec2026 12:33:55.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:33:55.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:33:55.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:33:55.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode TASK status 'brewing 1/2' task true
+[30Dec2026 12:33:55.205] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode TASK status 'machine 1' task true
+[30Dec2026 12:33:55.205] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:33:57.703] [Server thread/INFO] [HelperBuddy/]: [smoke] t=1150 mode STAY status '' tasks false bag 10/36
+[30Dec2026 12:34:00.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:00.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:00.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:34:00.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode TASK status 'brewing 1/2' task true
+[30Dec2026 12:34:00.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode TASK status 'machine 1' task true
+[30Dec2026 12:34:00.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:34:00.204] [Server thread/INFO] [HelperBuddy/]: [smoke] fishing: 2 things caught
+[30Dec2026 12:34:00.204] [Server thread/INFO] [HelperBuddy/]: [smoke] trading: 1 emeralds, 20 wheat left
+[30Dec2026 12:34:00.204] [Server thread/INFO] [HelperBuddy/]: [smoke] enchanting: 1 enchanted books, bag 1 enchanted_book, 
+[30Dec2026 12:34:00.204] [Server thread/INFO] [HelperBuddy/]: [smoke] end crystal alive: false, arrows left 15
+[30Dec2026 12:34:01.204] [Server thread/INFO] [HelperBuddy/]: [Buddy says] Collected 2 items from the Furnace, they're in my bag
+[30Dec2026 12:34:01.204] [Server thread/INFO] [HelperBuddy/]: [Buddy] task machine done (count 2, phase 2)
+[30Dec2026 12:34:02.703] [Server thread/INFO] [HelperBuddy/]: [smoke] t=1250 mode STAY status '' tasks false bag 10/36
+[30Dec2026 12:34:05.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:05.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:05.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:34:05.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode TASK status 'brewing 2/2' task true
+[30Dec2026 12:34:05.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:05.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:34:07.704] [Server thread/INFO] [HelperBuddy/]: [smoke] t=1350 mode STAY status '' tasks false bag 10/36
+[30Dec2026 12:34:10.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:10.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:10.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:34:10.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode TASK status 'brewing 2/2' task true
+[30Dec2026 12:34:10.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:10.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:34:12.703] [Server thread/INFO] [HelperBuddy/]: [smoke] t=1450 mode STAY status '' tasks false bag 10/36
+[30Dec2026 12:34:15.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:15.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:15.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:34:15.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode TASK status 'brewing 2/2' task true
+[30Dec2026 12:34:15.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:15.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:34:17.703] [Server thread/INFO] [HelperBuddy/]: [smoke] t=1550 mode STAY status '' tasks false bag 10/36
+[30Dec2026 12:34:20.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:20.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:20.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:34:20.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode TASK status 'brewing 2/2' task true
+[30Dec2026 12:34:20.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:20.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:34:20.504] [Server thread/INFO] [HelperBuddy/]: [Buddy says] Brewed 3 bottles: Potion of Swiftness
+[30Dec2026 12:34:20.504] [Server thread/INFO] [HelperBuddy/]: [Buddy] task brew done (count 3, phase 4)
+[30Dec2026 12:34:22.703] [Server thread/INFO] [HelperBuddy/]: [smoke] t=1650 mode STAY status '' tasks false bag 10/36
+[30Dec2026 12:34:25.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:25.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:25.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:34:25.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:25.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:25.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:34:27.703] [Server thread/INFO] [HelperBuddy/]: [smoke] t=1750 mode STAY status '' tasks false bag 10/36
+[30Dec2026 12:34:30.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:30.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:30.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:34:30.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:30.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:30.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:34:32.703] [Server thread/INFO] [HelperBuddy/]: [smoke] t=1850 mode STAY status '' tasks false bag 10/36
+[30Dec2026 12:34:35.203] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:35.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:35.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:34:35.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:35.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode STAY status '' task false
+[30Dec2026 12:34:35.204] [Server thread/INFO] [HelperBuddy/]: [smoke] skill helper Buddy: mode FOLLOW status '' task false
+[30Dec2026 12:34:35.204] [Server thread/INFO] [HelperBuddy/]: [smoke] brewing: 3 potions of swiftness, bag 1 potion, 1 potion, 1 potion, 1 blaze_powder, 
+[30Dec2026 12:34:35.204] [Server thread/INFO] [HelperBuddy/]: [smoke] machine: 2 iron ingots from the furnace, bag 2 iron_ingot, 3 coal, 
+[30Dec2026 12:34:35.204] [Server thread/INFO] [HelperBuddy/]: [smoke] smart: soul sand 3 (mode STAY), stone pickaxe 2 oak_planks, 1 stone_pickaxe, 2 stick, 
+[30Dec2026 12:34:35.204] [Server thread/INFO] [HelperBuddy/]: SMOKE TEST OK
+[30Dec2026 12:34:35.253] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Stopping server
+[30Dec2026 12:34:35.254] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving players
+[30Dec2026 12:34:35.254] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving worlds
+[30Dec2026 12:34:35.610] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[30Dec2026 12:34:36.031] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[30Dec2026 12:34:36.031] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[30Dec2026 12:34:36.049] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[30Dec2026 12:34:36.049] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[30Dec2026 12:34:36.049] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[30Dec2026 12:34:36.049] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: ThreadedAnvilChunkStorage: All dimensions are saved
