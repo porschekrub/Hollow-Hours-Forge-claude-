@@ -1,0 +1,17 @@
+name: Helper voice speed
+on:
+  push:
+    branches: [helper-voice-gen]
+    paths: [speed.py]
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: |
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchaudio==2.8.0
+          pip install -q voxcpm==2.0.3
+      - run: python speed.py
