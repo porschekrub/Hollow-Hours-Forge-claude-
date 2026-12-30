@@ -178,14 +178,12 @@ const T = {
         return { ok: left < 60 && n >= 1, eggsLeft: left, chicks: chicks.length, cooked: n, hensLeft: hens };
     },
     async tradinghall(s) {
-        let v, jobs, t = 0;
-        for (let i = 0; i < 45 && !(v?.length >= 5 && jobs.every((x) => x > 0 && x < 14)); i++) { // (some take longer to choose a job)
-            await wait(100);
-            t += 100;
-            v = s.ents({ type: M + "villager_v2" });
-            jobs = v.map((e) => e.getComponent("minecraft:variant")?.value ?? -1);
-        }
-        return { ok: v.length === 5 && jobs.every((x) => x > 0 && x < 14), jobs: jobs.join(","), ticks: t };
+        const jobs = () => s.ents({ type: M + "villager_v2" }).map((e) => e.getComponent("minecraft:variant")?.value ?? -1).sort((x, y) => x - y).join(",");
+        let t = 0;
+        for (; t < 300 && jobs() !== "1,5,6,8,10"; t += 10)
+            await wait(10);
+        await wait(900); // and they keep them
+        return { ok: jobs() === "1,5,6,8,10", jobs: jobs(), ticks: t };
     },
     async mobfarm(s) {
         const z = s.dim.spawnEntity(M + "zombie", center(s.w(9, 22, 2)));

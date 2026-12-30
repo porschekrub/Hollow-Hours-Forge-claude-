@@ -862,6 +862,11 @@ export function tradingHall(o) {
             ctx.put(x, 1, 1, job, 2, st);
         }
     }
+    // Bedrock: without beds there is no village, and without a village they never restock. The beds are up on the roof
+    for (let i = 0; i < n; i++) {
+        ctx.put(2 * i + 1, 4, 1, M + "red_bed", 5, St.bed("pz", false));
+        ctx.put(2 * i + 1, 4, 2, M + "red_bed", 5, St.bed("pz", true));
+    }
     let spawns = new JList();
     for (let i = 0; i < n; i++) spawns.add(new Spawn(2 * i + 1, 1, 2, "villager", null));
     let p = Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(0));

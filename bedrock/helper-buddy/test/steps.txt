@@ -1,10 +1,10 @@
 tickingarea add -80 -60 -80 79 -60 79 hb
 time set 2500
 wait 3
-gamerule domobspawning false
+gamerule domobspawning true
 scriptevent hhtest:spawn Steve 0.5 -60 0.5
 expect 20 \[hhtest\] spawned Steve
 effect Steve resistance 99999 4 true
 wait 5
-scriptevent helper:test machines south tradinghall tradinghall tradinghall tradinghall tradinghall tradinghall tradinghall tradinghall tradinghall tradinghall tradinghall tradinghall
+scriptevent helper:test machines south tradinghall tradinghall tradinghall tradinghall tradinghall tradinghall ironfarm
 expect 260 \[test\] (PASS|FAIL) machines south
