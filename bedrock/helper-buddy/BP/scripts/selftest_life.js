@@ -145,7 +145,7 @@ export async function life(p, h, log) {
     // sitting
     await handleTalk(p, h, "นั่ง");
     await wait(5);
-    need(h.getProperty("helper:sit") === true && getMode(h) === "stay", "sit");
+    need(h.getProperty("helper:sit") === true && getMode(h) === "stay", `sit: ${h.getProperty("helper:sit")} ${getMode(h)} mobs: ${dim.getEntities({ location: h.location, maxDistance: 20, families: ["monster"] }).map((e) => e.typeId).join(",")}`);
     await handleTalk(p, h, "ตามมา");
     await wait(5);
     need(h.getProperty("helper:sit") === false, "stand up");

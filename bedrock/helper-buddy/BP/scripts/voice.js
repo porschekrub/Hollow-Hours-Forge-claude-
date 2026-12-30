@@ -37,8 +37,8 @@ export function setVoice(p, volume, lang) {
         p.setDynamicProperty("helper:voiceVol", Math.round(num(volume, 100, 0, 100)));
     if (lang !== undefined)
         p.setDynamicProperty("helper:voiceLang", lang);
-    if (volume === 0)
-        hush(p);
+    // the new voice is heard at once, not after the sentence that is still playing
+    hush(p);
 }
 export const toneOf = (h) => num(h.getDynamicProperty("h:tone"), 0, 0, TONES.length - 1);
 export function setTone(h, n) {
