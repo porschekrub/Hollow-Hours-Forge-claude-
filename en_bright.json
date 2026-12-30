@@ -1,0 +1,80 @@
+[
+ {
+  "name": "en_bright_1",
+  "text": "Hey there! What should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "sec": 6.08,
+  "f0": 267.3439469279291,
+  "tests": [
+   {
+    "text": "Off to find some ores!",
+    "sec": 1.28,
+    "f0": 279.05871356504616,
+    "took": 47.82371997833252,
+    "heard": "Off to find some oars!",
+    "cer": 0.11764705882352941
+   },
+   {
+    "text": "Now I'm upset!",
+    "sec": 1.12,
+    "f0": 203.03331358424163,
+    "took": 38.50952410697937,
+    "heard": "Now I'm upset!",
+    "cer": 0.0
+   }
+  ],
+  "heard": "Hey there! What should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "cer": 0.0
+ },
+ {
+  "name": "en_bright_2",
+  "text": "Hey there! What should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "sec": 5.44,
+  "f0": 393.9351855695892,
+  "tests": [
+   {
+    "text": "Off to find some ores!",
+    "sec": 1.76,
+    "f0": 305.28393597234447,
+    "took": 62.72189950942993,
+    "heard": "Off to find some oars!",
+    "cer": 0.11764705882352941
+   },
+   {
+    "text": "Now I'm upset!",
+    "sec": 1.12,
+    "f0": 353.9679793783614,
+    "took": 40.16955852508545,
+    "heard": "Now I'm upset!",
+    "cer": 0.0
+   }
+  ],
+  "heard": "Hey there, what should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "cer": 0.0
+ },
+ {
+  "name": "en_bright_3",
+  "text": "Hey there! What should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "sec": 5.28,
+  "f0": 326.30481915234446,
+  "tests": [
+   {
+    "text": "Off to find some ores!",
+    "sec": 1.28,
+    "f0": 334.2478140907813,
+    "took": 39.354737281799316,
+    "heard": "Off to find some oars!",
+    "cer": 0.11764705882352941
+   },
+   {
+    "text": "Now I'm upset!",
+    "sec": 1.12,
+    "f0": 313.0925018171383,
+    "took": 35.032583475112915,
+    "heard": "Now I'm upset!",
+    "cer": 0.0
+   }
+  ],
+  "heard": "Hey there, what should we do today? Mining, chopping wood, or building a house? Just tell me.",
+  "cer": 0.0
+ }
+]

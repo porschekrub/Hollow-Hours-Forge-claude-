@@ -1,0 +1,80 @@
+[
+ {
+  "name": "en_cartoon_1",
+  "text": "Hey there! What should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "sec": 6.08,
+  "f0": 365.7964345425518,
+  "tests": [
+   {
+    "text": "Off to find some ores!",
+    "sec": 1.6,
+    "f0": 394.98554439762944,
+    "took": 47.06787395477295,
+    "heard": "Off to find some oars!",
+    "cer": 0.11764705882352941
+   },
+   {
+    "text": "Now I'm upset!",
+    "sec": 1.12,
+    "f0": 293.9978274232133,
+    "took": 35.06478214263916,
+    "heard": "NOW I'M UPSET!",
+    "cer": 0.0
+   }
+  ],
+  "heard": "Hey there! What should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "cer": 0.0
+ },
+ {
+  "name": "en_cartoon_2",
+  "text": "Hey there! What should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "sec": 6.4,
+  "f0": 404.20043844484167,
+  "tests": [
+   {
+    "text": "Off to find some ores!",
+    "sec": 1.6,
+    "f0": 332.7071904181571,
+    "took": 48.49842572212219,
+    "heard": "I have to find some ores!",
+    "cer": 0.29411764705882354
+   },
+   {
+    "text": "Now I'm upset!",
+    "sec": 1.12,
+    "f0": 298.5733857017066,
+    "took": 33.9373779296875,
+    "heard": "NOW I'M UPSET!",
+    "cer": 0.0
+   }
+  ],
+  "heard": "Hey there, what should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "cer": 0.0
+ },
+ {
+  "name": "en_cartoon_3",
+  "text": "Hey there! What should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "sec": 4.96,
+  "f0": 337.3376634197932,
+  "tests": [
+   {
+    "text": "Off to find some ores!",
+    "sec": 1.44,
+    "f0": 395.5548907613115,
+    "took": 41.804425954818726,
+    "heard": "Off to find some ores!",
+    "cer": 0.0
+   },
+   {
+    "text": "Now I'm upset!",
+    "sec": 1.12,
+    "f0": 388.1705950967005,
+    "took": 34.21104717254639,
+    "heard": "NOW I'M UPSET!",
+    "cer": 0.0
+   }
+  ],
+  "heard": "Hey there, what should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "cer": 0.0
+ }
+]

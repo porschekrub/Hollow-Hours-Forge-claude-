@@ -1,0 +1,80 @@
+[
+ {
+  "name": "en_robotbuddy_1",
+  "text": "Hey there! What should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "sec": 4.8,
+  "f0": 253.7272835829598,
+  "tests": [
+   {
+    "text": "Off to find some ores!",
+    "sec": 1.28,
+    "f0": 288.47615152598587,
+    "took": 28.953683376312256,
+    "heard": "Off to find some oars!",
+    "cer": 0.11764705882352941
+   },
+   {
+    "text": "Now I'm upset!",
+    "sec": 0.96,
+    "f0": 309.93119059000134,
+    "took": 22.99508309364319,
+    "heard": "Now I'm upset.",
+    "cer": 0.0
+   }
+  ],
+  "heard": "Hey there! What should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "cer": 0.0
+ },
+ {
+  "name": "en_robotbuddy_2",
+  "text": "Hey there! What should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "sec": 5.76,
+  "f0": 228.27420893442962,
+  "tests": [
+   {
+    "text": "Off to find some ores!",
+    "sec": 1.44,
+    "f0": 210.58896151808625,
+    "took": 33.51947474479675,
+    "heard": "Off to find some ores.",
+    "cer": 0.0
+   },
+   {
+    "text": "Now I'm upset!",
+    "sec": 1.12,
+    "f0": 275.8623792190791,
+    "took": 27.95512890815735,
+    "heard": "Now I'm upset!",
+    "cer": 0.0
+   }
+  ],
+  "heard": "Hey there, what should we do today? Mining, chopping wood, or building a house? Just tell me.",
+  "cer": 0.0
+ },
+ {
+  "name": "en_robotbuddy_3",
+  "text": "Hey there! What should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "sec": 4.48,
+  "f0": 265.7361264696904,
+  "tests": [
+   {
+    "text": "Off to find some ores!",
+    "sec": 1.28,
+    "f0": 280.00819807405446,
+    "took": 31.208292961120605,
+    "heard": "Off to find some ores!",
+    "cer": 0.0
+   },
+   {
+    "text": "Now I'm upset!",
+    "sec": 0.96,
+    "f0": 312.9233004977002,
+    "took": 23.626461029052734,
+    "heard": "Now I'm upset!",
+    "cer": 0.0
+   }
+  ],
+  "heard": "Hey there! What should we do today? Mining, chopping wood, or building a house? Just tell me!",
+  "cer": 0.0
+ }
+]
