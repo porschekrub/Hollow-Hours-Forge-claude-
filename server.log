@@ -1,0 +1,192 @@
+[30Dec2026 12:33:55.476] [main/INFO] [cpw.mods.modlauncher.Launcher/MODLAUNCHER]: ModLauncher running: args [--launchTarget, forgeserveruserdev, --gameDir, ., --fml.forgeVersion, 47.4.8, --fml.mcVersion, 1.20.1, --fml.forgeGroup, net.minecraftforge, --fml.mcpVersion, 20230612.114412, --nogui]
+[30Dec2026 12:33:55.482] [main/INFO] [cpw.mods.modlauncher.Launcher/MODLAUNCHER]: ModLauncher 10.0.9+10.0.9+main.dcd20f30 starting: java version 17.0.21.1 by Eclipse Adoptium; OS Linux arch amd64 version 7.0.0-1024-azure
+[30Dec2026 12:33:55.565] [main/WARN] [net.minecraftforge.fml.loading.FMLConfig/CORE]: Configuration file /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/hollow-hours/run/config/fml.toml is not correct. Correcting
+[30Dec2026 12:33:55.566] [main/INFO] [net.minecraftforge.fml.loading.FMLConfig/CORE]: Incorrect key [earlyWindowSkipGLVersions] was corrected from null to []
+[30Dec2026 12:33:55.567] [main/INFO] [net.minecraftforge.fml.loading.FMLConfig/CORE]: Incorrect key [earlyWindowLogHelpMessage] was corrected from null to true
+[30Dec2026 12:33:55.568] [main/INFO] [net.minecraftforge.fml.loading.FMLConfig/CORE]: Incorrect key [earlyWindowSquir] was corrected from null to false
+[30Dec2026 12:33:55.568] [main/INFO] [net.minecraftforge.fml.loading.FMLConfig/CORE]: Incorrect key [earlyWindowShowCPU] was corrected from null to false
+[30Dec2026 12:33:55.582] [main/INFO] [net.minecraftforge.fml.loading.ImmediateWindowHandler/]: ImmediateWindowProvider not loading because launch target is forgeserveruserdev
+[30Dec2026 12:33:55.623] [main/INFO] [mixin/]: SpongePowered MIXIN Subsystem Version=0.8.5 Source=union:/home/runner/.gradle/caches/modules-2/files-2.1/org.spongepowered/mixin/0.8.5/9d1c0c3a304ae6697ecd477218fa61b850bf57fc/mixin-0.8.5.jar%23116!/ Service=ModLauncher Env=SERVER
+[30Dec2026 12:33:55.874] [main/WARN] [net.minecraftforge.fml.loading.moddiscovery.ModFileParser/LOADING]: Mod file /home/runner/.gradle/caches/modules-2/files-2.1/net.minecraftforge/javafmllanguage/1.20.1-47.4.8/721e2d976494c8275bd81b3404e7dd109b7558c/javafmllanguage-1.20.1-47.4.8.jar is missing mods.toml file
+[30Dec2026 12:33:55.876] [main/WARN] [net.minecraftforge.fml.loading.moddiscovery.ModFileParser/LOADING]: Mod file /home/runner/.gradle/caches/modules-2/files-2.1/net.minecraftforge/lowcodelanguage/1.20.1-47.4.8/73022064045853db9acea4a61e8c76aad4df52d6/lowcodelanguage-1.20.1-47.4.8.jar is missing mods.toml file
+[30Dec2026 12:33:55.877] [main/WARN] [net.minecraftforge.fml.loading.moddiscovery.ModFileParser/LOADING]: Mod file /home/runner/.gradle/caches/modules-2/files-2.1/net.minecraftforge/mclanguage/1.20.1-47.4.8/f6f8fcedd2034d8aeb4c696bae232555fbc99bd3/mclanguage-1.20.1-47.4.8.jar is missing mods.toml file
+[30Dec2026 12:33:55.879] [main/WARN] [net.minecraftforge.fml.loading.moddiscovery.ModFileParser/LOADING]: Mod file /home/runner/.gradle/caches/modules-2/files-2.1/net.minecraftforge/fmlcore/1.20.1-47.4.8/21a451a2c815d519fd534d90eddbd8fd0c44d36e/fmlcore-1.20.1-47.4.8.jar is missing mods.toml file
+[30Dec2026 12:33:55.977] [main/INFO] [net.minecraftforge.fml.loading.moddiscovery.JarInJarDependencyLocator/]: Found 1 dependencies adding them to mods collection
+[30Dec2026 12:33:57.503] [main/INFO] [mixin/]: Compatibility level set to JAVA_17
+[30Dec2026 12:33:57.508] [main/INFO] [cpw.mods.modlauncher.LaunchServiceHandler/MODLAUNCHER]: Launching target 'forgeserveruserdev' with arguments [--gameDir, ., --nogui]
+[30Dec2026 12:33:57.879] [main/INFO] [mixin/]: Remapping refMap geckolib.refmap.json using /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/hollow-hours/build/createSrgToMcp/output.srg
+[30Dec2026 12:34:03.076] [modloading-worker-0/INFO] [net.minecraftforge.common.ForgeMod/FORGEMOD]: Forge mod loading, version 47.4.8, for MC 1.20.1 with MCP 20230612.114412
+[30Dec2026 12:34:03.079] [modloading-worker-0/INFO] [net.minecraftforge.common.MinecraftForge/FORGE]: MinecraftForge v47.4.8 Initialized
+[30Dec2026 12:34:03.511] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Configuration file /home/runner/work/Hollow-Hours-Forge-claude-/Hollow-Hours-Forge-claude-/hollow-hours/run/config/hollowhours-common.toml is not correct. Correcting
+[30Dec2026 12:34:03.513] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:34:03.513] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.firstSpawnMin was corrected from null to its default, 180. 
+[30Dec2026 12:34:03.513] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.firstSpawnMax was corrected from null to its default, 300. 
+[30Dec2026 12:34:03.513] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.gapMin was corrected from null to its default, 420. 
+[30Dec2026 12:34:03.513] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.gapMax was corrected from null to its default, 720. 
+[30Dec2026 12:34:03.513] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.quickChance was corrected from null to its default, 0.15. 
+[30Dec2026 12:34:03.513] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.respawnMin was corrected from null to its default, 900. 
+[30Dec2026 12:34:03.513] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.respawnMax was corrected from null to its default, 1500. 
+[30Dec2026 12:34:03.514] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.falseAlarmChance was corrected from null to its default, 0.12. 
+[30Dec2026 12:34:03.515] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.houseEventChance was corrected from null to its default, 0.8. 
+[30Dec2026 12:34:03.516] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.glimpseChance was corrected from null to its default, 0.1. 
+[30Dec2026 12:34:03.516] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.maxAlive was corrected from null to its default, 1. 
+[30Dec2026 12:34:03.517] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.chaseMaxSeconds was corrected from null to its default, 90. 
+[30Dec2026 12:34:03.518] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.onlyAtNight was corrected from null to its default, false. 
+[30Dec2026 12:34:03.518] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.huntInOtherDimensions was corrected from null to its default, false. 
+[30Dec2026 12:34:03.518] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.fakeMessages was corrected from null to its default, true. 
+[30Dec2026 12:34:03.519] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.stalkers was corrected from null to its default, true. 
+[30Dec2026 12:34:03.519] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key spawning.randomEvents was corrected from null to its default, true. 
+[30Dec2026 12:34:03.524] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ghosts was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:34:03.524] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ghosts.speedMultiplier was corrected from null to its default, 1.0. 
+[30Dec2026 12:34:03.525] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ghosts.damage was corrected from null to its default, 8.0. 
+[30Dec2026 12:34:03.525] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ghosts.rageSpeed was corrected from null to its default, 1.4. 
+[30Dec2026 12:34:03.526] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ghosts.rageDamage was corrected from null to its default, 2.0. 
+[30Dec2026 12:34:03.526] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ghosts.breakDoors was corrected from null to its default, true. 
+[30Dec2026 12:34:03.526] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ghosts.breakWalls was corrected from null to its default, true. 
+[30Dec2026 12:34:03.534] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key story was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:34:03.534] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key story.startNight was corrected from null to its default, 3. 
+[30Dec2026 12:34:03.534] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key story.phoneAlert was corrected from null to its default, true. 
+[30Dec2026 12:34:03.534] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key story.givePhone was corrected from null to its default, true. 
+[30Dec2026 12:34:03.535] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key story.contactsLostNight was corrected from null to its default, 15. 
+[30Dec2026 12:34:03.536] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key survival was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:34:03.537] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key survival.thirst was corrected from null to its default, true. 
+[30Dec2026 12:34:03.537] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key survival.thirstRate was corrected from null to its default, 1.0. 
+[30Dec2026 12:34:03.537] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key survival.phoneDrain was corrected from null to its default, 1.0. 
+[30Dec2026 12:34:03.537] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key survival.sanity was corrected from null to its default, true. 
+[30Dec2026 12:34:03.537] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key survival.blood was corrected from null to its default, true. 
+[30Dec2026 12:34:03.539] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key physics was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:34:03.539] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key physics.treeFelling was corrected from null to its default, true. 
+[30Dec2026 12:34:03.539] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key physics.veinMiningMax was corrected from null to its default, 64. 
+[30Dec2026 12:34:03.539] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key physics.explosionDebris was corrected from null to its default, true. 
+[30Dec2026 12:34:03.541] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key graves was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:34:03.542] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key graves.enabled was corrected from null to its default, true. 
+[30Dec2026 12:34:03.542] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key graves.minutes was corrected from null to its default, 15. 
+[30Dec2026 12:34:03.542] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key graves.hitsToBreak was corrected from null to its default, 3. 
+[30Dec2026 12:34:03.547] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key rescue was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:34:03.547] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key rescue.enabled was corrected from null to its default, true. 
+[30Dec2026 12:34:03.547] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key rescue.messageDay was corrected from null to its default, 7. 
+[30Dec2026 12:34:03.547] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key rescue.minDays was corrected from null to its default, 35. 
+[30Dec2026 12:34:03.547] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key rescue.maxDays was corrected from null to its default, 100. 
+[30Dec2026 12:34:03.547] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key rescue.pickupMinutes was corrected from null to its default, 5. 
+[30Dec2026 12:34:03.547] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key rescue.invasionMinDays was corrected from null to its default, 5. 
+[30Dec2026 12:34:03.547] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key rescue.invasionMaxDays was corrected from null to its default, 10. 
+[30Dec2026 12:34:03.547] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key rescue.missedGhostMultiplier was corrected from null to its default, 2.0. 
+[30Dec2026 12:34:03.547] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key rescue.missedBloodMoonMultiplier was corrected from null to its default, 5.0. 
+[30Dec2026 12:34:03.548] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key rescue.returnGhostMultiplier was corrected from null to its default, 3.0. 
+[30Dec2026 12:34:03.548] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key rescue.returnBloodMoonMultiplier was corrected from null to its default, 6.0. 
+[30Dec2026 12:34:03.550] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key atmosphere was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:34:03.550] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key atmosphere.bloodMoonChance was corrected from null to its default, 0.1. 
+[30Dec2026 12:34:03.550] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key atmosphere.bloodMoonSpawnMultiplier was corrected from null to its default, 3.0. 
+[30Dec2026 12:34:03.550] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key atmosphere.bloodMoonDamageMultiplier was corrected from null to its default, 3.0. 
+[30Dec2026 12:34:03.550] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key atmosphere.bloodMoonSpeedMultiplier was corrected from null to its default, 1.25. 
+[30Dec2026 12:34:03.550] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key atmosphere.bloodMoonDoubleChance was corrected from null to its default, 0.5. 
+[30Dec2026 12:34:03.551] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key atmosphere.fog was corrected from null to its default, true. 
+[30Dec2026 12:34:03.551] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key atmosphere.fogChancePerMinute was corrected from null to its default, 0.05. 
+[30Dec2026 12:34:03.553] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key death was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:34:03.554] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key death.killMode was corrected from null to its default, LETHAL_HIT. 
+[30Dec2026 12:34:03.554] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key death.betrayalChance was corrected from null to its default, 0.25. 
+[30Dec2026 12:34:03.554] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key death.betrayalSeconds was corrected from null to its default, 10. 
+[30Dec2026 12:34:03.555] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key death.betrayalLieChance was corrected from null to its default, 0.0. 
+[30Dec2026 12:34:03.555] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key death.betrayalAcrossDimensions was corrected from null to its default, true. 
+[30Dec2026 12:34:03.557] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key talk was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:34:03.557] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key talk.negotiateChance was corrected from null to its default, 0.05. 
+[30Dec2026 12:34:03.557] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key talk.rageChance was corrected from null to its default, 0.25. 
+[30Dec2026 12:34:03.557] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key talk.askGiveChance was corrected from null to its default, 0.5. 
+[30Dec2026 12:34:03.557] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key talk.askLimit was corrected from null to its default, 3. 
+[30Dec2026 12:34:03.560] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:34:03.561] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai.enabled was corrected from null to its default, false. 
+[30Dec2026 12:34:03.561] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai.provider was corrected from null to its default, gemini. 
+[30Dec2026 12:34:03.561] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai.apiKey was corrected from null to its default, . 
+[30Dec2026 12:34:03.561] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai.model was corrected from null to its default, . 
+[30Dec2026 12:34:03.561] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai.url was corrected from null to its default, . 
+[30Dec2026 12:34:03.562] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key ai.timeoutSeconds was corrected from null to its default, 20. 
+[30Dec2026 12:34:03.564] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key combat was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:34:03.565] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key combat.knockOut was corrected from null to its default, true. 
+[30Dec2026 12:34:03.565] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key combat.knockOutSeconds was corrected from null to its default, 70. 
+[30Dec2026 12:34:03.565] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key combat.ghostToughness was corrected from null to its default, 1.0. 
+[30Dec2026 12:34:03.565] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key combat.struggle was corrected from null to its default, true. 
+[30Dec2026 12:34:03.565] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key combat.struggleSeconds was corrected from null to its default, 5.0. 
+[30Dec2026 12:34:03.565] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key combat.fitness was corrected from null to its default, true. 
+[30Dec2026 12:34:03.567] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key endgame was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:34:03.568] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key endgame.enabled was corrected from null to its default, true. 
+[30Dec2026 12:34:03.568] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key endgame.daysAfterReturn was corrected from null to its default, 20. 
+[30Dec2026 12:34:03.568] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key endgame.mountainDistance was corrected from null to its default, 520. 
+[30Dec2026 12:34:03.568] [main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key endgame.bossHealth was corrected from null to its default, 500. 
+[30Dec2026 12:34:03.888] [Forge Version Check/INFO] [net.minecraftforge.fml.VersionChecker/]: [forge] Starting version check at https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json
+[30Dec2026 12:34:04.478] [Forge Version Check/INFO] [net.minecraftforge.fml.VersionChecker/]: [forge] Found status: OUTDATED Current: 47.4.8 Target: 47.4.32
+[30Dec2026 12:34:04.964] [main/INFO] [com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService/]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
+[30Dec2026 12:34:05.004] [main/WARN] [net.minecraft.server.packs.VanillaPackResourcesBuilder/]: Assets URL 'union:/home/runner/.gradle/caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.20.1-47.4.8_mapped_official_1.20.1/forge-1.20.1-47.4.8_mapped_official_1.20.1.jar%23181!/assets/.mcassetsroot' uses unexpected schema
+[30Dec2026 12:34:05.004] [main/WARN] [net.minecraft.server.packs.VanillaPackResourcesBuilder/]: Assets URL 'union:/home/runner/.gradle/caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.20.1-47.4.8_mapped_official_1.20.1/forge-1.20.1-47.4.8_mapped_official_1.20.1.jar%23181!/data/.mcassetsroot' uses unexpected schema
+[30Dec2026 12:34:05.698] [main/ERROR] [net.minecraft.server.dedicated.DedicatedServerProperties/]: No key layers in MapLike[{}]
+[30Dec2026 12:34:06.757] [main/INFO] [net.minecraft.world.item.crafting.RecipeManager/]: Loaded 7 recipes
+[30Dec2026 12:34:06.895] [main/INFO] [net.minecraft.advancements.AdvancementList/]: Loaded 1271 advancements
+[30Dec2026 12:34:07.434] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Starting minecraft server version 1.20.1
+[30Dec2026 12:34:07.434] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Loading properties
+[30Dec2026 12:34:07.434] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Default game type: SURVIVAL
+[30Dec2026 12:34:07.434] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Generating keypair
+[30Dec2026 12:34:07.537] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Starting Minecraft server on *:25565
+[30Dec2026 12:34:07.561] [Server thread/INFO] [net.minecraft.server.network.ServerConnectionListener/]: Using epoll channel type
+[30Dec2026 12:34:07.655] [Server thread/WARN] [net.minecraft.server.dedicated.DedicatedServer/]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[30Dec2026 12:34:07.655] [Server thread/WARN] [net.minecraft.server.dedicated.DedicatedServer/]: The server will make no attempt to authenticate usernames. Beware.
+[30Dec2026 12:34:07.655] [Server thread/WARN] [net.minecraft.server.dedicated.DedicatedServer/]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[30Dec2026 12:34:07.655] [Server thread/WARN] [net.minecraft.server.dedicated.DedicatedServer/]: To change this, set "online-mode" to "true" in the server.properties file.
+[30Dec2026 12:34:07.676] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Configuration file ./world/serverconfig/forge-server.toml is not correct. Correcting
+[30Dec2026 12:34:07.676] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server was corrected from null to its default, SimpleCommentedConfig:{}. 
+[30Dec2026 12:34:07.676] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server.removeErroringBlockEntities was corrected from null to its default, false. 
+[30Dec2026 12:34:07.676] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server.removeErroringEntities was corrected from null to its default, false. 
+[30Dec2026 12:34:07.677] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server.fullBoundingBoxLadders was corrected from null to its default, false. 
+[30Dec2026 12:34:07.677] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server.zombieBaseSummonChance was corrected from null to its default, 0.1. 
+[30Dec2026 12:34:07.677] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server.zombieBabyChance was corrected from null to its default, 0.05. 
+[30Dec2026 12:34:07.677] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server.permissionHandler was corrected from null to its default, forge:default_handler. 
+[30Dec2026 12:34:07.677] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server.advertiseDedicatedServerToLan was corrected from null to its default, true. 
+[30Dec2026 12:34:07.677] [Server thread/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Incorrect key server.useItemWithDurationZero was corrected from null to its default, false. 
+[30Dec2026 12:34:07.708] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Preparing level "world"
+[30Dec2026 12:34:08.484] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Preparing start region for dimension minecraft:overworld
+[30Dec2026 12:34:09.039] [Worker-Main-3/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 0%
+[30Dec2026 12:34:09.040] [Worker-Main-3/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 0%
+[30Dec2026 12:34:09.806] [Worker-Main-2/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 16%
+[30Dec2026 12:34:10.053] [Worker-Main-1/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 24%
+[30Dec2026 12:34:10.485] [Worker-Main-3/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 44%
+[30Dec2026 12:34:10.985] [Worker-Main-3/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 90%
+[30Dec2026 12:34:11.088] [Server thread/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Time elapsed: 2603 ms
+[30Dec2026 12:34:11.088] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Done (3.414s)! For help, type "help"
+[30Dec2026 12:34:11.110] [Server thread/INFO] [net.minecraftforge.gametest.ForgeGameTestHooks/]: Enabled Gametest Namespaces: []
+[30Dec2026 12:34:11.116] [Server thread/INFO] [net.minecraftforge.server.permission.PermissionAPI/]: Successfully initialized permission handler forge:default_handler
+[30Dec2026 12:34:16.095] [Server thread/INFO] [HollowHours/]: Loaded 30 kill cinematic tracks
+[30Dec2026 12:34:16.292] [Server thread/INFO] [HollowHours/]: [smoke] AI understanding OK: Understood[intent=ask_item, topic=null, offer=null, offerName=null, ask=diamond_sword, count=2] | Understood[intent=bargain, topic=null, offer=minecraft:cooked_beef, offerName=steak, ask=null, count=1]
+[30Dec2026 12:34:16.328] [Server thread/INFO] [HollowHours/]: [smoke] blood moon OK (ghost damage 24.0)
+[30Dec2026 12:34:16.339] [Server thread/INFO] [HollowHours/]: [smoke] story, phone, thirst and blood OK
+[30Dec2026 12:34:16.379] [Server thread/INFO] [HollowHours/]: [smoke] physics and playground OK (ball rebound 2.01 blocks)
+[30Dec2026 12:34:24.643] [Server thread/INFO] [HollowHours/]: [smoke] rescue OK: haven biomes [hollowhours:haven_beach, hollowhours:haven_blossom, hollowhours:haven_flower_woods, hollowhours:haven_fruit_jungle, hollowhours:haven_lagoon, hollowhours:haven_meadow], landing at BlockPos{x=264, y=70, z=8}
+[30Dec2026 12:34:24.646] [Server thread/INFO] [HollowHours/]: [smoke] graves OK
+[30Dec2026 12:34:24.724] [Server thread/INFO] [HollowHours/]: [smoke] combat: 15 pistol hits knock ghost 3 out (poise 130.0)
+[30Dec2026 12:34:24.740] [Server thread/INFO] [HollowHours/]: [smoke] drinking water OK (still, flowing, lily pad, past grass, cauldron; not through stone)
+[30Dec2026 12:34:24.746] [Server thread/INFO] [HollowHours/]: [Hollow Hours] all five are down: the mountain is at BlockPos{x=-141, y=64, z=-498}
+[30Dec2026 12:34:25.546] [Server thread/INFO] [HollowHours/]: [Hollow Hours] building the mountain at BlockPos{x=300, y=-60, z=40} (cavern floor -60, 55386 blocks)
+[30Dec2026 12:34:25.731] [Server thread/INFO] [HollowHours/]: [Hollow Hours] the mountain is built (55386 blocks)
+[30Dec2026 12:34:25.733] [Server thread/INFO] [HollowHours/]: [Hollow Hours] the thing under the mountain wakes at (300.5, -60.0, 40.5)
+[30Dec2026 12:34:25.780] [Server thread/INFO] [HollowHours/]: [Hollow Hours] the story is over: the world is at peace
+[30Dec2026 12:34:25.780] [Server thread/INFO] [HollowHours/]: [smoke] endgame OK: mountain 55386 blocks, boss beaten in 15 hits, 1040 ms
+[30Dec2026 12:34:25.788] [Server thread/INFO] [HollowHours/]: SMOKE TEST OK
+[30Dec2026 12:34:25.794] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Stopping server
+[30Dec2026 12:34:25.796] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving players
+[30Dec2026 12:34:25.796] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving worlds
+[30Dec2026 12:34:26.657] [Server thread/WARN] [net.minecraft.world.level.chunk.LevelChunk/]: Tried to load a DUMMY block entity @ BlockPos{x=290, y=-59, z=49} but found not block entity block Block{minecraft:air} at location
+[30Dec2026 12:34:26.658] [Server thread/WARN] [net.minecraft.world.level.chunk.LevelChunk/]: Tried to load a block entity for block Block{minecraft:air} but failed at location BlockPos{x=290, y=-59, z=49}
+[30Dec2026 12:34:26.658] [Server thread/WARN] [net.minecraft.world.level.chunk.LevelChunk/]: Tried to load a DUMMY block entity @ BlockPos{x=290, y=-59, z=50} but found not block entity block Block{minecraft:air} at location
+[30Dec2026 12:34:26.658] [Server thread/WARN] [net.minecraft.world.level.chunk.LevelChunk/]: Tried to load a block entity for block Block{minecraft:air} but failed at location BlockPos{x=290, y=-59, z=50}
+[30Dec2026 12:34:26.720] [Server thread/WARN] [net.minecraft.world.level.chunk.LevelChunk/]: Tried to load a DUMMY block entity @ BlockPos{x=308, y=-59, z=15} but found not block entity block Block{minecraft:cobbled_deepslate} at location
+[30Dec2026 12:34:26.720] [Server thread/WARN] [net.minecraft.world.level.chunk.LevelChunk/]: Tried to load a block entity for block Block{minecraft:cobbled_deepslate} but failed at location BlockPos{x=308, y=-59, z=15}
+[30Dec2026 12:34:26.752] [Server thread/WARN] [net.minecraft.world.level.chunk.LevelChunk/]: Tried to load a DUMMY block entity @ BlockPos{x=322, y=-59, z=35} but found not block entity block Block{minecraft:deepslate}[axis=y] at location
+[30Dec2026 12:34:26.752] [Server thread/WARN] [net.minecraft.world.level.chunk.LevelChunk/]: Tried to load a block entity for block Block{minecraft:deepslate}[axis=y] but failed at location BlockPos{x=322, y=-59, z=35}
+[30Dec2026 12:34:26.752] [Server thread/WARN] [net.minecraft.world.level.chunk.LevelChunk/]: Tried to load a DUMMY block entity @ BlockPos{x=321, y=-59, z=35} but found not block entity block Block{minecraft:blackstone} at location
+[30Dec2026 12:34:26.752] [Server thread/WARN] [net.minecraft.world.level.chunk.LevelChunk/]: Tried to load a block entity for block Block{minecraft:blackstone} but failed at location BlockPos{x=321, y=-59, z=35}
+[30Dec2026 12:34:27.585] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[30Dec2026 12:34:28.322] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[30Dec2026 12:34:28.323] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving chunks for level 'ServerLevel[world]'/hollowhours:haven
+[30Dec2026 12:34:28.889] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[30Dec2026 12:34:28.919] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[30Dec2026 12:34:28.919] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[30Dec2026 12:34:28.919] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: ThreadedAnvilChunkStorage (haven): All chunks are saved
+[30Dec2026 12:34:28.919] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[30Dec2026 12:34:28.919] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: ThreadedAnvilChunkStorage: All dimensions are saved
