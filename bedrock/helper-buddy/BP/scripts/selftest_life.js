@@ -6,12 +6,14 @@ import { MOVES } from "./anim_data.js";
 import { makeHouseJob, placePlan, startJob } from "./builder.js";
 import { getSkin } from "./looks.js";
 import { feelings, gift, saveFeelings, startTrick } from "./mood.js";
-import { getMode, rt, setModeProp } from "./state.js";
+import { getMode, getName, rt, setModeProp } from "./state.js";
 import { storageAdd } from "./storage.js";
+import { tellOwner } from "./util.js";
 import { handleTalk } from "./talk.js";
 
 import { THEMES } from "./house_design.js";
 import { BUILDINGS, MACHINES, NOT_HERE } from "./machines.js";
+import { HEARD, setTone, setVoice, toneOf, voiceSettings } from "./voice.js";
 import { FORMS, MENUS, buildMenu, houseDesignMenu, settingsMenu } from "./ui.js";
 
 /** Opens every new menu on the real server and taps through it, up to "start building?" (a wrong value makes the game throw). */
@@ -49,7 +51,60 @@ export async function menus(p, h, log) {
     await go("character", MENUS.character, [3, 2, 1, true]);
     await wait(2);
     need(getSkin(h) === 3 && feelings(h).sulk === 1 && feelings(h).pranks === true, "the character menu saves nothing");
+    // the voice window: English, half as loud, the small voice
+    await go("voice", MENUS.voice, [50, 1, 2]);
+    need(voiceSettings(p).volume === 50 && voiceSettings(p).lang === 1 && toneOf(h) === 2, "the voice menu saves nothing " + JSON.stringify(voiceSettings(p)));
+    await wait(5);
+    need(HEARD.id === "helper.voice.en.voice_test", "the voice menu plays " + HEARD.id);
     log(`menus: ${seen} windows opened`);
+}
+
+/** The voice: the right recording for what it says, one at a time, and silent when it is turned off. */
+export async function voice(p, h, log) {
+    const said = async (text, id) => {
+        await wait(8);
+        const n = HEARD.count;
+        await handleTalk(p, h, text);
+        await wait(3);
+        need(HEARD.count === n + 1 && HEARD.id === "helper.voice." + id, `"${text}" plays ${HEARD.count - n} x ${HEARD.id}, not ${id} ${HEARD.why ?? ""}`);
+    };
+    const f = feelings(h);
+    f.sulk = 0;
+    f.mood = 20;
+    f.trait = "cheerful";
+    saveFeelings(h);
+    setVoice(p, 100, 0);
+    setTone(h, 0);
+    await said("พูดไทย", "th.voice_test");
+    await said("ตามมา", "th.follow");
+    await said("ใส่ชุดนินจา", "th.outfit07");
+    await said("เพชรอยู่ที่ไหน", "th.kb_diamond");
+    await said("speak english", "en.voice_test");
+    await said("รอตรงนั้น", "en.stay");
+    await said("พูดไทย", "th.voice_test");
+    // two sentences in one go: the second waits for the first
+    await wait(8);
+    let n = HEARD.count;
+    tellOwner(p, getName(h), "สร้างปราสาทเสร็จแล้ว!");
+    tellOwner(p, getName(h), "เข้าช่องฟองอากาศที่พุ่งขึ้นเพื่อขึ้น");
+    await wait(3);
+    need(HEARD.count === n + 1 && HEARD.id === "helper.voice.th.built27", "first of two: " + HEARD.id);
+    await wait(140);
+    need(HEARD.count === n + 2 && HEARD.id === "helper.voice.th.use_elevator", "second of two: " + HEARD.id);
+    // quieter, off, on
+    await handleTalk(p, h, "เบาเสียงหน่อย");
+    need(voiceSettings(p).volume === 70, "volume " + voiceSettings(p).volume);
+    await handleTalk(p, h, "ปิดเสียง");
+    await wait(8);
+    n = HEARD.count;
+    await handleTalk(p, h, "ตามมา");
+    await wait(3);
+    need(voiceSettings(p).volume === 0 && HEARD.count === n, "it talks although the voice is off");
+    await handleTalk(p, h, "เปิดเสียง");
+    await wait(3);
+    need(voiceSettings(p).volume === 100 && HEARD.count === n + 1, "the voice does not come back");
+    need(!HEARD.errors, `${HEARD.errors} errors: ${HEARD.why}`);
+    log(`voice: ${HEARD.count} recordings played`);
 }
 
 const wait = (t) => new Promise((r) => system.runTimeout(r, t));
@@ -59,6 +114,9 @@ const count = (dim, a, b, id) => { let n = 0; for (let x = a.x; x <= b.x; x++) f
 export async function life(p, h, log) {
     const dim = p.dimension;
     const at = { x: Math.floor(p.location.x), y: Math.floor(p.location.y), z: Math.floor(p.location.z) };
+    // a slime killed before this leaves small ones behind, and the helper would get up to fight them
+    for (const e of dim.getEntities({ families: ["monster"] }))
+        e.remove();
     // moves: the number for the resource pack goes up and comes back to nothing
     setModeProp(h, "stay");
     await wait(5);
@@ -90,7 +148,7 @@ export async function life(p, h, log) {
     // sitting
     await handleTalk(p, h, "นั่ง");
     await wait(5);
-    need(h.getProperty("helper:sit") === true && getMode(h) === "stay", "sit");
+    need(h.getProperty("helper:sit") === true && getMode(h) === "stay", `sit: ${h.getProperty("helper:sit")} ${getMode(h)} mobs: ${dim.getEntities({ location: h.location, maxDistance: 20, families: ["monster"] }).map((e) => e.typeId).join(",")}`);
     await handleTalk(p, h, "ตามมา");
     await wait(5);
     need(h.getProperty("helper:sit") === false, "stand up");

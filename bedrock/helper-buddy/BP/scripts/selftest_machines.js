@@ -185,15 +185,17 @@ const T = {
         return { ok: left < 60 && n >= 1, eggsLeft: left, chicks: chicks.length, cooked: n, hensLeft: hens };
     },
     async tradinghall(s) {
-        // in the order of their job blocks
+        // One villager for each job block. Which of them takes which block is up to the game (two can swap), so the
+        // order does not count: only that all five jobs are taken.
         const jobs = () => { const v = s.ents({ type: M + "villager_v2" }); return [1, 3, 5, 7, 9].map((x) => { const w = center(s.w(x, 1, 2)); const e = v.find((q) => Math.abs(q.location.x - w.x) < 1 && Math.abs(q.location.z - w.z) < 1); return e?.getComponent("minecraft:variant")?.value ?? -1; }).join(","); };
-        const want = "5,1,10,8,6";
+        const all = (j) => j.split(",").sort((a, b) => a - b).join(",");
+        const want = all("5,1,10,8,6");
         let t = 0;
-        for (; t < 400 && jobs() !== want; t += 10)
+        for (; t < 400 && all(jobs()) !== want; t += 10)
             await wait(10);
         const first = jobs();
         await wait(1500); // and nobody loses work
-        const r = { ok: first === want && jobs().split(",").every((x) => +x > 0 && +x < 14), first, later: jobs(), ticks: t };
+        const r = { ok: all(first) === want && jobs().split(",").every((x) => +x > 0 && +x < 14), first, later: jobs(), ticks: t };
         s.clear();
         return r;
     },

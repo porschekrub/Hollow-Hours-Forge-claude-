@@ -134,11 +134,17 @@ export function isReplaceable(b) {
     return isPassableId(b.typeId);
 }
 // ---------- messaging ----------
+let heard = () => undefined;
+/** Registered by voice.js: it says the messages aloud. */
+export function onTell(fn) {
+    heard = fn;
+}
 export function tellOwner(player, name, msg) {
     if (!player)
         return;
     try {
         player.sendMessage(`§6[§e${name}§6]§r ${msg}`);
+        heard(player, name, msg);
     }
     catch {
         /* player left */

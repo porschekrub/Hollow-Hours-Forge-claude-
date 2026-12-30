@@ -17,12 +17,13 @@ import { durabilityText } from "./tools.js";
 import { CONTRACT_ITEM, dist, itemName } from "./util.js";
 import { HELP_TEXT, applyHouseRel, handleTalk, mergeHouse, norm, parseHouse, setHouseHooks } from "./talk.js";
 import { VERSION } from "./version.js";
+import { LANGS, TONES, setTone, setVoice, toneOf, voiceSettings } from "./voice.js";
 import { endTask } from "./work.js";
 const busy = new Set();
 const lastOpen = new Map();
 /** The automatic test answers the menus itself (there is nobody to tap them). */
 export const FORMS = { answer: undefined };
-export const MENUS = { main: (p, h) => mainMenu(p, h), character: (p, h) => characterMenu(p, h, () => undefined), more: (p, h) => moreMenu(p, h, () => undefined) };
+export const MENUS = { main: (p, h) => mainMenu(p, h), character: (p, h) => characterMenu(p, h, () => undefined), more: (p, h) => moreMenu(p, h, () => undefined), voice: (p, h) => voiceMenu(p, h) };
 async function showAction(p, f, tries = 6) {
     if (FORMS.answer)
         return FORMS.answer();
@@ -153,6 +154,7 @@ async function mainMenu(p, h) {
     btn(getSettings(h).fight ? "ช่วยต่อสู้: §2เปิด\n§8กดเพื่อปิด" : "ช่วยต่อสู้: §4ปิด\n§8กดเพื่อเปิด", "textures/items/iron_sword", () => cmdFight(p, h, !getSettings(h).fight));
     btn(`อารมณ์และชุด\n§8${moodText(h)}`, "textures/items/dye_powder_pink", () => characterMenu(p, h, back));
     btn("งานอื่นๆ\n§8ปลูกต้นไม้ รื้อบ้าน นั่ง เต้น", "textures/blocks/sapling_oak", () => moreMenu(p, h, back));
+    btn(voiceLabel(p), "textures/items/record_cat", () => voiceMenu(p, h));
     btn("ตั้งค่า\n§8เลือกแร่ ตั้งชื่อ ฯลฯ", "textures/ui/gear", () => settingsMenu(p, h));
     btn("ปลดผู้ช่วย\n§8คืนของทั้งหมดแล้วให้กลับบ้าน", "textures/ui/cancel", () => dismissMenu(p, h));
     await run(p);
@@ -205,6 +207,7 @@ async function remoteMenu(p, h, many) {
     btn(getSettings(h).fight ? "ช่วยต่อสู้: §2เปิด\n§8กดเพื่อปิด" : "ช่วยต่อสู้: §4ปิด\n§8กดเพื่อเปิด", "textures/items/iron_sword", () => cmdFight(p, h, !getSettings(h).fight));
     btn(`อารมณ์และชุด\n§8${moodText(h)}`, "textures/items/dye_powder_pink", () => characterMenu(p, h, back));
     btn("งานอื่นๆ\n§8ปลูกต้นไม้ รื้อบ้าน นั่ง เต้น", "textures/blocks/sapling_oak", () => moreMenu(p, h, back));
+    btn(voiceLabel(p), "textures/items/record_cat", () => voiceMenu(p, h));
     btn("ตั้งค่า", "textures/ui/gear", () => settingsMenu(p, h));
     if (many)
         btn("เลือกผู้ช่วยตัวอื่น", "textures/ui/arrow_dark_left_stretch", () => bookMenu(p));
@@ -579,6 +582,22 @@ async function characterMenu(p, h, back) {
         say(p, h, `เปลี่ยนเป็น${changeOutfit(h, Number(skin))}แล้ว หล่อไหมล่ะ`);
     else
         say(p, h, "จัดให้ตามนั้นครับ!");
+}
+const voiceLabel = (p) => { const v = voiceSettings(p); return `เสียงพูด: ${v.volume ? `§2${v.volume}%` : "§4ปิด"}\n§8ปรับดังเบา ไทย/อังกฤษ เสียงเล็ก/ทุ้ม`; };
+async function voiceMenu(p, h) {
+    const v = voiceSettings(p);
+    const m = new ModalFormData().title("เสียงพูด");
+    m.slider("ความดัง §7(0 = ปิดเสียง)§r", 0, 100, { valueStep: 10, defaultValue: Math.round(v.volume / 10) * 10 });
+    m.dropdown("ภาษาที่พูด §7(ข้อความในแชทเป็นไทยเหมือนเดิม)", LANGS.map((l) => l[1]), { defaultValueIndex: v.lang });
+    m.dropdown(`เสียงของ ${getName(h)}`, TONES.map((t) => t[0]), { defaultValueIndex: toneOf(h) });
+    m.submitButton("บันทึกและลองฟัง");
+    const r = await showModal(p, m);
+    if (!r || r.canceled || !r.formValues || !h.isValid)
+        return;
+    const [vol, lang, tone] = r.formValues.map(Number);
+    setTone(h, tone);
+    setVoice(p, vol, lang);
+    say(p, h, vol > 0 ? `ทดสอบเสียง ความดัง §e${vol}%§r` : "ปิดเสียงพูดแล้ว §7(เปิดได้ที่เมนูเดิม หรือพิมพ์ \"เปิดเสียง\")");
 }
 async function moreMenu(p, h, back) {
     const { btn, run } = makeForm("งานอื่นๆ", "§7สั่งด้วยคำพูดก็ได้เหมือนกัน");

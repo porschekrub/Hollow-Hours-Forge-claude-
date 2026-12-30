@@ -19,6 +19,7 @@ import { feelingLine, characterIn, hear, hearWords, setCharacter, takesOrder } f
 import { OUTFITS, changeOutfit, outfitIn } from "./looks.js";
 import { wreckIn } from "./wreck.js";
 import { act } from "./anim.js";
+import { cmdVoice, voiceIn } from "./voice.js";
 import { attackOf, speedOf, cmdAttack, cmdSpeed } from "./attack.js";
 // ------------------------------------------------------------------ text helpers
 const PARTICLES = /(?:^|(?<=\s))(?:ครับผม|ครับ|ค่ะ|คะ|นะครับ|นะคะ|นะจ๊ะ|นะจ้ะ|จ้า|จ้ะ|จ๊ะ|ด้วยนะ|หน่อยนะ|หน่อย|เถอะ|เถิด|ซิ|สิ(?!บ)|นะ|เลยนะ|ละ|ล่ะ)(?=\s|$)|(?:ครับผม|ครับ|ค่ะ|คะ|นะครับ|นะคะ|นะจ๊ะ|จ้า|จ้ะ|จ๊ะ|หน่อยนะ|หน่อย|เถอะ|ซิ|นะ|ล่ะ)$/g;
@@ -650,6 +651,10 @@ export function parseTalk(raw, noFix = false) {
         return { k: "help" };
     if (has(t, "ยกเลิก", "cancel", "abort"))
         return { k: "cancel" };
+    // 3.1: its voice
+    const vo = voiceIn(t);
+    if (vo)
+        return vo;
     // 3.0: its character, its clothes, trees, tearing down
     const ch = characterIn(t);
     if (ch)
@@ -841,6 +846,7 @@ export const HELP_TEXT = [
     "§7(บอกขนาดได้ เช่น \"สร้างเครื่องคัดแยก 8 ช่อง\" \"สร้างเครื่องเล่นเพลงจิงเกิลเบล\")",
     "§e• รื้อบ้านที่สร้าง §7| มองที่บ้านแล้วพิมพ์ \"รื้อบ้านนี้\" | ทุบบล็อกนี้ | ทุบหินทราย 20",
     "§e• เปลี่ยนชุด §7| ใส่ชุดนินจา | มีชุดอะไรบ้าง §e• §7นิสัยขี้อ้อน | รู้สึกยังไง | ห้ามงอน | อย่าแกล้ง | เต้น",
+    "§e• §lใหม่ 3.1§r§e เสียงพูด: §7ปิดเสียง | เปิดเสียง | เบาเสียง | เสียงดังขึ้น | พูดอังกฤษ | พูดไทย",
     "§e• มานี่ §7| §eตามมา §7| §eรอตรงนั้น §7| §eนั่ง §7| §eรอ 30 วินาที §7| §eไปที่ 100 64 -50 §7| §eกลับบ้าน",
     "§e• เอาของมาให้ §7| §eเก็บเข้าหีบ §7| §eช่วยสู้ §7| §eไม่ต้องสู้ §7| §eเฝ้าตรงนี้ §7| §eช่วยด้วย! §7| §eทำงานเร็วๆ",
     "§e• สถานะ §7| §eเลเวล §7| §eทำต่อ §7| §eยกเลิก §7| §eเปลี่ยนชื่อเป็น ...",
@@ -848,7 +854,7 @@ export const HELP_TEXT = [
     "§7\"ตัดไม้ 20 ท่อน แล้วขุดหิน 64 ก้อน แล้วเอามาให้\"  \"ขุดเพชรจนกระเป๋าเต็ม แล้วเก็บเข้าหีบ\"",
 ].join("\n");
 const LAST_ORDER = new Map();
-const NOT_ORDERS = ["trait", "sulk", "pranks", "outfit", "dance", "help", "status", "level", "hello", "thanks", "hungry", "book", "name", "repeat", "cancel", "resume"];
+const NOT_ORDERS = ["voice", "trait", "sulk", "pranks", "outfit", "dance", "help", "status", "level", "hello", "thanks", "hungry", "book", "name", "repeat", "cancel", "resume"];
 const THANKS = ["ยินดีครับ!", "เพื่อคุณ ผมทำได้ทุกอย่าง!", "ขอบคุณที่ชมครับ อิอิ", "งานสบายมากครับ!"];
 /** Executes what the player said to one helper. */
 export async function handleTalk(p, h, raw) {
@@ -904,6 +910,9 @@ export async function handleTalk(p, h, raw) {
                 say(p, h, `ผมมี ${OUTFITS.length} ชุด: ${OUTFITS.map((o) => o[1].replace("ชุด", "")).join(" • ")} §7(สั่ง "ใส่ชุดนินจา" หรือ "เปลี่ยนชุด" ได้เลย)`);
             else
                 say(p, h, `เปลี่ยนเป็น${changeOutfit(h, it.which)}แล้ว หล่อไหมล่ะ`);
+            return;
+        case "voice":
+            say(p, h, cmdVoice(p, it));
             return;
         case "dance":
             act(h, "dance");
@@ -1141,7 +1150,7 @@ export function splitChain(raw) {
     }
     return merged;
 }
-const QUERY = ["trait", "sulk", "pranks", "help", "status", "level", "hello", "thanks", "hungry", "book", "name"];
+const QUERY = ["voice", "trait", "sulk", "pranks", "help", "status", "level", "hello", "thanks", "hungry", "book", "name"];
 const PLAN_ONLY = ["goto", "wait", "deposit", "eat", "cook", "guard"];
 /** Turns one order into a plan step (or undefined when it is not something to do). */
 function toStep(p, h, piece, it, index) {
@@ -1254,6 +1263,9 @@ async function handleTalkSingle(p, h, it) {
         case "sulk":
         case "pranks":
             setCharacter(h, p, it);
+            return;
+        case "voice":
+            say(p, h, cmdVoice(p, it));
             return;
         case "name":
             cmdRename(p, h, it.name);
