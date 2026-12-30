@@ -1,0 +1,23 @@
+name: Helper voice collect
+on:
+  push:
+    branches: [helper-voice-gen]
+    paths: [collect.txt]
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null || true
+          while read round run; do
+            rm -rf wav ogg dl; mkdir wav
+            gh run download $run -p 'rec-*' -D dl
+            cp -r dl/*/. wav/
+            python3 encode.py wav ogg
+            ( cd ogg && git init -q -b out && git add -A
+              git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "recordings of round $round"
+              git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "out:helper-voice-out-$round" )
+          done < collect.txt
+        env: { GH_TOKEN: '${{ github.token }}' }
