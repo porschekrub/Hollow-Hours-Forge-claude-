@@ -152,7 +152,7 @@ export function houseStep(p, opts) {
     const { job, site } = makeHouseJob(p, opts);
     if (!site.ok)
         return site.reason ?? "สร้างตรงนี้ไม่ได้";
-    return { k: "house", label: `สร้างบ้าน${houseName(job.opts)} ${SIZES[job.opts.size].th} ${job.opts.floors} ชั้น`, job };
+    return { k: "house", label: `สร้าง${houseName(job.opts).split(" (")[0]}`, job };
 }
 // ------------------------------------------------------------------ running
 export function startPlan(p, h, steps) {

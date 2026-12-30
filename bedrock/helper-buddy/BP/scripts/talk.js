@@ -3,7 +3,10 @@ import { houseStep, mineStep, ownerHome, startPlan, workStep } from "./plan.js";
 import { getLastOpts } from "./builder.js";
 import { LEVEL_HOWTO, describeHealth, effHp, getLevel, isFullHp, isKO, levelText, maxHp } from "./combat.js";
 import { ORE_GROUPS } from "./data.js";
-import { MATS, ROOFS, SIZES, STYLES, TYPES, WOODS, houseName, variantName } from "./house_gen.js";
+import { MATS, ROOFS, SIZES, STYLES, TYPES, WOODS, houseFacts, houseName, looksOf, variantName } from "./house_gen.js";
+import { MAX_FLOORS, THEMES } from "./house_design.js";
+import { SONGS, SONG_WORDS } from "./house_redstone.js";
+import { NOT_HERE, isMachineType, isNew3, settleLook } from "./machines.js";
 import { MODELS } from "./house_statue.js";
 import { lastHelper, ownedHelpers, rememberHelper } from "./registry.js";
 import { getHome, getMode, getName, getSettings, modeLabel, saveSettings } from "./state.js";
@@ -145,19 +148,46 @@ export function parseMine(t) {
 // ------------------------------------------------------------------ house description
 // v1.6: new building types. "strong" words are enough on their own, "weak" words need a build verb.
 const NEW_TYPES = [
+    ["skyscraper", /(ตึกระฟ้า|ตึกสูง|ตึกออฟฟิศ|ตึกสำนักงาน|อาคารสูง|ตึกใหญ่|skyscraper|office (?:tower|building)|high.?rise|tower block)/, true],
+    ["elevator", /(ลิฟต์น้ำ|ลิฟท์น้ำ|ลิฟต์|ลิฟท์|water (?:elevator|lift)|bubble (?:column )?(?:elevator|lift)|\belevator\b)/, false],
+    ["windmill", /(กังหันลม|โรงสีลม|wind ?mill)/, true],
+    ["ship", /(เรือโจรสลัด|เรือใบ|เรือสำเภา|เรือรบ|เรือสินค้า|เรือลำใหญ่|(?:สร้าง|ทำ|ต่อ)เรือ(?!น)|pirate ship|sailing ship|galleon|\bship\b)/, false],
+    ["bank", /(ธนาคาร|แบงค์|แบงก์|\bbank\b)/, true],
+    ["secrethouse", /(บ้านลับ|บ้านซ่อน|บ้านที่ซ่อน|ห้องลับ|ประตูลับ|ทางลับ|ทางเข้าลับ|ชั้นหนังสือลับ|secret (?:house|room|door|passage|entrance)|hidden (?:house|room|door|passage|entrance))/, true],
+    ["basement", /(เบสเมนต์|เบสเม้นต์|เบสเมน|เบสเม้น|ห้องใต้ถุน|บ้าน(?:ที่)?มีห้องใต้ดิน|basement)/, true],
+    ["sorter", /(เครื่องคัดแยกของ|เครื่องคัดแยก|เครื่องคัดของ|เครื่องแยกของ|ระบบคัดแยก|ระบบแยกของ|ระบบคัดของ|คัดแยกของอัตโนมัติ|แยกของอัตโนมัติ|item ?sorter|sorting (?:system|machine)|auto(?:matic)? ?sorter|storage sorter|\bsorter\b)/, false],
+    ["storage", /(ห้องเก็บของ|บ้านเก็บของ|ที่เก็บของ|โรงเก็บของ|คลังเก็บของ|โกดังเก็บของ|ห้องหีบ|storage|store ?room|storehouse|chest room)/, false],
     ["underground", /(ห้องนิรภัย|นิรภัย|\bvault\b|ไซโล|\bsilo\b)/, true],
     ["statue", /(รูปปั้น|ปั้น|ประติมากรรม|โมเดล|statue|sculpture|\bmodel\b|pixel ?art|พิกเซล)/, true],
     ["portal", /(ประตูเนเธอร์|ประตูนรก|ประตูมิติ|พอร์ทัล|พอร์ตัล|nether ?portal|\bportal\b)/, true],
-    ["prison", /(คุก|เรือนจำ|ที่คุมขัง|ห้องขัง|สถานีตำรวจ|\bprison\b|\bjail\b|\bcell ?block\b)/, true],
+    ["autodoor", /(ประตูอัตโนมัติ|ประตูออโต้|ประตูเหล็กอัตโนมัติ|ประตูเปิดเอง|automatic door|auto ?door|self.?opening door)/, true],
+    ["supersmelter", /((?:ซูเปอร์|ซุปเปอร์|ซุเปอร์) ?(?:สเมล|เตา)|เตาเผาหลายเตา|เตาหลายเตา|super ?smelter|mega ?smelter|furnace array)/, false],
+    ["smelter", /(เตาอัตโนมัติ|เตาเผาอัตโนมัติ|เตาถลุงอัตโนมัติ|ระบบเผาอัตโนมัติ|auto ?smelter|automatic furnace|auto ?furnace)/, true],
+    ["canefarm", /(ฟาร์มอ้อย|ไร่อ้อย|อ้อยอัตโนมัติ|อ้อยออโต้|sugar ?cane farm|cane farm|auto ?sugar ?cane)/, false],
+    ["bamboofarm", /(ฟาร์มไผ่|ฟาร์มต้นไผ่|ฟาร์มหน่อไม้|ไร่ไผ่|ไผ่อัตโนมัติ|ไผ่ออโต้|bamboo ?farm|auto ?bamboo)/, false],
+    ["cactusfarm", /(ฟาร์มกระบองเพชร|ฟาร์มแคคตัส|ไร่กระบองเพชร|กระบองเพชรอัตโนมัติ|cactus ?farm|cacti ?farm|auto ?cactus)/, false],
+    ["music", /(เครื่องเล่นเพลง|เครื่องทำเพลง|เครื่องดนตรีเรดสโตน|กล่องดนตรี|เพลงโน้ตบล็อก|เพลงโน๊ตบล็อก|เพลงโน้ตบล็อค|เพลงเรดสโตน|note ?block (?:song|music|player|machine)|music (?:box|machine|player)|song (?:player|machine)|noteblock song|redstone music)/, false],
+    ["fruitfarm", /(ฟาร์มฟักทอง|ฟาร์มแตงโม|ฟาร์มแตง|ไร่ฟักทอง|ไร่แตงโม|ฟักทองอัตโนมัติ|แตงโมอัตโนมัติ|pumpkin farm|melon farm|auto ?pumpkin|auto ?melon)/, false],
+    ["chickencooker", /(เครื่องอบไก่|เครื่องย่างไก่|ที่อบไก่|อบไก่อัตโนมัติ|ย่างไก่อัตโนมัติ|ไก่สุกอัตโนมัติ|ไก่ย่างอัตโนมัติ|ฟาร์มไก่(?:สุก|ย่าง|อบ|อัตโนมัติ|ออโต้)|ฟาร์มไข่ไก่อัตโนมัติ|chicken cooker|cooked chicken farm|auto(?:matic)? chicken farm|chicken farm auto)/, true],
+    ["chickencooker", /(ฟาร์มไก่|chicken farm)/, false],
+    ["tradinghall", /(ห้องค้าขาย(?:ชาวบ้าน)?|ห้องเทรด(?:ชาวบ้าน)?|ห้องแลกของ(?:ชาวบ้าน)?|ห้องแลกเปลี่ยน(?:ชาวบ้าน)?|ห้องขังชาวบ้าน|คุกชาวบ้าน|ตลาดชาวบ้าน|ที่เทรดชาวบ้าน|trading hall|villager trading|trade hall|villager hall|villager trader)/, true],
+    ["honeyfarm", /(ฟาร์มน้ำผึ้ง|ฟาร์มผึ้ง|ฟาร์มรวงผึ้ง|ฟาร์มรังผึ้ง|น้ำผึ้งอัตโนมัติ|รวงผึ้งอัตโนมัติ|honey ?farm|bee ?farm|honeycomb farm|auto(?:matic)? honey)/, true],
+    ["ironfarm", /(ฟาร์มเหล็ก|ฟาร์มไอรอน|ฟาร์มโกเล็ม|ฟาร์มโกเลม|ไอรอนฟาร์ม|iron ?farm|(?:iron )?golem farm)/, true],
+    ["mobfarm", /(ฟาร์มม็อบ|ฟาร์มมอบ|ฟาร์มมอนสเตอร์|ฟาร์มมอน|ฟาร์ม ?xp|ฟาร์ม ?exp|ฟาร์มเอ็กซ์พี|ฟาร์มเลเวล|ฟาร์มเวล|ฟาร์มประสบการณ์|mob ?farm|monster farm|xp ?farm|exp ?farm|experience farm|mob grinder|dark ?room farm)/, true],
+    ["cropfarm", /(ฟาร์มผัก|ฟาร์มพืช|ฟาร์มข้าวสาลี|ฟาร์มข้าว|ฟาร์มแครอท|ฟาร์มมันฝรั่ง|ฟาร์มกดปุ่ม|crop farm|wheat farm|carrot farm|potato farm|vegetable farm|veggie farm)/, false],
+    ["flyingmachine", /(เครื่องบินสไลม์|เครื่องบินเรดสโตน|เครื่องบินลูกสูบ|เครื่องบินได้|เครื่องบินอัตโนมัติ|เครื่องจักรบิน|ยานสไลม์|flying ?machine|slime ?(?:block )?(?:flying )?machine|piston ?(?:flying )?machine|redstone (?:plane|airship))/, false],
+    ["cobblegen", /(เครื่องปั๊มหิน|เครื่องปั้มหิน|เครื่องทำหิน|เครื่องผลิตหิน|ปั๊มหิน|cobble(?:stone)? ?gen(?:erator)?|stone generator|rock generator)/, false],
+    ["lamp", /(ไฟเปิดปิด|สวิตช์ไฟ|สวิทช์ไฟ|โคมไฟเรดสโตน|ไฟเรดสโตน|ไฟพื้น|light switch|redstone lamps?|lamp switch|floor lights?)/, true],
+    ["prison", /(คุก|เรือนจำ|ที่คุมขัง|ห้องขัง|สถานีตำรวจ|\bprison\b|\bjail\b|\bcell ?block\b|police)/, true],
     ["hospital", /(โรงพยาบาล|สถานพยาบาล|คลินิก|สถานีอนามัย|\bhospital\b|\bclinic\b)/, true],
-    ["hotel", /(โรงแรม|โฮเทล|โฮสเทล|เกสต์เฮ้าส์|เกสต์เฮาส์|โรงเตี๊ยม|ที่พักแรม|\bhotel\b|\bhostel\b|\bmotel\b|\binn\b|guest ?house)/, true],
+    ["hotel", /(โรงแรม|โฮเทล|โฮสเทล|เกสต์เฮ้าส์|เกสต์เฮาส์|โรงเตี๊ยม|ที่พักแรม|อพาร์ทเมนท์|คอนโด|\bhotel\b|\bhostel\b|\bmotel\b|\binn\b|guest ?house|apartment|condo)/, true],
     ["school", /(โรงเรียน|วิทยาลัย|มหาวิทยาลัย|อนุบาล|ห้องเรียน|\bschool\b|\bcollege\b|\buniversity\b|\bacademy\b|\bclassroom\b)/, true],
     ["library", /(ห้องสมุด|หอสมุด|พิพิธภัณฑ์|\blibrary\b|\bmuseum\b)/, true],
     ["church", /(โบสถ์|มหาวิหาร|ศาลเจ้า|มัสยิด|\bchurch\b|\bchapel\b|\bcathedral\b|\btemple\b|\bshrine\b|\bmosque\b|วัด)/, false],
     ["barn", /(โรงนา|คอกม้า|คอกสัตว์|เล้าไก่|คอกวัว|คอกหมู|โรงม้า|โกดัง|คลังสินค้า|โรงงาน|โรงจอดรถ|โรงรถ|\bbarn\b|\bstable\b|\bcoop\b|\bwarehouse\b|\bgarage\b|\bfactory\b)/, true],
     ["market", /(ตลาด|ร้านค้า|ร้านขาย|ร้านอาหาร|ร้านกาแฟ|คาเฟ่|ซุปเปอร์|\bmarket\b|\bshop\b|\bbazaar\b|\bstore\b|\bcafe\b|\brestaurant\b)/, false],
 ];
-const BUILD_VERB = /(สร้าง|ทำ|ก่อ|ปั้น|อยากได้|ขอ|ตั้ง|เอา|build|make|create|construct|put up|want)/;
+const BUILD_VERB = /(สร้าง|ทำ|ก่อ|ปั้น|อยากได้|ขอ|ตั้ง|เอา|build|make|create|construct|put up|want|need)/;
 export function matchNewType(t) {
     for (const [id, re, strong] of NEW_TYPES)
         if (re.test(t) && (strong || BUILD_VERB.test(t)))
@@ -184,7 +214,7 @@ const TYPE_RE = [
     ["tower", /(หอคอย|หอสูง|หอสังเกต|หอนาฬิกา|tower|watchtower)/],
     ["desert", /(ทะเลทราย|desert|อาหรับ|arab)/],
 ];
-const TYPE_KEYS = ["โรงแรม", "โรงเรียน", "โรงพยาบาล", "ห้องสมุด", "รูปปั้น", "ประตูเนเธอร์", "เรือนจำ", "โรงนา", "ปราสาท", "ปิรามิด", "อิกลู", "หอคอย", "คฤหาสน์", "ประภาคาร", "ใต้ดิน", "บังเกอร์", "บ้านหรู", "หลบภัย", "ต้นไม้", "ทะเลทราย", "เนเธอร์", "แบล็กสโตน", "ดีพสเลท", "ควอตซ์", "โมเดิร์น", "ยุคกลาง", "castle", "pyramid", "igloo", "tower", "mansion", "lighthouse", "underground", "bunker", "treehouse", "shelter", "villa", "luxury", "safehouse"];
+const TYPE_KEYS = ["โรงแรม", "โรงเรียน", "โรงพยาบาล", "ห้องสมุด", "รูปปั้น", "ประตูเนเธอร์", "เรือนจำ", "โรงนา", "ปราสาท", "ปิรามิด", "อิกลู", "หอคอย", "คฤหาสน์", "ประภาคาร", "ใต้ดิน", "บังเกอร์", "บ้านหรู", "หลบภัย", "ต้นไม้", "ทะเลทราย", "เนเธอร์", "แบล็กสโตน", "ดีพสเลท", "ควอตซ์", "โมเดิร์น", "ยุคกลาง", "ธนาคาร", "บ้านลับ", "เบสเมนต์", "ห้องเก็บของ", "ตึกระฟ้า", "ลิฟต์น้ำ", "กังหันลม", "เรือใบ", "castle", "pyramid", "igloo", "tower", "mansion", "lighthouse", "underground", "bunker", "treehouse", "shelter", "villa", "luxury", "safehouse"];
 const MAT_RE = [
     [1, /(อิฐหิน|หินอิฐ|stone ?brick|หิน|stone|cobble|แกรนิต|granite)/],
     [3, /(อิฐแดง|อิฐ|brick)/],
@@ -195,6 +225,31 @@ const MAT_RE = [
     [8, /(อิฐโคลน|โคลน|mud)/],
     [9, /(ปริซึม|prismarine)/],
 ];
+// 3.0: designer looks (style 4): a named theme, or just "make it cool" for a random one
+const THEME_RE = [
+    /(สแกนดิเนเวีย|สแกนดิ|scandi|scandinavian|nordic|นอร์ดิก)/,
+    /(ญี่ปุ่น|japan|เจแปน|ซามูไร|samurai)/,
+    /(เมดิเตอร์เรเนียน|เมดิเตอร์|ซานโตรินี|กรีก|mediterranean|greek|santorini|สเปน|spanish)/,
+    /(โกธิค|โกธิก|gothic|ผีสิง|haunted|แวมไพร์|vampire|บ้านมืด|dark house)/,
+    /(ซากุระ|sakura|cherry blossom)/,
+    /(ขาวดำ|black.?and.?white|ล้ำๆ|ล้ำสมัย|อนาคต|futuristic|ultra.?modern)/,
+    /(ลอฟท์|ลอฟ|\bloft\b|industrial|อินดัส)/,
+    /(ริมทะเล|ชายทะเล|ชายหาด|beach|seaside|ocean house|ocean villa)/,
+    null,
+    null,
+    /(ไม้ไผ่|bamboo|ทรอปิคอล|tropical|บาหลี|bali|ฮาวาย|hawai)/,
+    /(บ้านหิน|stone house|stone manor|stone cottage)/,
+    /(ป่าโกงกาง|swamp|หนองน้ำ|บึง)/,
+    /(ชาเลต์|ชาเลท|chalet|ฤดูหนาว|winter)/,
+    null,
+    /(บ้านเห็ด|เห็ด|mushroom|เทพนิยาย|fairy|แฟนตาซี|fantasy)/,
+    /(โมเดิร์นกระจก|บ้านกระจก|glass house|glass modern)/,
+    /(โมเดิร์นไม้|บ้านไม้โมเดิร์น|modern wood|wooden modern)/,
+    /(ทิวดอร์|tudor|ไม้ครึ่งปูน|half.?timber)/,
+    /(ไม้สัก|teak)/,
+    /(ฟาร์มเฮาส์|farm ?house|บ้านไร่)/,
+];
+const COOL_RE = /(เฟี้ยว|เฟียว|เท่ๆ|เท่มาก|บ้านเท่|สุดเท่|ดีไซน์|เก๋|ชิค|สวยๆ|สวยมาก|\bcool\b|stylish|awesome|\bdesign|\bchic\b|fancy|ไม่ซ้ำ|แบบใหม่|สไตล์ใหม่)/;
 export function parseHouse(raw0) {
     const t0 = fixTypos(raw0, TYPE_KEYS);
     let t = t0;
@@ -205,19 +260,19 @@ export function parseHouse(raw0) {
     {
         let m = n.match(/(\d+)\s*(?:x|×|\*|คูณ|by)\s*(\d+)/);
         if (m) {
-            o.w = Math.max(5, Math.min(31, Number(m[1])));
-            o.d = Math.max(5, Math.min(31, Number(m[2])));
+            o.w = Math.max(5, Math.min(41, Number(m[1])));
+            o.d = Math.max(5, Math.min(41, Number(m[2])));
             said.push(`กว้าง ${o.w} ยาว ${o.d}`);
         }
         else {
             m = n.match(/(?:กว้าง|width|wide)\s*(\d+)/);
             if (m) {
-                o.w = Math.max(5, Math.min(31, Number(m[1])));
+                o.w = Math.max(5, Math.min(41, Number(m[1])));
                 said.push(`กว้าง ${o.w}`);
             }
             m = n.match(/(?:ยาว|ลึก|length|long|deep)\s*(\d+)/);
             if (m) {
-                o.d = Math.max(5, Math.min(31, Number(m[1])));
+                o.d = Math.max(5, Math.min(41, Number(m[1])));
                 said.push(`ยาว ${o.d}`);
             }
         }
@@ -280,6 +335,55 @@ export function parseHouse(raw0) {
                 said.push(`โมเดล${MODELS[mi].th}`);
             }
         }
+        // 3.0: how big a machine is, which song, which crop
+        const count = (re, lo, hi, unit) => {
+            const m = n.match(re);
+            if (m) {
+                o.w = Math.max(lo, Math.min(hi, Number(m[1])));
+                said.push(o.w + " " + unit);
+            }
+        };
+        if (o.type === "music" && o.variant === undefined) {
+            const i = SONG_WORDS.findIndex((w) => new RegExp(w).test(t0));
+            if (i >= 0) {
+                o.variant = i;
+                said.push("เพลง" + SONGS[i].th);
+            }
+        }
+        if (o.type === "ship" && o.variant === undefined && /(สินค้า|merchant|trade|ใบขาว|white)/.test(t0))
+            o.variant = 1;
+        if (o.type === "ship" && o.variant === undefined && /(โจรสลัด|pirate|ใบดำ|black)/.test(t0))
+            o.variant = 0;
+        if (o.type === "skyscraper" && o.variant === undefined) {
+            if (/(ดำ|black|dark)/.test(t0))
+                o.variant = 1;
+            else if (/(ขาว|white|office|ออฟฟิศ|สำนักงาน)/.test(t0))
+                o.variant = 2;
+        }
+        if (o.type === "windmill" && o.variant === undefined && /(ดัตช์|ฮอลแลนด์|dutch|ใบแดง|red)/.test(t0))
+            o.variant = 1;
+        if (o.type === "fruitfarm" && o.variant === undefined) {
+            o.variant = /(แตงโม|แตง|melon)/.test(t0) ? 1 : 0;
+            said.push(["ฟักทอง", "แตงโม"][o.variant]);
+        }
+        if (o.type === "cropfarm") {
+            const w = /(ข้าวสาลี|wheat)/.test(t0), c = /(แครอท|carrot)/.test(t0), pt = /(มันฝรั่ง|potato)/.test(t0);
+            if (o.variant === undefined && w + c + pt === 1) {
+                o.variant = w ? 0 : c ? 1 : 2;
+                said.push(["ข้าวสาลี", "แครอท", "มันฝรั่ง"][o.variant]);
+            }
+            count(/(\d+)\s*(?:ช่อง|คอลัมน์|แถว|blocks? wide|wide|columns?|rows?)/, 3, 15, "ช่อง");
+        }
+        if (o.type === "tradinghall")
+            count(/(\d+)\s*(?:ห้อง|ช่อง|คน|ตัว|cells?|villagers?|rooms?|stalls?)/, 2, 10, "ห้อง");
+        if (o.type === "cactusfarm")
+            count(/(\d+)\s*(?:ต้น|อัน|ช่อง|cacti|cactus(?:es)?|plants?)/, 2, 14, "ต้น");
+        if (o.type === "honeyfarm")
+            count(/(\d+)\s*(?:รัง|hives?|nests?)/, 1, 6, "รัง");
+        if (o.type === "sorter")
+            count(/(\d+)\s*(?:ช่อง|ชนิด|อย่าง|แบบ|kinds?|slots?|items?|types?)/, 2, 16, "ช่อง");
+        if (o.type === "supersmelter")
+            count(/(\d+)\s*(?:เตา|furnaces?)/, 2, 16, "เตา");
         if (o.variant === undefined && /(สุ่ม|random|แบบอื่น|แบบใหม่|อีกแบบ|different|another style|surprise me)/.test(t0)) {
             o.variant = Math.floor(Math.random() * 1000);
             said.push("สุ่มแบบใหม่");
@@ -328,13 +432,26 @@ export function parseHouse(raw0) {
         n.match(/(?:ชั้น|floors?)\s*(\d+)/);
     if (fm) {
         const f = Number(fm[1]);
-        o.floors = Math.max(1, Math.min(10, f));
+        o.floors = Math.max(1, Math.min(MAX_FLOORS, f));
         o.floorsExact = true;
         said.push(`${o.floors} ชั้น`);
     }
     else if (/(single.?stor|one.?stor|bungalow)/.test(t)) {
         o.floors = 1;
         said.push("1 ชั้น");
+    }
+    // ---- how many people live there: a bed each ("สำหรับ 5 คน", "ตามจำนวนผู้เล่น" = everyone online)
+    if (!isMachineType(o.type)) {
+        const pm = n.match(/(\d+)\s*(?:คน|ผู้เล่น|เพลเยอร์|players?|people|persons?|guys|friends|เพื่อน)/) ??
+            n.match(/(?:for|สำหรับ|ให้|อยู่ได้|นอนได้|จุ)\s*(\d+)\s*(?:คน|ผู้เล่น|of us|$)/);
+        if (pm) {
+            o.people = Math.max(1, Math.min(200, Number(pm[1])));
+            said.push(`สำหรับ ${o.people} คน (เตียงครบทุกคน)`);
+        }
+        else if (/(ตามจำนวน(?:ผู้เล่น|คน|เพื่อน|player)|ทุกคน(?:ใน(?:เซิร์ฟ|เซิฟ|โลก))?|ทั้งเซิร์ฟ|ทั้งเซิฟ|ผู้เล่นทุกคน|for (?:all|every)(?:one| ?body| the players| players| of us)|for the whole (?:server|team|group)|everyone online|all players)/.test(t)) {
+            o.people = -1; // everyone online: counted when the order is carried out
+            said.push("ตามจำนวนผู้เล่น (เตียงครบทุกคน)");
+        }
     }
     if (/(โมเดิร์น|โมเดิน|modern|ทันสมัย|มินิมอล|minimal|contemporary|หรูหรา|luxury)/.test(t))
         o.style = 2;
@@ -344,7 +461,20 @@ export function parseHouse(raw0) {
         o.style = 3;
     else if (/(คันทรี|country|cottage|กระท่อม|ชนบท|ฟาร์ม|farm|rustic|cabin)/.test(t))
         o.style = 0;
-    if (o.style !== undefined)
+    if (isNew3(o.type))
+        delete o.style;
+    if (!o.type) {
+        const ti = THEME_RE.findIndex((re) => re && re.test(t));
+        if (ti >= 0) {
+            o.style = 4;
+            o.variant = ti;
+        }
+        else if (o.style === undefined && COOL_RE.test(t))
+            o.style = 4;
+    }
+    if (o.style === 4 && o.variant !== undefined)
+        said.push(THEMES[o.variant].th);
+    else if (o.style !== undefined)
         said.push(STYLES[o.style]);
     const WOOD_RE = [
         [5, /(โอ๊คเข้ม|โอ๊กเข้ม|ดาร์คโอ๊ค|dark ?oak|ไม้เข้ม)/],
@@ -397,7 +527,7 @@ export function parseHouse(raw0) {
         o.furniture = false;
         said.push("บ้านเปล่า ไม่มีของใช้");
     }
-    else if (/(ของใช้|เฟอร์นิเจอร์|furniture|furnished|เตา|หีบ|ครบครัน)/.test(t)) {
+    else if (!isMachineType(o.type) && /(ของใช้|เฟอร์นิเจอร์|furniture|furnished|เตา|หีบ|ครบครัน)/.test(t)) {
         o.furniture = true;
         said.push("มีของใช้ครบ");
     }
@@ -418,16 +548,14 @@ export function parseHouse(raw0) {
         if (matIdx >= 0 && !(matIdx === 4 && o.type === "desert") && !(matIdx === 6 && o.type === "nether")) {
             o.mat = matIdx;
             said.push(`วัสดุ${MATS[matIdx].th}`);
-            if (!o.type && o.style === undefined) {
+            if (!o.type && o.style === undefined && !o.people && !(o.floors > 10)) {
                 o.type = "box";
                 said.push("ประเภทบ้านทรงกล่อง");
             }
         }
     }
-    if (o.type === undefined && o.style !== undefined)
+    if (o.type === undefined && (o.style !== undefined || o.people))
         o.type = "standard";
-    if (o.floorsExact && o.floors > 3 && (o.type === undefined || o.type === "standard"))
-        said.push("(บ้านทั่วไปสูงสุด 3 ชั้น อยากได้สูงกว่านี้ลอง หอคอย หรือ คฤหาสน์)");
     if (/(เร็วมาก|เร็วที่สุด|very fast|super fast|fastest|ด่วนมาก)/.test(t))
         o.speed = 2;
     else if (/(เร็ว|\bfast\b|quick|ด่วน)/.test(t))
@@ -642,31 +770,43 @@ export function applyHouseRel(base, said) {
         if (rel.size && o.size === undefined)
             out.size = Math.max(0, Math.min(2, (base.size ?? 1) + rel.size));
         if (rel.floors && o.floors === undefined)
-            out.floors = Math.max(1, Math.min(10, (base.floors ?? 2) + rel.floors));
+            out.floors = Math.max(1, Math.min(MAX_FLOORS, (base.floors ?? 2) + rel.floors));
     }
     return out;
 }
-function mergeHouse(h, said) {
-    const last = getLastOpts(h) ?? {};
-    const base = { ...DEFAULT_HOUSE, ...last };
+/** The design for this order: what was said wins, "bigger" / "same again" start from the last one, the rest is chosen fresh. */
+export function mergeHouse(h, said) {
+    const last = getLastOpts(h);
+    const again = said.rel && last;
+    const base = again ? { ...DEFAULT_HOUSE, ...last } : { ...DEFAULT_HOUSE, porch: undefined, chimney: undefined, size: Math.random() < 0.33 ? 2 : 1, wood: Math.floor(Math.random() * 8), speed: last?.speed ?? 1 };
+    if (again && !said.rel.same) {
+        // "bigger" / "one more floor": a designer house keeps its look, with a new layout
+        base.variant = base.style === 4 && typeof base.variant === "number" ? base.variant % THEMES.length : undefined;
+        delete base.model;
+    }
+    if (!again)
+        delete base.style;
     if (said.type !== undefined && said.mat === undefined)
         base.mat = 0;
     if (said.type === undefined && said.style !== undefined)
         base.type = "standard";
-    // v1.6: every order gets a fresh random variant (only "same as before" keeps the old one)
-    if (!said.rel?.same) {
-        delete base.variant;
-        delete base.model;
-    }
-    if (said.type !== undefined && said.floors === undefined && NEW_FLOORS[said.type] !== undefined)
-        base.floors = NEW_FLOORS[said.type];
     if (said.type !== undefined || said.style !== undefined || said.size !== undefined) {
         // a new design: forget the old exact size
         delete base.w;
         delete base.d;
         delete base.height;
     }
-    return applyHouseRel(base, said);
+    const type = said.type ?? base.type;
+    if (said.floors === undefined && (!again || said.type !== undefined))
+        base.floors = isNew3(type) ? undefined : NEW_FLOORS[type] ?? 2;
+    if (said.type !== undefined && said.type !== "standard")
+        delete base.people;
+    const o = applyHouseRel(base, said);
+    if (o.people < 0)
+        o.people = Math.max(1, world.getAllPlayers().length);
+    if (isMachineType(o.type) && said.size === undefined && !again)
+        o.size = 1;
+    return settleLook(o, looksOf(o.type));
 }
 export const HELP_TEXT = [
     `§l§6สิ่งที่สั่งผมได้ (พิมพ์เป็นประโยคธรรมดาได้เลย):§r §8v${VERSION}`,
@@ -774,12 +914,16 @@ export async function handleTalk(p, h, raw) {
                 await hooks.design(p, h);
                 return;
             }
+            if (NOT_HERE[it.o.type]) {
+                say(p, h, NOT_HERE[it.o.type]);
+                return;
+            }
             const o = mergeHouse(h, it.o);
             if (o.type === "portal")
                 say(p, h, "ประตูเนเธอร์ต้องใช้ของจริง: §eออบซิเดียน 10 ก้อน + เหล็กไฟ (Flint and Steel) 1 อัน§r ส่งให้ผมก่อนนะ (เมนูสร้างบ้าน > ส่งบล็อก)");
             const vn = o.variant !== undefined ? variantName(o) : undefined;
-            say(p, h, `รับทราบ! ${houseName(o)}${vn ? ` (แบบ${vn})` : ""} • ${SIZES[o.size].th} • ${o.floors} ชั้น • ${WOODS[o.wood].th}` +
-                `\n§7(ที่คุณบอก: ${it.said.join(", ")}) บ้านจะสร้างตรงหน้าคุณ ดูกรอบสีเขียวแล้วกดยืนยันนะ`);
+            say(p, h, `รับทราบ! ${houseName(o)}${vn ? ` (${vn})` : ""}${houseFacts(o)}` +
+                `\n§7(ที่คุณบอก: ${it.said.join(", ")}) ผมจะสร้างตรงหน้าคุณ ดูกรอบสีเขียวแล้วกดยืนยันนะ`);
             await hooks.confirm(p, h, o);
             return;
         }

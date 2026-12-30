@@ -3,6 +3,7 @@
 import { world, system } from "@minecraft/server";
 import { parseTalk } from "./talk.js";
 import { cmdAttack, cmdSpeed } from "./attack.js";
+import { machines, buildings } from "./selftest_machines.js";
 import { speedLevel, getOwnerId, workMult } from "./state.js";
 
 const log = (s) => console.warn("[test] " + s);
@@ -11,6 +12,8 @@ function need(c, why) { if (!c) throw new Error(why); }
 const helperOf = (p) => p.dimension.getEntities({ type: "helper:helper", location: p.location, maxDistance: 32 }).find((h) => h.getDynamicProperty("h:owner") === p.id);
 
 const TESTS = {
+  machines: (p, arg) => machines(p, arg, log),
+  buildings: (p, arg) => buildings(p, arg, log),
   async words() {
     const cases = [
       ["ตีมัน", (r) => r.k === "attack" && !r.mob], ["ไปล่ามัน", (r) => r.k === "attack" && !r.mob], ["kill it", (r) => r.k === "attack"],
@@ -51,10 +54,10 @@ const TESTS = {
 
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
   if (ev.id !== "helper:test") return;
-  const name = String(ev.message || "").trim();
+  const [name, ...args] = String(ev.message || "").trim().split(/\s+/);
   const fn = TESTS[name];
   if (!fn) { log("FAIL " + name + ": no such test"); return; }
   const p = world.getAllPlayers().find((x) => x.name === "Steve") || world.getAllPlayers()[0];
   if (!p) { log("FAIL " + name + ": no player"); return; }
-  fn(p).then(() => log("PASS " + name)).catch((e) => log("FAIL " + name + ": " + e + " " + String(e && e.stack ? e.stack : "").split("\n").slice(0, 3).join(" | ")));
+  fn(p, args).then(() => log("PASS " + name)).catch((e) => log("FAIL " + name + ": " + e + " " + String(e && e.stack ? e.stack : "").split("\n").slice(0, 3).join(" | ")));
 });

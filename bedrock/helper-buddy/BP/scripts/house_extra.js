@@ -7,6 +7,7 @@ import { BUNKER_VARIANTS, generateBunker } from "./house_bunker.js";
 import { MORE_TYPES, MORE_VARIANTS, generateMore, isMoreType } from "./house_more.js";
 import { MODELS, STATUE_TYPES, generateStatue, modelName } from "./house_statue.js";
 import { variantOf } from "./house_common.js";
+import { TYPES3, generateNew3, isNew3, variantCount3, variantName3 } from "./machines.js";
 const M = "minecraft:";
 const WOOD_IDS = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak"];
 export const TYPES = [
@@ -25,6 +26,7 @@ export const TYPES = [
     { id: "box", th: "บ้านทรงกล่อง (เลือกวัสดุได้อิสระ)" },
     ...MORE_TYPES,
     ...STATUE_TYPES,
+    ...TYPES3,
 ];
 /** Name of the chosen variant (for messages), or undefined when the type has only one look. */
 export function variantName(o) {
@@ -35,8 +37,12 @@ export function variantName(o) {
         return MORE_VARIANTS[o.type][v % MORE_VARIANTS[o.type].length];
     if (o.type === "statue")
         return modelName(o);
+    if (isNew3(o.type))
+        return variantName3(o);
     return undefined;
 }
+/** How many looks a type has. */
+export const looksOf = (type) => (isNew3(type) ? variantCount3(type) : isMoreType(type) ? MORE_VARIANTS[type].length : VARIANT_COUNT[type] ?? 1);
 export const VARIANT_COUNT = { underground: BUNKER_VARIANTS.length, statue: MODELS.length };
 export const MATS = [
     { id: "auto", th: "ตามประเภทบ้าน (แนะนำ)" },
@@ -1051,6 +1057,8 @@ export function generateExtra(o) {
         default:
             if (isMoreType(o.type))
                 return generateMore(o);
+            if (isNew3(o.type))
+                return generateNew3(o);
             return boxHouse(o, o.type);
     }
 }

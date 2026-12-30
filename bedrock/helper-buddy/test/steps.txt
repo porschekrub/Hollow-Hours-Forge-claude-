@@ -1,6 +1,13 @@
-# probe run
 tickingarea add circle 0 -60 0 4 hb
 gamerule domobspawning false
 wait 3
-scriptevent hhtest:probe -30 -50 -30
-expect 90 \[probe\] done
+scriptevent hhtest:spawn Steve 0.5 -60 0.5
+expect 20 \[hhtest\] spawned Steve
+effect Steve resistance 99999 4 true
+wait 2
+scriptevent helper:test words
+expect 15 \[test\] (PASS|FAIL) words
+scriptevent helper:test machines south
+expect 90 \[test\] (PASS|FAIL) machines
+scriptevent helper:test buildings
+expect 90 \[test\] (PASS|FAIL) buildings

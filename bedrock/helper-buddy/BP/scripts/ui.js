@@ -4,7 +4,7 @@ import { BOOK_ITEM, bringTo, cmdCome, cmdFight, cmdFood, cmdMine, cmdStop, cmdWo
 import { SPEED_NAMES, cancelJob, getJob, getLastOpts, isFreeBuild, jobProgress, makeHouseJob, missingText, requiredMaterials, saveJob, saveLastOpts, showOutline, startJob, transferMaterials, } from "./builder.js";
 import { describeHealth, feedFrom, foodValue, isFullHp, isKO } from "./combat.js";
 import { ORE_GROUPS } from "./data.js";
-import { MATS, ROOFS, SIZES, STYLES, TYPES, WOODS, houseName, variantName } from "./house_gen.js";
+import { MATS, ROOFS, SIZES, STYLES, TYPES, WOODS, houseFacts, houseName, looksOf, variantName } from "./house_gen.js";
 import { cancelMineJob, defaultTunnelY, describeMine, getMineJob, mineProgress } from "./minejob.js";
 import { ownedHelpers, rememberHelper } from "./registry.js";
 import { DEFAULT_NAME, getMode, getName, getOwnerName, getSettings, isOwner, modeLabel, refreshNameTag, saveSettings, setModeProp, setName, setOwner, } from "./state.js";
@@ -563,8 +563,9 @@ export async function confirmSite(p, h, opts) {
             opt.push(`§7• ${itemName(id)}: ${n.opt}`);
     }
     const body = [];
-    body.push(`§fแบบ: §d${houseName(house)}${variantName(house) ? " (" + variantName(house) + ")" : ""}§f • ${SIZES[house.size].th} • ${house.floors} ชั้น`);
-    body.push(`§fไม้: ${WOODS[house.wood].th} • หลังคา: ${ROOFS[house.roof]}`);
+    body.push(`§fแบบ: §d${houseName(house)}${variantName(house) ? " (" + variantName(house) + ")" : ""}§f${houseFacts(house)}`);
+    if (site.floorsCut)
+        body.push(`§eสูงได้แค่ ${house.floors} ชั้นตรงนี้ เพราะชนเพดานโลก§r`);
     body.push(`§fทั้งหมดประมาณ §e${total}§f บล็อก${site.clearCount ? ` §7(ต้องเคลียร์พื้นที่ ${site.clearCount} บล็อก)` : ""}`);
     const fillCount = site.fill.reduce((n, f) => n + f.n, 0);
     if (site.poolDropped)
@@ -641,7 +642,7 @@ export async function houseJobMenu(p, h) {
     const building = getMode(h) === "build";
     const mt = missingText(h, job, 10);
     const lines = [
-        `§fแบบ: §d${houseName(job.opts)}${variantName(job.opts) ? " (" + variantName(job.opts) + ")" : ""}§f • ${SIZES[job.opts.size].th} • ${job.opts.floors} ชั้น`,
+        `§fแบบ: §d${houseName(job.opts)}${variantName(job.opts) ? " (" + variantName(job.opts) + ")" : ""}§f${houseFacts(job.opts)}`,
         `§fความคืบหน้า: §e${jobProgress(h, job)}%`,
         building ? "§aกำลังสร้างอยู่" : "§7หยุดไว้ชั่วคราว",
     ];

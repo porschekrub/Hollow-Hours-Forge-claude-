@@ -59,6 +59,11 @@ export function bid(id) {
     return M + (IDS[n] ?? n);
 }
 
+/** The item that places a block, where it isn't the block itself (only matters when the player asks it to use real blocks). */
+const ITEMS = {
+    redstone_wire: "redstone", reeds: "sugar_cane", pumpkin_stem: "pumpkin_seeds", melon_stem: "melon_seeds", wheat: "wheat_seeds", carrots: "carrot", potatoes: "potato",
+    farmland: "dirt", water: "water_bucket", lava: "lava_bucket", unpowered_repeater: "repeater", unpowered_comparator: "comparator", wall_sign: "oak_sign", flower_pot: "flower_pot",
+};
 // ------------------------------------------------------------------ block states
 const OPP = { px: "nx", nx: "px", pz: "nz", nz: "pz", up: "down", down: "up" };
 export const St = {
@@ -103,6 +108,8 @@ export class Ctx {
             if (ex.opt !== undefined) e.opt = ex.opt;
             if (ex.tag) e.tag = ex.tag;
         }
+        if (e.item === undefined && ITEMS[e.id.slice(10)])
+            e.item = M + ITEMS[e.id.slice(10)];
         this.map.set(key(x, y, z), e);
     }
     has(x, y, z) { return this.map.has(key(x, y, z)); }
