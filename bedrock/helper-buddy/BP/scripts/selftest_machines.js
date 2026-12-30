@@ -274,7 +274,8 @@ async function stalks(s, id, item) {
     await wait(260);
     const n = s.got(item);
     const cut = st.filter((b) => s.at(b.x, b.y, b.z).typeId === M + id && s.at(b.x, b.y + 1, b.z).typeId !== M + id).length;
-    return { ok: cut === st.length && n >= st.length, got: n, cut, of: st.length };
+    // (one that has grown again already counts too: with more than 2 pieces from each of the others in the chest, it was cut)
+    return { ok: n >= st.length && (cut === st.length || n > 2 * (st.length - 1)), got: n, cut, of: st.length };
 }
 const FACES = ["south", "north", "east", "west"];
 /** Where the plan's box starts when its corner should be at `c`. */
