@@ -55,10 +55,17 @@ class Site {
     }
 }
 const log2 = (x) => console.warn("[test] trace " + x);
+world.afterEvents.entityDie.subscribe((ev) => { try { log2(`${ev.deadEntity.typeId} died: ${ev.damageSource.cause} ${ev.damageSource.damagingEntity?.typeId ?? ""}`); } catch { /* gone */ } });
+world.beforeEvents.entityRemove.subscribe((ev) => { const e = ev.removedEntity; if (/cow|zombie/.test(e.typeId)) log2(`${e.typeId} removed at ${JSON.stringify(e.location)}`); });
 const T = {
     async autodoor(s) {
         const cow = s.dim.spawnEntity(M + "cow", { ...center(s.w(2, 1, 0)) });
-        cow.nameTag = "t"; // named: it does not vanish far from the player
+        const seen = [];
+        for (let i = 0; i < 8; i++) {
+            seen.push(cow.isValid ? `${cow.location.x.toFixed(1)},${(cow.location.y - s.j.oy).toFixed(1)},${cow.location.z.toFixed(1)}` : "gone");
+            await wait(1);
+        }
+        log2("cow " + seen.join(" | "));
         await wait(8);
         const open = s.at(2, 1, 1).permutation.getState("open_bit");
         cow.remove();
@@ -95,8 +102,8 @@ const T = {
         put(c, 1, "dirt", 30);
         const before = `${s.at(0, 0, 1).typeId.slice(10)} ${s.at(0, 0, 3).typeId.slice(10)} lock ${s.at(0, 1, 1).permutation.getState("toggle_bit")}`;
         const tr = [];
-        for (let i = 0; i < 275; i++) {
-            await wait(4);
+        for (let i = 0; i < 340; i++) {
+            await wait(5);
             const now = `${count(s.at(0, 2, 1), "cobblestone")}/${count(s.at(0, 1, 1), "cobblestone")} ${s.at(0, 0, 1).typeId === M + "redstone_torch" ? "T" : "-"}${s.at(0, 1, 1).permutation.getState("toggle_bit") ? "L" : "-"}${s.at(0, 0, 3).typeId === M + "powered_repeater" ? "R" : "-"}${s.at(0, 2, 3).permutation.getState("redstone_signal")}`;
             if (now !== tr[tr.length - 1])
                 tr.push(now);
@@ -303,9 +310,9 @@ import { BlockVolume as BlockVolumeOf } from "@minecraft/server";
 /** Looks for a way to make the item filter work here: one lane, 40 stones, then nothing more. */
 export async function sortprobe(p, args, log) {
     const dim = p.dimension;
-    await Promise.all(["one", "both", "touch", "side", "step", "slow", "far"].map(async (kind, i) => {
-        dim.fillBlocks(new BlockVolumeOf({ x: -31 + i * 8, y: -21 + 12 * (i % 2), z: 59 }, { x: -24 + i * 8, y: -21 + 12 * (i % 2), z: 66 }), M + "stone");
-        const s = new Site(dim, { type: "sorter", size: 0 }, { x: -30 + i * 8, y: -20 + 12 * (i % 2), z: 60 }, "south");
+    await Promise.all(["one", "both"].map(async (kind, i) => {
+        dim.fillBlocks(new BlockVolumeOf({ x: -34 + i * 14, y: -21, z: 59 }, { x: -24 + i * 14, y: -21, z: 66 }), M + "stone");
+        const s = new Site(dim, { type: "sorter", size: 0 }, { x: -30 + i * 14, y: -20, z: 60 }, "south");
         await wait(20);
         const inv = s.at(0, 2, 1).getComponent("minecraft:inventory").container;
         const top = s.find("chest", 4);
@@ -313,13 +320,9 @@ export async function sortprobe(p, args, log) {
         if (kind !== "one") put(top, 1, "dirt", 30);
         const tr = [];
         const sig = (y, z) => s.at(0, y, z).permutation.getState("redstone_signal");
-        for (let t = 0; t < 800; t += 2) {
+        for (let t = 0; t < 1400; t += 2) {
             await wait(2);
-            if (t === 640) put(top, 0, "cobblestone", 5);
-            if (kind === "touch" && t % 10 === 0) s.set(-1, 2, 2, t % 20 ? "stone" : "air");
-            if (kind === "side" && t % 10 === 0) s.set(-1, 2, 2, t % 20 ? "redstone_block" : "air");
-            if (kind === "step" && t % 10 === 0) { const c = s.at(0, 2, 2); c.setPermutation(c.permutation.withState("output_subtract_bit", !c.permutation.getState("output_subtract_bit"))); }
-            if (kind === "slow" && t % 10 === 0) { const it = inv.getItem(1); inv.setItem(1, it); }
+            if (t === 1200) put(top, 0, "cobblestone", 5);
             const now = `${count(s.at(0, 2, 1), "cobblestone")}/${count(s.at(0, 1, 1), "cobblestone")}${s.at(0, 1, 1).permutation.getState("toggle_bit") ? "L" : "-"}${s.at(0, 0, 1).typeId === M + "redstone_torch" ? "T" : "-"}${s.at(0, 0, 3).typeId === M + "powered_repeater" ? "R" : "-"}${sig(2, 3)}${sig(1, 4)}`;
             if (now !== tr[tr.length - 1]?.slice(tr[tr.length - 1].indexOf(":") + 1)) tr.push(t + ":" + now);
         }

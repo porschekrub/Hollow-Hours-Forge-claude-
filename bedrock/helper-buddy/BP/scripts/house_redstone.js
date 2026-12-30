@@ -540,7 +540,23 @@ export function itemSorter(o) {
     }
     for (let y = 0; y < 3; y++) ctx.put(n, y, 1, st, 1);
     ctx.put(n, 3, 1, M + "chest", 5, St.f("nz")); // what no filter takes
-    ctx.put(0, 4, 1, M + "chest", 5, St.f("nz")); // put things to sort here
+    // Bedrock: a filter's comparator only notices what was taken out once the line above it is empty for a moment. So
+    // things come in through a hopper that a slow clock stops and starts: three things, then a gap.
+    ctx.put(-1, 4, 1, M + "chest", 5, St.f("nz")); // put things to sort here
+    ctx.put(-1, 3, 1, M + "hopper", 4, St.f("px"));
+    for (let y = 0; y < 3; y++) ctx.put(-1, y, 1, st, 1);
+    for (let x = -3; x <= -2; x++)
+        for (let z = 1; z <= 3; z++) ctx.put(x, 2, z, st, 2);
+    for (let y = 0; y < 2; y++)
+        for (const [x, z] of [[-3, 1], [-3, 3], [-2, 3], [-2, 1]]) ctx.put(x, y, z, st, 1);
+    ctx.put(-2, 3, 1, st, 3); // powered by the clock, holds the hopper
+    ctx.put(-2, 3, 2, M + "repeater", 5, St.repeater("nz", 4));
+    ctx.put(-2, 3, 3, M + "comparator", 5, St.comparator("nz", true));
+    ctx.put(-3, 3, 1, M + "redstone_wire", 5);
+    ctx.put(-3, 3, 2, M + "repeater", 5, St.repeater("pz", 4));
+    ctx.put(-3, 3, 3, M + "redstone_wire", 5);
+    ctx.put(-2, 3, 4, M + "redstone_block", 6);
+    ctx.put(-2, 2, 4, st, 2);
     let p = Gen.finalize(ctx, W, D, Base.of().fill(st).door(n));
     p.stock = stock;
     return p;
