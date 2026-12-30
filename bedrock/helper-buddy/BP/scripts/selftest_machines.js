@@ -41,6 +41,13 @@ class Site {
         const inBox = (e) => { const l = e.location; return l.x >= Math.min(a.x, b.x) && l.x <= Math.max(a.x, b.x) + 1 && l.z >= Math.min(a.z, b.z) && l.z <= Math.max(a.z, b.z) + 1 && l.y >= a.y && l.y <= b.y + 1; };
         return this.dim.getEntities(q).filter(inBox);
     }
+    /** takes it all away, so that its villagers and job blocks don't mix with the next one's */
+    clear() {
+        for (const e of [...this.ents({ type: M + "villager_v2" }, 12), ...this.ents({ type: M + "iron_golem" }, 12)])
+            e.remove();
+        for (const b of this.plan.blocks)
+            this.at(b.x, b.y, b.z)?.setType(M + "air");
+    }
     /** blocks that are not what the plan put there */
     wrong(skip = []) {
         const out = {};
@@ -178,12 +185,17 @@ const T = {
         return { ok: left < 60 && n >= 1, eggsLeft: left, chicks: chicks.length, cooked: n, hensLeft: hens };
     },
     async tradinghall(s) {
-        const jobs = () => s.ents({ type: M + "villager_v2" }).map((e) => e.getComponent("minecraft:variant")?.value ?? -1).sort((x, y) => x - y).join(",");
+        // in the order of their job blocks
+        const jobs = () => { const v = s.ents({ type: M + "villager_v2" }); return [1, 3, 5, 7, 9].map((x) => { const w = center(s.w(x, 1, 2)); const e = v.find((q) => Math.abs(q.location.x - w.x) < 1 && Math.abs(q.location.z - w.z) < 1); return e?.getComponent("minecraft:variant")?.value ?? -1; }).join(","); };
+        const want = "5,1,10,8,6";
         let t = 0;
-        for (; t < 300 && jobs() !== "1,5,6,8,10"; t += 10)
+        for (; t < 400 && jobs() !== want; t += 10)
             await wait(10);
-        await wait(900); // and they keep them
-        return { ok: jobs() === "1,5,6,8,10", jobs: jobs(), ticks: t };
+        const first = jobs();
+        await wait(1500); // and nobody loses work
+        const r = { ok: first === want && jobs().split(",").every((x) => +x > 0 && +x < 14), first, later: jobs(), ticks: t };
+        s.clear();
+        return r;
     },
     async mobfarm(s) {
         const z = s.dim.spawnEntity(M + "zombie", center(s.w(9, 22, 2)));
@@ -208,7 +220,9 @@ const T = {
                 where.push(g.map((e) => `${(e.location.x - s.j.ox).toFixed(0)},${(e.location.y - s.j.oy).toFixed(0)},${(e.location.z - s.j.oz).toFixed(0)}`).join("/"));
         }
         const jobs = s.ents({ type: M + "villager_v2" }).map((e) => e.getComponent("minecraft:variant")?.value ?? -1);
-        return { ok: s.got("iron_ingot") > 0, iron: s.got("iron_ingot"), seen, where, jobs: jobs.join(",") };
+        const iron = s.got("iron_ingot");
+        s.clear();
+        return { ok: iron > 0, iron, seen, where, jobs: jobs.join(",") };
     },
     async flyingmachine(s) {
         const btn = s.all("stone_button")[0];

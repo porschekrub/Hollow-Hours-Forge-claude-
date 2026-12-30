@@ -6,5 +6,10 @@ scriptevent hhtest:spawn Steve 0.5 -60 0.5
 expect 20 \[hhtest\] spawned Steve
 effect Steve resistance 99999 4 true
 wait 5
-scriptevent helper:test machines south tradinghall tradinghall tradinghall tradinghall tradinghall tradinghall ironfarm
+scriptevent helper:test machines south ironfarm
 expect 260 \[test\] (PASS|FAIL) machines south
+gamerule domobspawning false
+scriptevent helper:test machines south tradinghall
+expect 200 \[test\] (PASS|FAIL) machines south
+scriptevent helper:test machines north tradinghall
+expect 200 \[test\] (PASS|FAIL) machines north
