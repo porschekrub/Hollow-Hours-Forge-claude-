@@ -1,4 +1,5 @@
 // Multi-step orders: "ตัดไม้ 20 ท่อน แล้วขุดทราย 64 ก้อน แล้วเอามาให้" becomes a list of steps run one after another.
+import { startWreck, wreckBusy } from "./wreck.js";
 import { system, world } from "@minecraft/server";
 import { getJob, makeHouseJob, startJob } from "./builder.js";
 import { foodValueId, isKO } from "./combat.js";
@@ -155,6 +156,10 @@ export function houseStep(p, opts) {
     return { k: "house", label: `สร้าง${houseName(job.opts).split(" (")[0]}`, job };
 }
 // ------------------------------------------------------------------ running
+/** Planting, tearing down, breaking blocks as one step of a plan. */
+export function wreckStep(it) {
+    return { k: it.k, wreck: it, label: it.k === "planttree" ? `ปลูกต้นไม้ ${it.n} ต้น` : it.k === "wreck" ? "รื้อสิ่งก่อสร้าง" : it.name ? `ทุบ${it.name} ${it.n} บล็อก` : "ทุบบล็อก" };
+}
 export function startPlan(p, h, steps) {
     endTask(h);
     rt(h).target = undefined;
@@ -318,6 +323,15 @@ function beginStep(h, plan) {
             instant = true;
             break;
         }
+        case "planttree":
+        case "wreck":
+        case "breakblocks":
+            if (!p) {
+                instant = true;
+                break;
+            }
+            startWreck(h, p, s.wreck);
+            break;
         case "goto":
             setGoto(h, s.pos, s.dim ?? h.dimension.id);
             break;
@@ -423,6 +437,11 @@ export function tickPlan(h, tick) {
             break;
         case "house":
             done = age > 40 && !getJob(h);
+            break;
+        case "planttree":
+        case "wreck":
+        case "breakblocks":
+            done = age > 2 && !wreckBusy(h);
             break;
         case "goto":
             done = !rt(h).gotoPos && age > 2;

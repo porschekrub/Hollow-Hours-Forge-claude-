@@ -5,6 +5,7 @@ import { getContainer, updateHandDisplay } from "./storage.js";
 import { damageTool, enchantLevel, toolInfo } from "./tools.js";
 import { dist, distXZ, tellOwner } from "./util.js";
 import { report } from "./progress.js";
+import { act } from "./anim.js";
 // The entity really has 1000 + its visible health. Everything above 1000 is the "visible" health, so the
 // helper can be knocked out at 0 but can never actually die.
 export const HP_BASE = 0; // (unused since v1.4: health is kept in a dynamic property)
@@ -409,7 +410,7 @@ export function scanThreats(h) {
             list = [];
         }
         for (const e of list) {
-            if (!canTarget(h, e, false))
+            if (!canTarget(h, e, false) || e.hasTag("helper_farm")) // the farms' own creatures
                 continue;
             const d = dist(e.location, h.location);
             if (d < bd) {
@@ -570,7 +571,7 @@ export function tickCombat(h) {
     catch {
         /* ignore */
     }
-    setWorking(h, true);
+    act(h, "attack");
     swingUntil.set(h.id, now + 6);
     r.attackCd = creeper ? 7 : 12;
     return true;

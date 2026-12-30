@@ -358,7 +358,7 @@ const NATURAL_EXTRA = new Set([
     "minecraft:red_mushroom_block", "minecraft:pale_moss_block", "minecraft:mangrove_roots", "minecraft:muddy_mangrove_roots",
     "minecraft:bee_nest",
 ]);
-function isNatural(b, trees) {
+export function isNatural(b, trees) {
     if (b.isAir)
         return true;
     const id = b.typeId;
@@ -957,7 +957,7 @@ export function tickBuild(h, owner) {
                 }
             }
             face(h, { x: w.x + 0.5, y: w.y + 0.5, z: w.z + 0.5 });
-            setWorking(h, true);
+            setWorking(h, true, "build");
             c.swingUntil = now + 6;
         }
         if (c.clearIdx >= c.clear.length) {
@@ -1097,7 +1097,7 @@ export function tickBuild(h, owner) {
         j.placed = (j.placed ?? 0) + 1;
         c.acc -= 1;
         face(h, cc);
-        setWorking(h, true);
+        setWorking(h, true, "build");
         c.swingUntil = now + 8;
         try {
             dim.playSound(placeSound(b.id), cc, { volume: 0.7, pitch: 0.9 + Math.random() * 0.2 });
@@ -1112,16 +1112,14 @@ export function tickBuild(h, owner) {
         c.acc = 1;
     saveIfNeeded(h, j);
 }
-/** Where its last finished build stands, so "รื้อบ้านที่สร้าง" knows what to take down. */
-function rememberBuilt(h, j, plan) {
-    let a, z;
-    for (const b of plan.blocks) {
-        const w = toWorld(j, b.x, b.y, b.z);
-        a = a ? { x: Math.min(a.x, w.x), y: Math.min(a.y, w.y), z: Math.min(a.z, w.z) } : w;
-        z = z ? { x: Math.max(z.x, w.x), y: Math.max(z.y, w.y), z: Math.max(z.z, w.z) } : w;
-    }
-    if (a)
-        h.setDynamicProperty("h:lastBuilt", JSON.stringify({ d: h.dimension.id, a, z }));
+/** What it built last, so "รื้อบ้านที่สร้าง" takes down exactly that. */
+function rememberBuilt(h, j) {
+    h.setDynamicProperty("h:lastBuilt", JSON.stringify({ dim: h.dimension.id, opts: j.opts, ox: j.ox, oy: j.oy, oz: j.oz, facing: j.facing }));
+}
+/** Every block of a remembered build: where it is and what was put there. */
+export function planCells(last) {
+    const plan = generateHouse(last.opts);
+    return plan.blocks.map((b) => ({ ...toWorld(last, b.x, b.y, b.z), id: b.id }));
 }
 const lastSave = new Map();
 function saveIfNeeded(h, j) {
@@ -1153,7 +1151,7 @@ function finish(h, j, owner) {
     }
     const plan = generateHouse(j.opts);
     finishPlan(dim, j, plan);
-    rememberBuilt(h, j, plan);
+    rememberBuilt(h, j);
     const machine = isMachineType(j.opts.type);
     tellOwner(owner, getName(h), `§a§lสร้าง${houseName(j.opts).split(" (")[0]}เสร็จแล้ว!§r ${machine ? "" : "ขอให้มีความสุขกับที่ใหม่นะครับ"}`);
     if (USAGE[j.opts.type])

@@ -117,7 +117,10 @@ export function skyscraper(o) {
     for (let y = R + 1; y <= R + 3; y++) ctx.put(W - 2, y, D - 2, M + "iron_bars", 3);
     ctx.put(W - 2, R + 4, D - 2, M + "end_rod", 4, St.f("up"));
     let topF = lift.floors[N - 1];
-    for (let y = topF + 1; y <= R; y++) ctx.put(1, y, D - 2, M + "ladder", 4, St.f("px"));
+    for (let y = topF + 1; y <= R; y++) {
+        ctx.put(0, y, D - 2, frame, 1); // ladders don't hang on glass here
+        ctx.put(1, y, D - 2, M + "ladder", 4, St.f("px"));
+    }
     // the entrance: door, step, a canopy
     for (let y = 1; y <= 2; y++) ctx.del(c, y, 0);
     Gen.door(ctx, wd, c, 1, 0, "pz");
@@ -177,7 +180,10 @@ export function elevatorTower(o) {
     ctx.put(c, 0, -1, M + "stone_brick_stairs", 1, St.fh("pz", "bottom"));
     elevator(ctx, wd, lift, glass);
     // a ladder from the top floor to the roof
-    for (let y = top + 1; y <= R; y++) ctx.put(1, y, 1, M + "ladder", 4, St.f("pz"));
+    for (let y = top + 1; y <= R; y++) {
+        ctx.put(1, y, 0, wall, 1); // ladders don't hang on glass here
+        ctx.put(1, y, 1, M + "ladder", 4, St.f("pz"));
+    }
     if (notOff(o.light))
         for (const f of lift.floors) ctx.put(W - 2, f + 4, 1, M + "lantern", 4, St.hanging(true));
     return Gen.finalize(ctx, W, D, Base.of().door(c).fill(M + "stone_bricks"));

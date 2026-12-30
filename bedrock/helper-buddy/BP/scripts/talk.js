@@ -1,12 +1,12 @@
-import { cmdCancel, cmdCome, cmdFight, cmdFood, cmdGather, cmdGiveBack, cmdMine, cmdRename, cmdResume, cmdStop, cmdWork, giveBook, say, statusLines, } from "./actions.js";
-import { houseStep, mineStep, ownerHome, startPlan, workStep } from "./plan.js";
+import { cmdCancel, cmdCome, cmdFight, cmdFood, cmdGather, cmdGiveBack, cmdMine, cmdRename, cmdResume, cmdSit, cmdStop, cmdWork, giveBook, say, statusLines, } from "./actions.js";
+import { houseStep, mineStep, ownerHome, startPlan, workStep, wreckStep } from "./plan.js";
 import { getLastOpts } from "./builder.js";
 import { LEVEL_HOWTO, describeHealth, effHp, getLevel, isFullHp, isKO, levelText, maxHp } from "./combat.js";
 import { ORE_GROUPS } from "./data.js";
 import { MATS, ROOFS, SIZES, STYLES, TYPES, WOODS, houseFacts, houseName, looksOf, variantName } from "./house_gen.js";
 import { MAX_FLOORS, THEMES } from "./house_design.js";
 import { SONGS, SONG_WORDS } from "./house_redstone.js";
-import { NOT_HERE, isMachineType, isNew3, settleLook } from "./machines.js";
+import { NOT_HERE, TYPES3, isMachineType, isNew3, settleLook } from "./machines.js";
 import { MODELS } from "./house_statue.js";
 import { lastHelper, ownedHelpers, rememberHelper } from "./registry.js";
 import { getHome, getMode, getName, getSettings, modeLabel, saveSettings } from "./state.js";
@@ -15,6 +15,10 @@ import { world } from "@minecraft/server";
 import { VERSION } from "./version.js";
 import { ORDER_KEYS, fixTypos } from "./nlu.js";
 import { smallTalk } from "./chat.js";
+import { feelingLine, characterIn, hear, hearWords, setCharacter, takesOrder } from "./mood.js";
+import { OUTFITS, changeOutfit, outfitIn } from "./looks.js";
+import { wreckIn } from "./wreck.js";
+import { act } from "./anim.js";
 import { attackOf, speedOf, cmdAttack, cmdSpeed } from "./attack.js";
 // ------------------------------------------------------------------ text helpers
 const PARTICLES = /(?:^|(?<=\s))(?:ครับผม|ครับ|ค่ะ|คะ|นะครับ|นะคะ|นะจ๊ะ|นะจ้ะ|จ้า|จ้ะ|จ๊ะ|ด้วยนะ|หน่อยนะ|หน่อย|เถอะ|เถิด|ซิ|สิ(?!บ)|นะ|เลยนะ|ละ|ล่ะ)(?=\s|$)|(?:ครับผม|ครับ|ค่ะ|คะ|นะครับ|นะคะ|นะจ๊ะ|จ้า|จ้ะ|จ๊ะ|หน่อยนะ|หน่อย|เถอะ|ซิ|นะ|ล่ะ)$/g;
@@ -646,6 +650,22 @@ export function parseTalk(raw, noFix = false) {
         return { k: "help" };
     if (has(t, "ยกเลิก", "cancel", "abort"))
         return { k: "cancel" };
+    // 3.0: its character, its clothes, trees, tearing down
+    const ch = characterIn(t);
+    if (ch)
+        return ch;
+    if (!has(t, "หยุด", "เลิก", "อย่า", "ห้าม", "ไม่ต้อง", "stop", "don't", "dont")) {
+        const wr = wreckIn(t, numify(t), blockIn(t), extractQty(t).n);
+        if (wr)
+            return wr;
+        const of = outfitIn(t);
+        if (of !== undefined && !BUILD_VERB.test(t.replace(/ทำตัว/g, "")))
+            return { k: "outfit", which: of };
+    }
+    if (/^(นั่ง|นั่งลง|นั่งรอ|นั่งพัก|sit|sit down)( ?(ตรงนี้|ก่อน|รอ|here))?$/.test(t))
+        return { k: "sit" };
+    if (/(เต้น|dance)/.test(t) && !BUILD_VERB.test(t))
+        return { k: "dance" };
     if (has(t, "อีกที", "อีกรอบ", "อีกครั้ง", "ซ้ำ", "ทำอีก", "again", "repeat", "one more time"))
         return { k: "repeat" };
     if (has(t, "ทำต่อ", "สร้างต่อ", "ขุดต่อ", "ทำงานต่อ", "continue", "resume", "กลับไปทำงาน"))
@@ -811,21 +831,24 @@ export function mergeHouse(h, said) {
 export const HELP_TEXT = [
     `§l§6สิ่งที่สั่งผมได้ (พิมพ์เป็นประโยคธรรมดาได้เลย):§r §8v${VERSION}`,
     "§e• ไปขุดแร่ §7| ขุดเฉพาะเพชรกับเหล็ก | ขุดเหล็ก 10 ก้อน | ขุดทุกแร่",
-    "§e• ไปตัดไม้ §7| ตัดไม้ 30 ท่อน | ตัดไม้ 5 ต้น",
-    "§e• เก็บบล็อก §7| ขุดทราย 2 กอง | เก็บดิน 64 | ขุดหิน | เก็บกรวด | ดินเหนียว",
-    "§e• หาอาหาร §7| ล่าวัว 3 ตัว | เก็บเกี่ยวผัก | ทำอาหาร (ใช้ถ่านหิน) | กินอาหาร",
+    "§e• ไปตัดไม้ §7| ตัดไม้ 30 ท่อน | §eปลูกต้นไม้ 5 ต้น§7 (ใช้ต้นกล้าในกระเป๋าผม)",
+    "§e• เก็บบล็อก §7| ขุดทราย 2 กอง | เก็บดิน 64 | เก็บไม้ไผ่ 64",
+    "§e• หาอาหาร §7| ล่าวัว 3 ตัว | เก็บเกี่ยวผัก | ทำอาหาร | กินอาหาร",
     "§e• สร้างเหมือง §7เช่น \"สร้างเหมือง ลึก 40 ยาว 30\" \"สร้างเหมืองหาเหล็ก\"",
-    "§e• สร้างบ้าน §7เช่น \"สร้างบ้านโมเดิร์นหลังใหญ่ 3 ชั้น มีสระ\" \"บ้านใต้ดิน 2 ชั้น\" \"ปราสาทหินใหญ่\" \"บ้านต้นไม้\" \"หอคอย\" \"อิกลู\" \"ปิรามิด\" \"บ้านทะเลทราย\" \"บ้านหินสีเทา\"",
-    "§e• §lใหม่ v1.6§r§e สร้างได้หลายแบบ (สุ่มแบบให้ทุกครั้ง): §7บ้านใต้ดิน/บังเกอร์ (ทหาร โถงถ้ำ ห้องนิรภัย ไซโล) • คุก • โรงแรม • โรงเรียน • โรงพยาบาล • ห้องสมุด • โบสถ์/วัด • โรงนา/คอกม้า • ตลาด/ร้านค้า\n§7รูปปั้น: \"สร้างรูปปั้นครีปเปอร์\" (ครีปเปอร์ สตีฟ ซอมบี้ หมู แมว หัวใจ ดาบ ต้นไม้ เพชร เห็ด ดาว มนุษย์หิมะ) • \"สร้างประตูเนเธอร์\" (ต้องส่งออบซิเดียน 10 + เหล็กไฟให้)\n§7เลือกแบบเอง: \"บังเกอร์ทหาร\" \"บ้านใต้ดินแบบถ้ำ\" \"ห้องนิรภัย\" หรือ \"แบบที่ 2\" • ขุดไม้ไผ่: \"เก็บไม้ไผ่ 64\"",
-    "§e• มานี่ §7| §eตามมา §7| §eรอตรงนั้น §7| §eรอ 30 วินาที §7| §eไปที่ 100 64 -50 §7| §eกลับบ้าน",
-    "§e• เอาของมาให้ §7| §eเก็บเข้าหีบ §7| §eช่วยสู้ §7| §eไม่ต้องสู้ §7| §eเฝ้าตรงนี้ §7| §eช่วยด้วย!",
+    "§e• สร้างบ้าน §7\"สร้างบ้าน\" (สุ่มจาก 21 สไตล์ ไม่ซ้ำ) \"บ้านญี่ปุ่น\" \"บ้านโมเดิร์น 5 ชั้น มีสระ\" \"บ้านสำหรับ 5 คน\" \"ปราสาทหินใหญ่\" \"บ้านใต้ดิน\" \"คุก\" \"โรงแรม\"",
+    "§e• §lใหม่ 3.0§r§e อาคาร: §7บ้านลับ (ห้องลับหลังชั้นหนังสือ) • บ้านมีเบสเมนต์ • ธนาคาร • บ้านเก็บของ • ตึกระฟ้า • ลิฟต์น้ำ • กังหันลม • เรือโจรสลัด",
+    `§e• §lใหม่ 3.0§r§e เครื่อง redstone: §7${TYPES3.filter((x) => isMachineType(x.id)).map((x) => x.th.split(" (")[0]).join(" • ")}`,
+    "§7(บอกขนาดได้ เช่น \"เครื่องคัดแยก 8 ช่อง\" \"เครื่องเล่นเพลงจิงเกิลเบล\")",
+    "§e• รื้อบ้านที่สร้าง §7| มองที่บ้านแล้วพิมพ์ \"รื้อบ้านนี้\" | ทุบบล็อกนี้ | ทุบหินทราย 20",
+    "§e• เปลี่ยนชุด §7| ใส่ชุดนินจา | มีชุดอะไรบ้าง §e• §7นิสัยขี้อ้อน | รู้สึกยังไง | ห้ามงอน | อย่าแกล้ง | เต้น",
+    "§e• มานี่ §7| §eตามมา §7| §eรอตรงนั้น §7| §eนั่ง §7| §eรอ 30 วินาที §7| §eไปที่ 100 64 -50 §7| §eกลับบ้าน",
+    "§e• เอาของมาให้ §7| §eเก็บเข้าหีบ §7| §eช่วยสู้ §7| §eไม่ต้องสู้ §7| §eเฝ้าตรงนี้ §7| §eช่วยด้วย! §7| §eทำงานเร็วๆ",
     "§e• สถานะ §7| §eเลเวล §7| §eทำต่อ §7| §eยกเลิก §7| §eเปลี่ยนชื่อเป็น ...",
     "§6§lสั่งหลายอย่างต่อกันได้§r ด้วยคำว่า §eแล้ว / จากนั้น / then§r เช่น",
-    "§7\"ตัดไม้ 20 ท่อน แล้วขุดหิน 64 ก้อน แล้วเอามาให้\"  \"หาอาหาร แล้วกลับมาหาเรา\"",
-    "§7\"ขุดเพชรจนกระเป๋าเต็ม แล้วเก็บเข้าหีบ\"  \"ไปที่ 120 70 -30 แล้วเก็บทราย 64\"",
+    "§7\"ตัดไม้ 20 ท่อน แล้วขุดหิน 64 ก้อน แล้วเอามาให้\"  \"ขุดเพชรจนกระเป๋าเต็ม แล้วเก็บเข้าหีบ\"",
 ].join("\n");
 const LAST_ORDER = new Map();
-const NOT_ORDERS = ["help", "status", "level", "hello", "thanks", "hungry", "book", "name", "repeat", "cancel", "resume"];
+const NOT_ORDERS = ["trait", "sulk", "pranks", "outfit", "dance", "help", "status", "level", "hello", "thanks", "hungry", "book", "name", "repeat", "cancel", "resume"];
 const THANKS = ["ยินดีครับ!", "เพื่อคุณ ผมทำได้ทุกอย่าง!", "ขอบคุณที่ชมครับ อิอิ", "งานสบายมากครับ!"];
 /** Executes what the player said to one helper. */
 export async function handleTalk(p, h, raw) {
@@ -834,6 +857,11 @@ export async function handleTalk(p, h, raw) {
         return;
     rememberHelper(p, h);
     p.sendMessage(`§7[คุณ → ${getName(h)}]§f ${text}`);
+    const w = hearWords(raw);
+    if (w.asks && ["unknown", "status", "hello", "fight"].includes(parseTalk(text).k)) {
+        say(p, h, feelingLine(h));
+        return;
+    }
     if (/(ตรงไหน|ที่ไหน|ยังไง|อย่างไร|ทำไม|เท่าไหร่|เท่าไร|ได้อย่างไร|where|how |what |why|\?)/.test(norm(text)) || /\?\s*$/.test(text)) {
         const kb = smallTalk(norm(text), chatContext(h));
         if (kb) {
@@ -854,12 +882,39 @@ export async function handleTalk(p, h, raw) {
     }
     if (!NOT_ORDERS.includes(first.k) && first.k !== "unknown")
         LAST_ORDER.set(h.id, text);
+    // what the words do to its feelings; in a bad mood it may turn down a job
+    if (hear(h, p, w, ["unknown", "thanks", "hello"].includes(first.k)))
+        return;
+    if (first.k !== "unknown" && !takesOrder(h, p, first.k, text, w))
+        return;
     if (await tryPlan(p, h, text))
         return;
     const it = first;
     switch (it.k) {
         case "gather":
             cmdGather(p, h, it.ids, it.name);
+            return;
+        case "trait":
+        case "sulk":
+        case "pranks":
+            setCharacter(h, p, it);
+            return;
+        case "outfit":
+            if (it.which === "?")
+                say(p, h, `ผมมี ${OUTFITS.length} ชุด: ${OUTFITS.map((o) => o[1].replace("ชุด", "")).join(" • ")} §7(สั่ง "ใส่ชุดนินจา" หรือ "เปลี่ยนชุด" ได้เลย)`);
+            else
+                say(p, h, `เปลี่ยนเป็น${changeOutfit(h, it.which)}แล้ว หล่อไหมล่ะ`);
+            return;
+        case "dance":
+            act(h, "dance");
+            return;
+        case "sit":
+            cmdSit(p, h);
+            return;
+        case "planttree":
+        case "wreck":
+        case "breakblocks":
+            startPlan(p, h, [wreckStep(it)]);
             return;
         case "findFood":
             cmdFood(p, h, it.o);
@@ -970,9 +1025,11 @@ export async function handleTalk(p, h, raw) {
             return;
         }
         case "hello":
+            act(h, "wave");
             say(p, h, `สวัสดีครับ! ตอนนี้ผมกำลัง ${modeLabel(getMode(h))} อยู่ เลือด ${Math.ceil(effHp(h))}/${maxHp(h)} (เลเวล ${getLevel(h)}) มีอะไรให้ช่วยไหม?`);
             return;
         case "thanks":
+            act(h, "yes");
             say(p, h, THANKS[Math.floor(Math.random() * THANKS.length)]);
             return;
         default: {
@@ -1084,7 +1141,7 @@ export function splitChain(raw) {
     }
     return merged;
 }
-const QUERY = ["help", "status", "level", "hello", "thanks", "hungry", "book", "name"];
+const QUERY = ["trait", "sulk", "pranks", "help", "status", "level", "hello", "thanks", "hungry", "book", "name"];
 const PLAN_ONLY = ["goto", "wait", "deposit", "eat", "cook", "guard"];
 /** Turns one order into a plan step (or undefined when it is not something to do). */
 function toStep(p, h, piece, it, index) {
@@ -1105,6 +1162,10 @@ function toStep(p, h, piece, it, index) {
         case "house": {
             return houseStep(p, mergeHouse(h, it.o));
         }
+        case "planttree":
+        case "wreck":
+        case "breakblocks":
+            return wreckStep(it);
         case "come":
         case "rescue":
             return { k: "come", label: "มาหาคุณ" };
@@ -1188,6 +1249,11 @@ async function handleTalkSingle(p, h, it) {
             return;
         case "help":
             p.sendMessage(HELP_TEXT);
+            return;
+        case "trait":
+        case "sulk":
+        case "pranks":
+            setCharacter(h, p, it);
             return;
         case "name":
             cmdRename(p, h, it.name);

@@ -54,6 +54,7 @@ class Site {
         return out;
     }
 }
+const log2 = (x) => console.warn("[test] trace " + x);
 const T = {
     async autodoor(s) {
         const cow = s.dim.spawnEntity(M + "cow", { ...center(s.w(2, 1, 0)) });
@@ -92,7 +93,14 @@ const T = {
         put(c, 0, "cobblestone", 30);
         put(c, 1, "dirt", 30);
         const before = `${s.at(0, 0, 1).typeId.slice(10)} ${s.at(0, 0, 3).typeId.slice(10)} lock ${s.at(0, 1, 1).permutation.getState("toggle_bit")}`;
-        await wait(1100);
+        const tr = [];
+        for (let i = 0; i < 275; i++) {
+            await wait(4);
+            const now = `${count(s.at(0, 2, 1), "cobblestone")}/${count(s.at(0, 1, 1), "cobblestone")} ${s.at(0, 0, 1).typeId === M + "redstone_torch" ? "T" : "-"}${s.at(0, 1, 1).permutation.getState("toggle_bit") ? "L" : "-"}${s.at(0, 0, 3).typeId === M + "powered_repeater" ? "R" : "-"}${s.at(0, 2, 3).permutation.getState("redstone_signal")}`;
+            if (now !== tr[tr.length - 1])
+                tr.push(now);
+        }
+        log2(tr.slice(0, 90).join(" | "));
         const k = ["cobblestone", "dirt"];
         const r = [0, 1].map((x) => [count(s.at(x, 1, 0), k[x]) + count(s.at(x, 1, 1), k[x]), count(s.at(x, 1, 0), k[1 - x]) + count(s.at(x, 1, 1), k[1 - x]), count(s.at(x, 2, 1), k[x])]);
         const st = [0, 1].map((x) => `${s.at(x, 0, 1).typeId.slice(10)} ${s.at(x, 0, 3).typeId.slice(10)} dust ${s.at(x, 2, 3).permutation.getState("redstone_signal")}/${s.at(x, 1, 4).permutation.getState("redstone_signal")} lock ${s.at(x, 1, 1).permutation.getState("toggle_bit")}`);
@@ -270,7 +278,7 @@ async function runAll(list, facing, layer, log) {
     const dim = world.getDimension("overworld");
     const res = await Promise.all(list.map(async (type, i) => {
         await wait(1 + i * 4);
-        const c = { x: -58 + (i % 5) * CELL, y: -44 + layer * 45, z: -58 + Math.floor(i / 5) * CELL };
+        const c = { x: -60 + (i % 5) * CELL, y: -44 + layer * 45, z: -60 + Math.floor(i / 5) * CELL };
         try {
             const opts = { type, size: 1, light: true, furniture: true, ...(T["opts_" + type] ?? {}) };
             dim.fillBlocks(new BlockVolumeOf({ x: c.x - 1, y: c.y - 1, z: c.z - 1 }, { x: c.x + 21, y: c.y - 1, z: c.z + 21 }), M + "stone");
@@ -301,7 +309,7 @@ export async function machines(p, args, log) {
 /** Every new building in every look: all blocks exist and stand where the plan puts them. */
 export async function buildings(p, args, log) {
     const dim = world.getDimension("overworld");
-    const c = { x: -58, y: 130, z: -58 };
+    const c = { x: -60, y: 130, z: -60 };
     const todo = [];
     for (const [type, n] of [["secrethouse", 3], ["basement", 3], ["storage", 2], ["bank", 2], ["skyscraper", 3], ["elevator", 2], ["windmill", 2], ["ship", 2]])
         for (let v = 0; v < n; v++)

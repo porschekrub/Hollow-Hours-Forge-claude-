@@ -361,7 +361,7 @@ export function beginBreak(h, t, b, axeByHand = false) {
     t.breakingId = b.typeId;
     t.progress = 0;
     t.need = Math.max(1, Math.round(plan.ticks / workMult(h)));
-    setWorking(h, true);
+    setWorking(h, true, kind === "pickaxe" ? "mine" : kind === "axe" ? "chop" : kind === "shovel" ? "dig" : "work");
     stopMoving(h);
     face(h, center(b.location));
     return true;

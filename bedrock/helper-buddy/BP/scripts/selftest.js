@@ -4,6 +4,7 @@ import { world, system } from "@minecraft/server";
 import { parseTalk } from "./talk.js";
 import { cmdAttack, cmdSpeed } from "./attack.js";
 import { machines, buildings } from "./selftest_machines.js";
+import { life } from "./selftest_life.js";
 import { speedLevel, getOwnerId, workMult } from "./state.js";
 
 const log = (s) => console.warn("[test] " + s);
@@ -12,6 +13,7 @@ function need(c, why) { if (!c) throw new Error(why); }
 const helperOf = (p) => p.dimension.getEntities({ type: "helper:helper", location: p.location, maxDistance: 32 }).find((h) => h.getDynamicProperty("h:owner") === p.id);
 
 const TESTS = {
+  async life(p) { const h = helperOf(p); need(h, "run 'helper' first"); await life(p, h, log); },
   machines: (p, arg) => machines(p, arg, log),
   buildings: (p, arg) => buildings(p, arg, log),
   async words() {

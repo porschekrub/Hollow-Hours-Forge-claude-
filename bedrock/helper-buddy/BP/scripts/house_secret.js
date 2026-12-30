@@ -155,7 +155,7 @@ export function secretHouse(o) {
     if (light) ceilingLights(ctx, 1, W - 2, 1, r - 1, H);
     // the hidden room
     basement(ctx, clear, W, D, yF, m.wall, m.floor, light);
-    for (let y = yF + 1; y <= -2; y++) ctx.put(dx, y, r + 1, m.wall, 1); // holds the ladder
+    for (let y = yF + 1; y <= -1; y++) ctx.put(dx, y, r + 1, m.wall, 1); // holds the ladder
     // the ladder shaft under the doorway, down to the hidden room
     for (let y = yF + 1; y <= 0; y++) ctx.put(dx, y, r, M + "ladder", 4, St.f("nz"), Ex.item(M + "ladder"));
     let y1 = yF + 1;

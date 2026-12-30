@@ -20,7 +20,9 @@ export const BUILDINGS = [
     ["skyscraper", "ตึกระฟ้า (มีลิฟต์น้ำ)"], ["elevator", "ลิฟต์น้ำ"], ["windmill", "กังหันลม"], ["ship", "เรือใบ/เรือโจรสลัด"],
 ];
 /** Machines that do not work on Bedrock (tested): the helper says so instead of building one that stands still. */
-export const NOT_HERE = {};
+export const NOT_HERE = {
+    flyingmachine: "เครื่องบินสไลม์แบบของ Java บินใน Bedrock ไม่ได้ครับ (ลูกสูบทำงานคนละแบบ ผมลองแล้วมันขยับทีเดียวแล้วหยุด) ลองเครื่องอื่นดูไหม เช่น เครื่องเล่นเพลง หรือเครื่องคัดแยกของ",
+};
 const MACHINE_IDS = new Set(MACHINES.map((m) => m[0]));
 const NEW3 = [...BUILDINGS, ...MACHINES];
 export const TYPES3 = NEW3.filter(([id]) => !NOT_HERE[id]).map(([id, th]) => ({ id, th }));
