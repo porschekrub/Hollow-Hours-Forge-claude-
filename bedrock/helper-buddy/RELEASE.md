@@ -2,7 +2,7 @@
 **Helper Buddy 3.1.0 สำหรับ Minecraft Bedrock** เปิดไฟล์ `.mcaddon` แล้วเกมจะติดตั้งให้เอง จากนั้นเปิดทั้งสองแพ็กในโลก ติดตั้งทับ 3.0 ได้เลย โลกเดิมกับผู้ช่วยตัวเดิมใช้ต่อได้
 
 **New in 3.1: the helper talks! / ใหม่ใน 3.1: ผู้ช่วยพูดออกเสียงแล้ว!**
-- 🔊 **@LINES@ recorded lines in Thai and English**: orders, building, fighting, moods, jokes and small talk. The voice is inside the pack, so it works any time, without internet and without a key. / **อัดไว้ @LINES@ ประโยค ทั้งไทยและอังกฤษ** อยู่ในแพ็กเลย เล่นได้ตลอด ไม่ต้องต่อเน็ต ไม่ต้องมี key
+- 🔊 **500 recorded lines in Thai and English**: orders, building, fighting, moods, jokes and small talk. The voice is inside the pack, so it works any time, without internet and without a key. / **อัดไว้ 500 ประโยค ทั้งไทยและอังกฤษ** อยู่ในแพ็กเลย เล่นได้ตลอด ไม่ต้องต่อเน็ต ไม่ต้องมี key
 - 🎚️ **Menu "เสียงพูด"**: loudness from 0 (off) to 100, Thai or English, and a normal, small or deep voice for each helper. / **เมนู "เสียงพูด"** ปรับดังเบาหรือปิด เลือกไทย/อังกฤษ เลือกเสียงปกติ เล็ก หรือทุ้มให้แต่ละตัว
 - 💬 **By words**: "ปิดเสียง", "เปิดเสียง", "เบาเสียง", "พูดอังกฤษ", "mute", "speak English". / **สั่งด้วยคำพูดก็ได้**
 - 📍 The voice comes from where the helper stands; far away (with the command book) it is softer. / เสียงมาจากตำแหน่งที่ผู้ช่วยยืน ถ้าอยู่ไกลจะเบาลง
