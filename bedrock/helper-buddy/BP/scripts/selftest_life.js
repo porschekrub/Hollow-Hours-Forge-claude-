@@ -21,6 +21,7 @@ export async function life(p, h, log) {
     setModeProp(h, "stay");
     await wait(5);
     act(h, "cheer");
+    await wait(2);
     const v = h.getProperty("helper:act");
     need(v > 0 && Object.values(MOVES).some((m) => m[0] === v), "act " + v);
     await wait(80);
@@ -31,6 +32,7 @@ export async function life(p, h, log) {
     f.mood = 20;
     saveFeelings(h);
     await handleTalk(p, h, "ใส่ชุดนินจา");
+    await wait(2);
     need(getSkin(h) === 7, "outfit " + getSkin(h));
     await handleTalk(p, h, "โง่จัง");
     need(f.mood < 20, "an insult does nothing: " + f.mood);

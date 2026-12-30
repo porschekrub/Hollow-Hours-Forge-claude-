@@ -43,6 +43,27 @@ anims = {k[len(P):]: v for k, v in anims.items()}
 out, names = {}, {}
 
 
+def at(ch, t):
+    ks = sorted((float(k), v) for k, v in ch.items())
+    return [np.interp(t, [k for k, _ in ks], [v[i] for _, v in ks]) for i in range(3)]
+
+
+for n, a in anims.items():
+    r = a["bones"].get("root", {})
+    # somersaults turn around the middle of the body, not around the feet (the head went through the ground)
+    if isinstance(r.get("rotation"), dict) and max(abs(v[0]) for v in r["rotation"].values()) > 300:
+        pos = r.get("position", {"0.0": [0, 0, 0]})
+        r["position"] = {}
+        for k in sorted({*r["rotation"], *pos}, key=float):
+            m, x = at(pos, float(k)), np.radians(at(r["rotation"], float(k))[0])
+            r["position"][k] = [round(m[0], 2), round(float(m[1] + 12 * (1 - np.cos(x))), 2), round(float(m[2] + 12 * np.sin(x)), 2)]
+        print("somersault:", n)
+# "boo": the arms go up and apart, like claws, not across the face
+for b in ("rightArm", "leftArm"):
+    for v in anims["boo"]["bones"][b]["rotation"].values():
+        v[2] = round(v[2] * float(np.cos(np.radians(v[0]))) * 0.8, 2)
+
+
 def mask(a):
     m = 0
     for b in a["bones"]:
