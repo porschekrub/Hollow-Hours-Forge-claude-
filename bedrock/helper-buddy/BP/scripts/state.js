@@ -1,4 +1,5 @@
 import { system } from "@minecraft/server";
+import { workLook } from "./anim.js";
 import { ORE_GROUPS } from "./data.js";
 import { findPlayerById, tellOwner } from "./util.js";
 export function defaultSettings() {
@@ -99,8 +100,11 @@ export function setAi(h, s) {
         /* ignore */
     }
 }
-export function setWorking(h, on) {
+/** `kind`: what it looks like it is doing (mine, chop, dig, build, plant, craft). */
+export function setWorking(h, on, kind) {
     const r = rt(h);
+    if (on || r.working)
+        workLook(h, on, kind);
     if (r.working === on)
         return;
     r.working = on;
@@ -144,6 +148,7 @@ export function modeLabel(m) {
         case "gather": return "§eเก็บบล็อก§r";
         case "food": return "§cหาอาหาร§r";
         case "goto": return "§bเดินทาง§r";
+        case "wreck": return "§6รื้อ/ปลูก§r";
     }
 }
 /** Where the helper was sent to work on its own (it stays within reach of this point). */

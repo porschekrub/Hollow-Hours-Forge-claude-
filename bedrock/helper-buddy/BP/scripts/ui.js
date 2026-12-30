@@ -4,19 +4,28 @@ import { BOOK_ITEM, bringTo, cmdCome, cmdFight, cmdFood, cmdMine, cmdStop, cmdWo
 import { SPEED_NAMES, cancelJob, getJob, getLastOpts, isFreeBuild, jobProgress, makeHouseJob, missingText, requiredMaterials, saveJob, saveLastOpts, showOutline, startJob, transferMaterials, } from "./builder.js";
 import { describeHealth, feedFrom, foodValue, isFullHp, isKO } from "./combat.js";
 import { ORE_GROUPS } from "./data.js";
-import { MATS, ROOFS, SIZES, STYLES, TYPES, WOODS, houseName, variantName } from "./house_gen.js";
+import { changeOutfit, getSkin, OUTFITS } from "./looks.js";
+import { SULK_NAMES, TRAITS, feelings, moodText, saveFeelings } from "./mood.js";
+import { BUILDINGS, MACHINES, NOT_HERE, isNew3, settleLook } from "./machines.js";
+import { THEMES } from "./house_design.js";
+import { MATS, ROOFS, SIZES, STYLES, TYPES, WOODS, houseFacts, houseName, looksOf, variantName } from "./house_gen.js";
 import { cancelMineJob, defaultTunnelY, describeMine, getMineJob, mineProgress } from "./minejob.js";
 import { ownedHelpers, rememberHelper } from "./registry.js";
 import { DEFAULT_NAME, getMode, getName, getOwnerName, getSettings, isOwner, modeLabel, refreshNameTag, saveSettings, setModeProp, setName, setOwner, } from "./state.js";
 import { countId, depositToContainers, getTool, giveAllToPlayer, giveToPlayer, nearbyContainers, playerContainer, setTool, storageSummary, usedSlots, } from "./storage.js";
 import { durabilityText } from "./tools.js";
 import { CONTRACT_ITEM, dist, itemName } from "./util.js";
-import { HELP_TEXT, applyHouseRel, handleTalk, norm, parseHouse, setHouseHooks } from "./talk.js";
+import { HELP_TEXT, applyHouseRel, handleTalk, mergeHouse, norm, parseHouse, setHouseHooks } from "./talk.js";
 import { VERSION } from "./version.js";
 import { endTask } from "./work.js";
 const busy = new Set();
 const lastOpen = new Map();
+/** The automatic test answers the menus itself (there is nobody to tap them). */
+export const FORMS = { answer: undefined };
+export const MENUS = { main: (p, h) => mainMenu(p, h), character: (p, h) => characterMenu(p, h, () => undefined), more: (p, h) => moreMenu(p, h, () => undefined) };
 async function showAction(p, f, tries = 6) {
+    if (FORMS.answer)
+        return FORMS.answer();
     for (let i = 0; i < tries; i++) {
         const r = await f.show(p);
         if (r.canceled && r.cancelationReason === FormCancelationReason.UserBusy) {
@@ -28,6 +37,8 @@ async function showAction(p, f, tries = 6) {
     return undefined;
 }
 async function showModal(p, f, tries = 6) {
+    if (FORMS.answer)
+        return FORMS.answer();
     for (let i = 0; i < tries; i++) {
         const r = await f.show(p);
         if (r.canceled && r.cancelationReason === FormCancelationReason.UserBusy) {
@@ -96,7 +107,7 @@ function makeForm(title, body) {
     const f = new ActionFormData().title(title).body(body);
     const acts = [];
     const btn = (text, icon, fn) => {
-        f.button(text, icon);
+        icon ? f.button(text, icon) : f.button(text);
         acts.push(fn);
     };
     const run = async (p) => {
@@ -120,7 +131,7 @@ function workButtons(p, h, btn, back) {
     if (job)
         btn(`งานสร้างบ้าน (${jobProgress(h, job)}%)\n§8สร้างต่อ / หยุด / ยกเลิก`, "textures/items/door_wood", () => houseJobMenu(p, h));
     else
-        btn("สร้างบ้าน\n§8เลือกแบบบ้านที่อยากได้", "textures/items/door_wood", () => houseDesignMenu(p, h));
+        btn("สร้างบ้าน/เครื่อง redstone\n§8บ้าน 21 สไตล์ ตึก เรือ ฟาร์มอัตโนมัติ", "textures/items/door_wood", () => buildMenu(p, h));
 }
 async function mainMenu(p, h) {
     const lines = statusLines(h, p);
@@ -140,6 +151,8 @@ async function mainMenu(p, h) {
         btn("§cให้อาหาร (รักษา)\n§8" + describeHealth(h).replace(/§./g, ""), "textures/items/bread", () => giveMenu(p, h, true, back));
     btn("กระเป๋าของผู้ช่วย\n§8ดู/รับของที่เก็บได้", "textures/blocks/chest_front", () => inventoryMenu(p, h));
     btn(getSettings(h).fight ? "ช่วยต่อสู้: §2เปิด\n§8กดเพื่อปิด" : "ช่วยต่อสู้: §4ปิด\n§8กดเพื่อเปิด", "textures/items/iron_sword", () => cmdFight(p, h, !getSettings(h).fight));
+    btn(`อารมณ์และชุด\n§8${moodText(h)}`, "textures/items/dye_powder_pink", () => characterMenu(p, h, back));
+    btn("งานอื่นๆ\n§8ปลูกต้นไม้ รื้อบ้าน นั่ง เต้น", "textures/blocks/sapling_oak", () => moreMenu(p, h, back));
     btn("ตั้งค่า\n§8เลือกแร่ ตั้งชื่อ ฯลฯ", "textures/ui/gear", () => settingsMenu(p, h));
     btn("ปลดผู้ช่วย\n§8คืนของทั้งหมดแล้วให้กลับบ้าน", "textures/ui/cancel", () => dismissMenu(p, h));
     await run(p);
@@ -190,6 +203,8 @@ async function remoteMenu(p, h, many) {
         say(p, h, "กำลังไปหาคุณครับ จะเดินตามไปนะ");
     });
     btn(getSettings(h).fight ? "ช่วยต่อสู้: §2เปิด\n§8กดเพื่อปิด" : "ช่วยต่อสู้: §4ปิด\n§8กดเพื่อเปิด", "textures/items/iron_sword", () => cmdFight(p, h, !getSettings(h).fight));
+    btn(`อารมณ์และชุด\n§8${moodText(h)}`, "textures/items/dye_powder_pink", () => characterMenu(p, h, back));
+    btn("งานอื่นๆ\n§8ปลูกต้นไม้ รื้อบ้าน นั่ง เต้น", "textures/blocks/sapling_oak", () => moreMenu(p, h, back));
     btn("ตั้งค่า", "textures/ui/gear", () => settingsMenu(p, h));
     if (many)
         btn("เลือกผู้ช่วยตัวอื่น", "textures/ui/arrow_dark_left_stretch", () => bookMenu(p));
@@ -455,6 +470,130 @@ async function dismissMenu(p, h) {
     }
     h.remove();
 }
+// ------------------------------------------------------------------ what to build (3.0)
+const OLD_TYPES = TYPES.filter((t) => !isNew3(t.id));
+/** Asks the helper for a build in words, the same way the chat does. */
+const order = (p, h, text) => handleTalk(p, h, text);
+export async function buildMenu(p, h) {
+    const back = () => buildMenu(p, h);
+    const { btn, run } = makeForm("สร้างอะไรดี?", "§7ผมจะสร้าง §eตรงหน้าคุณ§7 หันไปทางที่อยากได้ก่อนนะ\n§7หรือพิมพ์บอกก็ได้ เช่น \"สร้างบ้านญี่ปุ่น 2 ชั้น สำหรับ 4 คน\"");
+    btn("§2สุ่มบ้านให้เลย\n§821 สไตล์ ไม่ซ้ำหลังที่แล้ว", "textures/ui/refresh_light", () => designer(p, h, {}));
+    btn("เลือกสไตล์บ้าน\n§8ญี่ปุ่น โกธิค ซากุระ ลอฟท์ เห็ด ...", "textures/items/door_wood", () => themeMenu(p, h, back));
+    btn("ตึกและอาคาร\n§8บ้านลับ ธนาคาร ตึกระฟ้า เรือ ...", "textures/items/painting", () => typeMenu(p, h, BUILDINGS, "ตึกและอาคาร", back));
+    btn("เครื่อง redstone\n§8ฟาร์มอัตโนมัติ คัดแยกของ เพลง ...", "textures/items/redstone_dust", () => typeMenu(p, h, MACHINES, "เครื่อง redstone", back));
+    btn("แบบอื่นๆ + กำหนดเอง\n§8ปราสาท ใต้ดิน โรงแรม รูปปั้น วัสดุ ไม้ ...", "textures/items/iron_axe", () => houseDesignMenu(p, h));
+    btn("พิมพ์บอกเอง", "textures/items/book_writable", () => talkPrompt(p, h));
+    await run(p);
+}
+async function designer(p, h, o) {
+    saveLastOpts(h, { ...DEFAULT_HOUSE, porch: undefined, chimney: undefined, ...o, style: 4, speed: getLastOpts(h)?.speed ?? 1 });
+    await confirmSite(p, h, mergeHouse(h, { type: "standard", style: 4, ...o }));
+}
+async function themeMenu(p, h, back) {
+    const { btn, run } = makeForm("สไตล์บ้าน", "§7แต่ละครั้งผังบ้านจะไม่ซ้ำกัน");
+    THEMES.forEach((t, i) => btn(t.th, undefined, async () => {
+        const f = new ModalFormData().title(t.th);
+        f.dropdown("ขนาด", SIZES.map((s) => s.th.split(" (")[0]), { defaultValueIndex: 1 });
+        f.slider("จำนวนชั้น", 1, 20, { valueStep: 1, defaultValue: 2 });
+        f.slider("อยู่กี่คน (เตียงครบทุกคน, 0 = ตามปกติ)", 0, 20, { valueStep: 1, defaultValue: 0 });
+        f.toggle("สระว่ายน้ำ", { defaultValue: true });
+        f.submitButton("ถัดไป");
+        const r = await showModal(p, f);
+        if (!r || r.canceled || !r.formValues)
+            return;
+        const [size, floors, people, pool] = r.formValues;
+        await designer(p, h, { variant: i, size: Number(size), floors: Number(floors), people: Number(people) || undefined, pool: !!pool });
+    }));
+    btn("กลับ", "textures/ui/arrow_dark_left_stretch", back);
+    await run(p);
+}
+/** What can be asked for a machine: [question, smallest, largest, usual]. */
+const HOW_MANY = {
+    sorter: ["คัดแยกกี่ชนิด", 2, 16, 6], supersmelter: ["กี่เตา", 2, 16, 6], canefarm: ["อ้อยกี่ต้น", 3, 15, 8, 2], bamboofarm: ["ไผ่กี่ต้น", 3, 15, 8, 2], cactusfarm: ["กระบองเพชรกี่ต้น", 2, 14, 5],
+    fruitfarm: ["กี่ต้น", 2, 14, 6], cropfarm: ["กว้างกี่ช่อง", 3, 15, 9], honeyfarm: ["กี่รัง", 1, 6, 3], tradinghall: ["ชาวบ้านกี่คน", 2, 10, 5],
+};
+async function typeMenu(p, h, list, title, back) {
+    const { btn, run } = makeForm(title, "§7เลือกได้เลย ผมจะสร้างตรงหน้าคุณ (ไม่ต้องใช้บล็อก นอกจากจะเปิดไว้ในตั้งค่า)");
+    for (const [id, th] of list) {
+        if (NOT_HERE[id])
+            continue;
+        btn(th.replace(" (", "\n§8(").replace(/\)$/, ")"), undefined, async () => {
+            const looks = looksOf(id);
+            const hm = HOW_MANY[id];
+            const o = { type: id };
+            const names = id === "cropfarm" ? ["ปลูกรวมกัน", "ข้าวสาลี", "แครอท", "มันฝรั่ง"] : looks > 1 ? ["สุ่ม", ...Array.from({ length: looks }, (_, i) => variantName({ type: id, variant: i }))] : undefined;
+            const tall = id === "skyscraper" || id === "elevator";
+            if (names || hm || tall) {
+                const f = new ModalFormData().title(th.split(" (")[0]);
+                if (names)
+                    f.dropdown("แบบ", names, { defaultValueIndex: 0 });
+                if (hm)
+                    f.slider(hm[0], hm[1], hm[2], { valueStep: 1, defaultValue: hm[3] });
+                if (tall)
+                    f.slider("จำนวนชั้น", 2, 12, { valueStep: 1, defaultValue: 5 });
+                f.submitButton("ถัดไป");
+                const r = await showModal(p, f);
+                if (!r || r.canceled || !r.formValues)
+                    return;
+                const v = [...r.formValues];
+                if (names) {
+                    const k = Number(v.shift());
+                    if (k > 0)
+                        o.variant = k - 1;
+                }
+                if (hm)
+                    o.w = Number(v.shift()) + (hm[4] ?? 0);
+                if (tall)
+                    o.floors = Number(v.shift());
+            }
+            const opts = mergeHouse(h, o);
+            saveLastOpts(h, opts);
+            await confirmSite(p, h, opts);
+        });
+    }
+    btn("กลับ", "textures/ui/arrow_dark_left_stretch", back);
+    await run(p);
+}
+// ------------------------------------------------------------------ its character, clothes and little jobs (3.0)
+async function characterMenu(p, h, back) {
+    const f = feelings(h);
+    const ids = Object.keys(TRAITS);
+    const m = new ModalFormData().title("อารมณ์และชุด");
+    m.dropdown(`§fตอนนี้: §d${moodText(h)}§f • ชอบคุณ ${f.bond}/100\n§7คำชม ของขวัญ (ถือของแล้วกดที่ตัวผม) ทำให้อารมณ์ดี\n\n§fชุด`, OUTFITS.map((o) => o[1]), { defaultValueIndex: Math.min(getSkin(h), OUTFITS.length - 1) });
+    m.dropdown("นิสัย", ids.map((i) => TRAITS[i].th), { defaultValueIndex: Math.max(0, ids.indexOf(f.trait)) });
+    m.dropdown("งอนง่ายแค่ไหน §7(งอนแล้วอาจไม่ยอมทำงาน จนกว่าจะง้อ)", SULK_NAMES, { defaultValueIndex: f.sulk });
+    m.toggle("แกล้งเล่นได้ §7(แอบซ่อน หลอกผี กินเค้ก หยิบขนม)", { defaultValue: f.pranks });
+    m.submitButton("บันทึก");
+    const r = await showModal(p, m);
+    if (!r || r.canceled || !r.formValues || !h.isValid)
+        return;
+    const [skin, trait, sulk, pranks] = r.formValues;
+    f.sulk = Number(sulk);
+    f.pranks = !!pranks;
+    if (ids[Number(trait)] !== f.trait) {
+        f.trait = ids[Number(trait)];
+        f.mood = Math.max(f.mood, TRAITS[f.trait].base);
+    }
+    saveFeelings(h);
+    if (Number(skin) !== getSkin(h))
+        say(p, h, `เปลี่ยนเป็น${changeOutfit(h, Number(skin))}แล้ว หล่อไหมล่ะ`);
+    else
+        say(p, h, "จัดให้ตามนั้นครับ!");
+}
+async function moreMenu(p, h, back) {
+    const { btn, run } = makeForm("งานอื่นๆ", "§7สั่งด้วยคำพูดก็ได้เหมือนกัน");
+    btn("ปลูกต้นไม้\n§8ใช้ต้นกล้าในกระเป๋าผม", "textures/blocks/sapling_oak", () => order(p, h, "ปลูกต้นไม้ 5 ต้น"));
+    btn("รื้อหลังที่ผมสร้างล่าสุด\n§8เหมือนไม่เคยมีอะไรเกิดขึ้น", "textures/items/iron_pickaxe", async () => {
+        const f = new ActionFormData().title("รื้อเลยไหม?").body("ผมจะรื้อหลังที่สร้างล่าสุดออกทั้งหมด หีบกับถังผมไม่แตะ").button("§cรื้อเลย").button("ไม่ ยกเลิก");
+        const r = await showAction(p, f);
+        if (r?.selection === 0)
+            await order(p, h, "รื้อบ้านที่สร้าง");
+    });
+    btn("นั่งพัก", "textures/items/clock_item", () => order(p, h, "นั่ง"));
+    btn("เต้นให้ดูหน่อย", "textures/blocks/jukebox_top", () => order(p, h, "เต้น"));
+    btn("กลับ", "textures/ui/arrow_dark_left_stretch", back);
+    await run(p);
+}
 // ------------------------------------------------------------------ house
 const DEFAULT_HOUSE = {
     size: 1, floors: 2, style: 0, wood: 0, roof: 0, light: true, furniture: true, porch: true, chimney: true, pool: true, speed: 1,
@@ -464,26 +603,26 @@ export async function houseDesignMenu(p, h, presetText) {
     const last = { ...DEFAULT_HOUSE, ...(getLastOpts(h) ?? {}) };
     const f = new ModalFormData().title("ออกแบบบ้าน");
     f.textField("§e✎ พิมพ์บอกแบบบ้านที่อยากได้ (ไม่พิมพ์ก็ได้ ใช้ตัวเลือกด้านล่าง)§r\n§7ตัวอย่าง: บ้านใต้ดิน 2 ชั้น • ปราสาทหินใหญ่ • บ้านต้นไม้ไม้เบิร์ช • อิกลู • หอคอยสูง • บ้านโมเดิร์น 3 ชั้น มีสระ • บ้านทะเลทราย • ปิรามิด\n§7สิ่งที่พิมพ์จะ§aแทนที่§7ตัวเลือกด้านล่าง", "เช่น บ้านใต้ดิน 2 ชั้น", { defaultValue: presetText ?? "" });
-    f.dropdown("§7บ้านจะถูกสร้าง §eตรงหน้าคุณ§7 ให้หันหน้าไปทางที่อยากได้บ้านก่อนกดถัดไป§r\n\nประเภทบ้าน", TYPES.map((t) => t.th), { defaultValueIndex: Math.max(0, TYPES.findIndex((t) => t.id === last.type)) });
+    f.dropdown("§7บ้านจะถูกสร้าง §eตรงหน้าคุณ§7 ให้หันหน้าไปทางที่อยากได้บ้านก่อนกดถัดไป§r\n\nประเภทบ้าน", OLD_TYPES.map((t) => t.th), { defaultValueIndex: Math.max(0, OLD_TYPES.findIndex((t) => t.id === last.type)) });
     f.dropdown("วัสดุ (ใช้กับบ้านประเภทใหม่ๆ ไม่ใช่ 'บ้านทั่วไป')", MATS.map((m) => m.th), { defaultValueIndex: Math.min(last.mat ?? 0, MATS.length - 1) });
-    f.dropdown("ขนาดบ้าน", SIZES.map((s) => s.th), { defaultValueIndex: last.size });
-    f.slider("จำนวนชั้น (หอคอยจะคูณ 2)", 1, 3, { valueStep: 1, defaultValue: last.floors });
-    f.dropdown("สไตล์บ้าน (เฉพาะประเภท 'บ้านทั่วไป')", STYLES, { defaultValueIndex: last.style });
-    f.dropdown("ชนิดไม้ (พื้น ประตู เฟอร์นิเจอร์)", WOODS.map((w) => w.th), { defaultValueIndex: last.wood });
-    f.dropdown("หลังคา (เฉพาะ 'บ้านทั่วไป')", ROOFS, { defaultValueIndex: Math.min(last.roof, ROOFS.length - 1) });
-    f.toggle("ตะเกียงให้แสงสว่าง", { defaultValue: last.light });
-    f.toggle("ของใช้ในบ้าน (เตาเผา หีบ ทั่ง โต๊ะร่ายมนตร์ เตียง ฯลฯ)", { defaultValue: last.furniture });
-    f.toggle("ทางเข้าหน้าบ้าน (บันได กันสาด เสาไฟ)", { defaultValue: last.porch });
-    f.toggle("ปล่องไฟ (บ้านคันทรี/ยุคกลาง)", { defaultValue: last.chimney });
+    f.dropdown("ขนาดบ้าน", SIZES.map((s) => s.th), { defaultValueIndex: last.size ?? 1 });
+    f.slider("จำนวนชั้น (หอคอยจะคูณ 2)", 1, 10, { valueStep: 1, defaultValue: Math.max(1, Math.min(10, last.floors ?? 2)) });
+    f.dropdown("สไตล์บ้าน (เฉพาะประเภท 'บ้านทั่วไป')", STYLES, { defaultValueIndex: last.style ?? 4 });
+    f.dropdown("ชนิดไม้ (พื้น ประตู เฟอร์นิเจอร์)", WOODS.map((w) => w.th), { defaultValueIndex: last.wood ?? 0 });
+    f.dropdown("หลังคา (เฉพาะ 'บ้านทั่วไป')", ROOFS, { defaultValueIndex: Math.min(last.roof ?? 0, ROOFS.length - 1) });
+    f.toggle("ตะเกียงให้แสงสว่าง", { defaultValue: last.light ?? true });
+    f.toggle("ของใช้ในบ้าน (เตาเผา หีบ ทั่ง โต๊ะร่ายมนตร์ เตียง ฯลฯ)", { defaultValue: last.furniture ?? true });
+    f.toggle("ทางเข้าหน้าบ้าน (บันได กันสาด เสาไฟ)", { defaultValue: last.porch ?? true });
+    f.toggle("ปล่องไฟ (บ้านคันทรี/ยุคกลาง)", { defaultValue: last.chimney ?? true });
     f.toggle("สระว่ายน้ำใต้ชั้นยื่น (บ้านโมเดิร์น)", { defaultValue: last.pool ?? true });
-    f.dropdown("ความเร็วในการสร้าง", SPEED_NAMES, { defaultValueIndex: last.speed });
+    f.dropdown("ความเร็วในการสร้าง", SPEED_NAMES, { defaultValueIndex: last.speed ?? 1 });
     f.submitButton("ถัดไป");
     const r = await showModal(p, f);
     if (!r || r.canceled || !r.formValues)
         return;
     const v = r.formValues;
     let opts = {
-        type: TYPES[Number(v[1] ?? 0)]?.id ?? "standard",
+        type: OLD_TYPES[Number(v[1] ?? 0)]?.id ?? "standard",
         mat: Number(v[2] ?? 0),
         size: Number(v[3] ?? 1),
         floors: Math.round(Number(v[4] ?? 2)),
@@ -511,7 +650,9 @@ export async function houseDesignMenu(p, h, presetText) {
     saveLastOpts(h, opts);
     await confirmSite(p, h, opts);
 }
-export async function confirmSite(p, h, opts) {
+export async function confirmSite(p, h, opts0) {
+    // settled once: asking again somewhere else shows the same house
+    const opts = settleLook(opts0, looksOf(opts0.type));
     const { job, site } = makeHouseJob(p, opts);
     const house = job.opts;
     showOutline(p, job, 12);
@@ -563,8 +704,9 @@ export async function confirmSite(p, h, opts) {
             opt.push(`§7• ${itemName(id)}: ${n.opt}`);
     }
     const body = [];
-    body.push(`§fแบบ: §d${houseName(house)}${variantName(house) ? " (" + variantName(house) + ")" : ""}§f • ${SIZES[house.size].th} • ${house.floors} ชั้น`);
-    body.push(`§fไม้: ${WOODS[house.wood].th} • หลังคา: ${ROOFS[house.roof]}`);
+    body.push(`§fแบบ: §d${houseName(house)}${variantName(house) ? " (" + variantName(house) + ")" : ""}§f${houseFacts(house)}`);
+    if (site.floorsCut)
+        body.push(`§eสูงได้แค่ ${house.floors} ชั้นตรงนี้ เพราะชนเพดานโลก§r`);
     body.push(`§fทั้งหมดประมาณ §e${total}§f บล็อก${site.clearCount ? ` §7(ต้องเคลียร์พื้นที่ ${site.clearCount} บล็อก)` : ""}`);
     const fillCount = site.fill.reduce((n, f) => n + f.n, 0);
     if (site.poolDropped)
@@ -641,7 +783,7 @@ export async function houseJobMenu(p, h) {
     const building = getMode(h) === "build";
     const mt = missingText(h, job, 10);
     const lines = [
-        `§fแบบ: §d${houseName(job.opts)}${variantName(job.opts) ? " (" + variantName(job.opts) + ")" : ""}§f • ${SIZES[job.opts.size].th} • ${job.opts.floors} ชั้น`,
+        `§fแบบ: §d${houseName(job.opts)}${variantName(job.opts) ? " (" + variantName(job.opts) + ")" : ""}§f${houseFacts(job.opts)}`,
         `§fความคืบหน้า: §e${jobProgress(h, job)}%`,
         building ? "§aกำลังสร้างอยู่" : "§7หยุดไว้ชั่วคราว",
     ];
@@ -718,7 +860,7 @@ async function fallbackMenu(p, h, text) {
 }
 // talk.ts asks the UI to show the house forms
 setHouseHooks({
-    design: (p, h) => houseDesignMenu(p, h),
+    design: (p, h) => buildMenu(p, h),
     fallback: (p, h, text) => fallbackMenu(p, h, text),
     confirm: (p, h, o) => confirmSite(p, h, o),
 });

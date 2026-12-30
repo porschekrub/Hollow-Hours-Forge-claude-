@@ -355,7 +355,7 @@ export function tickFood(h, o = getFoodOptions(h)) {
         if (flat <= 1.8 && Math.abs(f.crop.y - h.location.y) <= 2.2) {
             stopMoving(h);
             face(h, c);
-            setWorking(h, true);
+            setWorking(h, true, "plant");
             harvest(h, f.crop);
             system.runTimeout(() => {
                 try {

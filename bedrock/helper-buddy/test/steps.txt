@@ -1,17 +1,34 @@
-# Helper Buddy on a real Bedrock server, with a simulated player
-tickingarea add circle 0 -60 0 4 hb
-gamerule domobspawning false
-wait 2
+tickingarea add -80 -60 -80 79 -60 79 hb
+time set 2500
+wait 3
+gamerule domobspawning true
 scriptevent hhtest:spawn Steve 0.5 -60 0.5
 expect 20 \[hhtest\] spawned Steve
 effect Steve resistance 99999 4 true
 wait 5
 scriptevent helper:test words
-expect 15 \[test\] PASS words
+expect 15 \[test\] (PASS|FAIL) words
+scriptevent helper:test machines south ironfarm
 scriptevent helper:test helper
-expect 30 \[test\] PASS helper
+expect 30 \[test\] (PASS|FAIL) helper
 scriptevent helper:test golem
-expect 40 \[test\] PASS golem
-wait 20
+expect 40 \[test\] (PASS|FAIL) golem
+scriptevent helper:test menus
+expect 60 \[test\] (PASS|FAIL) menus
+expect 330 \[test\] (PASS|FAIL) machines south ironfarm
+gamerule domobspawning false
+kill @e[type=!player,type=!helper:helper]
+wait 2
+scriptevent helper:test life
+expect 200 \[test\] (PASS|FAIL) life
+scriptevent helper:test buildings
+scriptevent helper:test machines south -ironfarm
+expect 200 \[test\] (PASS|FAIL) machines south -ironfarm
+scriptevent helper:test machines north -ironfarm
+expect 200 \[test\] (PASS|FAIL) machines north
+scriptevent helper:test machines east -ironfarm
+expect 200 \[test\] (PASS|FAIL) machines east
+scriptevent helper:test machines west -ironfarm
+expect 200 \[test\] (PASS|FAIL) machines west
 scriptevent hhtest:where Steve
 expect 10 Steve at

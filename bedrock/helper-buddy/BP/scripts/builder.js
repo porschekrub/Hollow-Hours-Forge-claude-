@@ -1,7 +1,9 @@
-import { BlockPermutation, ItemStack, system } from "@minecraft/server";
+import { BlockPermutation, ItemStack, system, world } from "@minecraft/server";
 import { addXp } from "./combat.js";
 import { DIG_SOFT, DIG_STONE, LEAF_LIKE, LOGS, ORES } from "./data.js";
-import { billOfMaterials, generateHouse, isExtraType } from "./house_gen.js";
+import { billOfMaterials, generateHouse, houseName, isExtraType, looksOf } from "./house_gen.js";
+import { USAGE, isMachineType, settleLook } from "./machines.js";
+import { act } from "./anim.js";
 import { face, isStuck, resetProgress, steer, stopMoving } from "./move.js";
 import { isNaturalTreeAt } from "./work.js";
 import { getName, getSettings, notifyOwner, rt, setAi, setModeProp, setWorking, workMult } from "./state.js";
@@ -61,7 +63,7 @@ export function saveLastOpts(h, o) {
     h.setDynamicProperty("h:lastHouse", JSON.stringify(o));
 }
 // ------------------------------------------------------------------ transform
-function toWorld(j, x, y, z) {
+export function toWorld(j, x, y, z) {
     const F = DIR_VEC[j.facing];
     const L = DIR_VEC[leftOf(j.facing)];
     return { x: j.ox + x * L.x + z * F.x, y: j.oy + y, z: j.oz + x * L.z + z * F.z };
@@ -81,9 +83,32 @@ function axisToWorld(j, a) {
     return d === "east" || d === "west" ? "x" : "z";
 }
 const STAIR_DIR = { east: 0, west: 1, south: 2, north: 3 };
-const FACING6 = { north: 2, south: 3, west: 4, east: 5 };
+const FACING6 = { down: 0, up: 1, north: 2, south: 3, west: 4, east: 5 };
+const PISTON6 = { down: 0, up: 1, south: 2, north: 3, east: 4, west: 5 }; // pistons count the sides the other way round
 const BED_DIR = { south: 0, west: 1, north: 2, east: 3 };
-function permFor(j, b) {
+const CARDINAL = new Set(["furnace", "chest", "trapped_chest", "campfire", "soul_campfire", "smoker", "blast_furnace", "anvil", "stonecutter_block", "lectern", "ender_chest"]);
+/** A block with these states; a state this game version does not know is left out instead of losing the others. */
+function withStates(id, states) {
+    let perm;
+    try {
+        perm = BlockPermutation.resolve(id);
+    }
+    catch {
+        return undefined;
+    }
+    for (const k in states) {
+        try {
+            perm = perm.withState(k, states[k]);
+        }
+        catch {
+            /* another version's state */
+        }
+    }
+    return perm;
+}
+/** World direction of a plan direction (px nx pz nz up down). */
+const side6 = (j, d) => (d === "up" || d === "down" ? d : dirToWorld(j, d));
+export function permFor(j, b) {
     const st = b.st ?? {};
     const n = b.id.replace("minecraft:", "");
     const states = {};
@@ -101,15 +126,64 @@ function permFor(j, b) {
         states["door_hinge_bit"] = !!st.hinge;
         states["open_bit"] = false;
     }
-    else if (n === "ladder") {
+    else if (n === "ladder" || n === "wall_sign" || n.endsWith("_wall_sign")) {
         states["facing_direction"] = FACING6[dirToWorld(j, st.f ?? "nz")];
     }
     else if (n === "bed") {
         states["direction"] = BED_DIR[dirToWorld(j, st.f ?? "pz")];
         states["head_piece_bit"] = !!st.head;
     }
-    else if (["furnace", "chest", "campfire", "smoker", "blast_furnace", "anvil", "stonecutter_block", "lectern"].includes(n)) {
+    else if (CARDINAL.has(n)) {
         states["minecraft:cardinal_direction"] = dirToWorld(j, st.f ?? "nz");
+    }
+    else if (n === "piston" || n === "sticky_piston") {
+        states["facing_direction"] = PISTON6[side6(j, st.f ?? "up")];
+    }
+    else if (n === "observer") {
+        states["minecraft:facing_direction"] = side6(j, st.f ?? "nz"); // the side it watches
+    }
+    else if (n === "hopper") {
+        states["facing_direction"] = FACING6[side6(j, st.f ?? "down")];
+    }
+    else if (n === "dispenser" || n === "dropper") {
+        states["facing_direction"] = FACING6[side6(j, st.f ?? "nz")];
+    }
+    else if (n === "unpowered_repeater") {
+        states["minecraft:cardinal_direction"] = dirToWorld(j, st.f ?? "nz"); // the side its input comes from
+        states["repeater_delay"] = clamp((st.delay ?? 1) - 1, 0, 3);
+    }
+    else if (n === "unpowered_comparator") {
+        states["minecraft:cardinal_direction"] = dirToWorld(j, st.f ?? "nz");
+        states["output_subtract_bit"] = !!st.sub;
+    }
+    else if (n === "redstone_torch") {
+        // the value names the block it hangs on (plans say where it points)
+        states["torch_facing_direction"] = st.f ? opposite(dirToWorld(j, st.f)) : "top";
+    }
+    else if (n === "lever") {
+        states["lever_direction"] = st.half === "wall" ? dirToWorld(j, st.f ?? "nz") : "up_north_south";
+    }
+    else if (n.endsWith("_button")) {
+        states["facing_direction"] = st.half === "wall" ? FACING6[dirToWorld(j, st.f ?? "nz")] : 1;
+    }
+    else if (n.endsWith("_hanging_sign")) {
+        states["hanging"] = true;
+        states["facing_direction"] = FACING6[dirToWorld(j, st.f ?? "nz")];
+    }
+    else if (n === "beehive" || n === "bee_nest") {
+        states["direction"] = BED_DIR[dirToWorld(j, st.f ?? "nz")];
+    }
+    else if (n === "end_rod") {
+        states["facing_direction"] = FACING6[side6(j, st.f ?? "up")];
+    }
+    else if (n === "farmland") {
+        states["moisturized_amount"] = 7;
+    }
+    else if (n === "mushroom_stem") {
+        states["huge_mushroom_bits"] = 15;
+    }
+    else if (n === "red_mushroom_block" || n === "brown_mushroom_block") {
+        states["huge_mushroom_bits"] = 14;
     }
     else if (n === "grindstone") {
         states["attachment"] = "standing";
@@ -122,7 +196,7 @@ function permFor(j, b) {
         states["cauldron_liquid"] = "water";
         states["fill_level"] = 6;
     }
-    else if (n === "water") {
+    else if (n === "water" || n === "lava") {
         states["liquid_depth"] = 0;
     }
     else if (n === "portal") {
@@ -131,30 +205,161 @@ function permFor(j, b) {
     else if (n === "barrel") {
         states["facing_direction"] = 1;
     }
-    else if (n === "lantern") {
+    else if (n === "lantern" || n === "soul_lantern") {
         states["hanging"] = !!st.hanging;
     }
     else if (n.includes("leaves")) {
         states["persistent_bit"] = true; // decorative hedges must never decay
     }
-    else if (n.endsWith("_log") && st.axis) {
+    else if (st.axis) {
         states["pillar_axis"] = axisToWorld(j, st.axis);
     }
-    try {
-        return BlockPermutation.resolve(b.id, states);
-    }
-    catch {
+    return withStates(b.id, states);
+}
+/** Puts one block of a plan in the world (a tuned note block comes from a tiny structure file: scripts can't tune one). */
+function putBlock(dim, j, b, w, blk, perm) {
+    if (b.id === "minecraft:noteblock" && b.st?.note) {
         try {
-            return BlockPermutation.resolve(b.id);
+            world.structureManager.place(`helper:note_${b.st.note}`, dim, w);
+            return;
         }
         catch {
-            return undefined;
+            /* an untuned one then */
         }
     }
+    blk.setPermutation(perm);
+    if (b.id === "minecraft:flower_pot") {
+        try {
+            world.structureManager.place("helper:potted_fern", dim, w);
+        }
+        catch {
+            /* an empty pot */
+        }
+    }
+}
+/** The same block is there already (flowing water is not a source). */
+function alreadyThere(blk, b) {
+    if (blk.typeId !== b.id || b.id === "minecraft:air")
+        return false;
+    if (b.id === "minecraft:water" || b.id === "minecraft:lava") {
+        try {
+            return blk.permutation.getState("liquid_depth") === 0;
+        }
+        catch {
+            return true;
+        }
+    }
+    return true;
+}
+/** What a finished machine still needs: things in its containers, creatures in their places. */
+export function finishPlan(dim, j, plan) {
+    for (const b of plan.blocks) { // water and lava that were set down still stand still here: wake them up
+        if (b.id !== "minecraft:water" && b.id !== "minecraft:lava")
+            continue;
+        try {
+            const blk = safeBlock(dim, toWorld(j, b.x, b.y, b.z));
+            if (blk && alreadyThere(blk, b) && [blk.below(), blk.north(), blk.south(), blk.east(), blk.west()].some((n) => n?.isAir))
+                blk.setPermutation(BlockPermutation.resolve(b.id.replace(":", ":flowing_"), { liquid_depth: 0 }));
+        }
+        catch { /* unloaded */ }
+    }
+    for (const s of plan.stock ?? []) {
+        try {
+            const c = safeBlock(dim, toWorld(j, s.x, s.y, s.z))?.getComponent("minecraft:inventory")?.container;
+            if (!c || s.slot >= c.size || c.getItem(s.slot))
+                continue;
+            const it = new ItemStack(s.item, s.count);
+            if (s.name)
+                it.nameTag = s.name;
+            c.setItem(s.slot, it);
+        }
+        catch (e) {
+            console.warn(`[helper] stock ${s.item}: ${e}`);
+        }
+    }
+    for (const s of plan.spawns ?? [])
+        spawnFor(dim, j, s, s.type === "villager" ? workFor(plan, s) : 0, 0);
+}
+/** The trade (as the game numbers them) of the job block a villager stands at. */
+const TRADE = { composter: 1, barrel: 2, loom: 3, fletching_table: 4, lectern: 5, cartography_table: 6, brewing_stand: 7, blast_furnace: 8, grindstone: 9, smithing_table: 10, smoker: 11, cauldron: 12, stonecutter: 13 };
+const NITWIT = 14;
+function workFor(plan, s) {
+    let best = 0, bd = 9;
+    for (const b of plan.blocks) {
+        const t = TRADE[b.id.slice(10)];
+        const d = (b.x - s.x) ** 2 + (b.y - s.y) ** 2 * 4 + (b.z - s.z) ** 2;
+        if (t && d < bd) {
+            bd = d;
+            best = t;
+        }
+    }
+    return best;
+}
+/** Puts a mob in its place. Villagers come with a trade of their own here, or none: tried until one fits its job block. */
+function spawnFor(dim, j, s, trade, tries) {
+    try {
+        const w = toWorld(j, s.x, s.y, s.z);
+        const e = dim.spawnEntity("minecraft:" + (s.type === "villager" ? "villager_v2" : s.type), { x: w.x + 0.5, y: w.y + (s.dy ?? 0), z: w.z + 0.5 });
+        e.addTag(FARM_TAG);
+        if (s.name)
+            e.nameTag = s.name;
+        if (s.type !== "villager") {
+            if (e.getComponent("minecraft:is_baby"))
+                e.triggerEvent("minecraft:ageable_grow_up");
+            return;
+        }
+        system.runTimeout(() => {
+            if (!e.isValid)
+                return;
+            const has = e.getComponent("minecraft:variant")?.value ?? 0;
+            const baby = !!e.getComponent("minecraft:is_baby");
+            if (tries < 200 && (baby || (trade ? has !== trade : has === NITWIT))) {
+                e.remove();
+                spawnFor(dim, j, s, trade, tries + 1);
+            }
+            else if (baby)
+                e.triggerEvent("minecraft:ageable_grow_up");
+        }, 1);
+    }
+    catch (e) {
+        console.warn(`[helper] spawn ${s.type}: ${e}`);
+    }
+}
+export const FARM_TAG = "helper_farm";
+/** Builds a whole plan at once, in the helper's own order (for the automatic test). Returns the job. */
+export function placePlan(dim, opts, o, facing) {
+    const j = { v: 1, opts, ox: o.x, oy: o.y, oz: o.z, facing, fill: [] };
+    const plan = generateHouse(opts);
+    const bad = [];
+    for (const b of orderBlocks(plan, plan.blocks)) {
+        const w = toWorld(j, b.x, b.y, b.z);
+        const blk = dim.getBlock(w);
+        const perm = permFor(j, b);
+        if (!blk || !perm) {
+            bad.push(b.id);
+            continue;
+        }
+        putBlock(dim, j, b, w, blk, perm);
+        afterPlace(dim, w);
+    }
+    finishPlan(dim, j, plan);
+    return { j, plan, bad };
 }
 // ------------------------------------------------------------------ plan cache
 function lk(x, y, z) {
     return `${x},${y},${z}`;
+}
+/** Building order: phase, then height, then around the building from the front. */
+function orderBlocks(plan, blocks) {
+    const cx = (plan.W - 1) / 2;
+    const cz = (plan.D - 1) / 2;
+    const ang = (b) => {
+        let a = Math.atan2(b.z - cz, b.x - cx) + Math.PI / 2; // start at the front
+        if (a < 0)
+            a += Math.PI * 2;
+        return a;
+    };
+    return [...blocks].sort((a, b) => a.ph - b.ph || a.y - b.y || (a.dep ? 1 : 0) - (b.dep ? 1 : 0) || ang(a) - ang(b));
 }
 function cacheFor(h, j) {
     let c = CACHE.get(h.id);
@@ -170,16 +375,7 @@ function cacheFor(h, j) {
     for (const f of j.fill)
         for (let i = 1; i <= f.n; i++)
             fill.push({ x: f.x, y: -i, z: f.z, id: f.id, ph: 0.5, st: f.id.endsWith("_log") ? { axis: "y" } : undefined });
-    const cx = (plan.W - 1) / 2;
-    const cz = (plan.D - 1) / 2;
-    const all = [...fill, ...plan.blocks];
-    const ang = (b) => {
-        let a = Math.atan2(b.z - cz, b.x - cx) + Math.PI / 2; // start at the front
-        if (a < 0)
-            a += Math.PI * 2;
-        return a;
-    };
-    all.sort((a, b) => a.ph - b.ph || a.y - b.y || (a.dep ? 1 : 0) - (b.dep ? 1 : 0) || ang(a) - ang(b));
+    const all = orderBlocks(plan, [...fill, ...plan.blocks]);
     const idOf = new Map();
     for (const b of all)
         idOf.set(lk(b.x, b.y, b.z), b.id);
@@ -205,7 +401,7 @@ const NATURAL_EXTRA = new Set([
     "minecraft:red_mushroom_block", "minecraft:pale_moss_block", "minecraft:mangrove_roots", "minecraft:muddy_mangrove_roots",
     "minecraft:bee_nest",
 ]);
-function isNatural(b, trees) {
+export function isNatural(b, trees) {
     if (b.isAir)
         return true;
     const id = b.typeId;
@@ -446,16 +642,28 @@ export function transferMaterials(p, h, j) {
 /** Plans a house in front of the player (same as the design menu) and checks the site. */
 export function makeHouseJob(p, opts) {
     const facing = facingOf(p);
-    const o = computeOrigin(p, opts, facing);
-    const { speed, ...house } = opts;
-    // v1.6: every new design gets its own random variant (unless the player asked for one)
-    if (typeof house.variant !== "number")
-        house.variant = Math.floor(Math.random() * 1000);
+    // every new design gets its own look (unless the player asked for one)
+    const { speed, ...house } = settleLook(opts, looksOf(opts.type));
+    let o = computeOrigin(p, house, facing);
+    if (house.type === "skyscraper" || house.type === "elevator")
+        house.floors ??= (house.type === "elevator" ? [3, 5, 8] : [4, 6, 8])[clamp(house.size ?? 1, 0, 2)];
+    // no taller than the world
+    let floorsCut = false;
+    const top = p.dimension.heightRange.max - 2;
+    for (let i = 0; i < 60 && (house.floors ?? 1) > 1 && o.oy + generateHouse(house).maxY > top; i++) {
+        house.floors--;
+        floorsCut = true;
+    }
+    if (floorsCut)
+        o = computeOrigin(p, house, facing);
     const job = {
         v: 1, opts: house, ox: o.ox, oy: o.oy, oz: o.oz, facing, dim: p.dimension.id, stage: "clear", idx: 0, fill: [],
         paused: false, speed, total: 0, placed: 0,
     };
-    const site = analyzeSite(p.dimension, job);
+    const site = o.oy + generateHouse(house).maxY > top
+        ? { ok: false, reason: "ตรงนี้สูงเกินไป ยอดจะชนเพดานโลก ลองลงไปที่ต่ำกว่านี้นะ", fill: [], clearCount: 0 }
+        : analyzeSite(p.dimension, job);
+    site.floorsCut = floorsCut;
     if (site.ok) {
         job.fill = site.fill;
         if (site.poolDropped)
@@ -554,6 +762,8 @@ function placeSound(id) {
     return "use.stone";
 }
 function isConnectable(id) {
+    if (id.endsWith("_wall"))
+        return true;
     return id.endsWith("glass_pane") || id === "minecraft:iron_bars" || (id.endsWith("_fence") && id !== "minecraft:nether_brick_fence");
 }
 function isSolidFull(id) {
@@ -581,6 +791,26 @@ function connects(selfId, nb) {
     return isSolidFull(id);
 }
 const DIRS4 = ["north", "south", "east", "west"];
+/** Stone walls keep their arms in their states too. */
+function fixWall(dim, b, p) {
+    try {
+        let perm = b.permutation;
+        const above = safeBlock(dim, { x: p.x, y: p.y + 1, z: p.z });
+        const tall = !!above && !above.isAir && isSolidFull(above.typeId);
+        const on = {};
+        for (const d of DIRS4) {
+            const v = DIR_VEC[d];
+            const nb = safeBlock(dim, { x: p.x + v.x, y: p.y, z: p.z + v.z });
+            on[d] = !!nb && !nb.isAir && !nb.isLiquid && (nb.typeId.endsWith("_wall") || nb.typeId.endsWith("glass_pane") || nb.typeId === "minecraft:iron_bars" || nb.typeId.endsWith("fence_gate") || isSolidFull(nb.typeId));
+            perm = perm.withState("wall_connection_type_" + d, on[d] ? (tall ? "tall" : "short") : "none");
+        }
+        const straight = (on.north && on.south && !on.east && !on.west) || (on.east && on.west && !on.north && !on.south);
+        b.setPermutation(perm.withState("wall_post_bit", !straight));
+    }
+    catch {
+        /* another version's states */
+    }
+}
 /** Newer versions store pane/fence connections as block states; keep them right after script placement. */
 function fixConnections(dim, p) {
     const b = safeBlock(dim, p);
@@ -591,6 +821,10 @@ function fixConnections(dim, p) {
         states = b.permutation.getAllStates();
     }
     catch {
+        return;
+    }
+    if (b.typeId.endsWith("_wall")) {
+        fixWall(dim, b, p);
         return;
     }
     if (!("minecraft:connection_north" in states))
@@ -766,7 +1000,7 @@ export function tickBuild(h, owner) {
                 }
             }
             face(h, { x: w.x + 0.5, y: w.y + 0.5, z: w.z + 0.5 });
-            setWorking(h, true);
+            setWorking(h, true, "build");
             c.swingUntil = now + 6;
         }
         if (c.clearIdx >= c.clear.length) {
@@ -791,7 +1025,7 @@ export function tickBuild(h, owner) {
         if (!blk)
             return; // chunk not loaded
         // already done / cannot touch
-        if (blk.typeId === b.id && b.id !== "minecraft:air") {
+        if (alreadyThere(blk, b)) {
             j.idx++;
             continue;
         }
@@ -893,7 +1127,7 @@ export function tickBuild(h, owner) {
             continue;
         }
         try {
-            blk.setPermutation(perm);
+            putBlock(dim, j, b, w, blk, perm);
         }
         catch {
             j.idx++;
@@ -906,7 +1140,7 @@ export function tickBuild(h, owner) {
         j.placed = (j.placed ?? 0) + 1;
         c.acc -= 1;
         face(h, cc);
-        setWorking(h, true);
+        setWorking(h, true, "build");
         c.swingUntil = now + 8;
         try {
             dim.playSound(placeSound(b.id), cc, { volume: 0.7, pitch: 0.9 + Math.random() * 0.2 });
@@ -920,6 +1154,15 @@ export function tickBuild(h, owner) {
     if (c.acc > 1)
         c.acc = 1;
     saveIfNeeded(h, j);
+}
+/** What it built last, so "รื้อบ้านที่สร้าง" takes down exactly that. */
+function rememberBuilt(h, j) {
+    h.setDynamicProperty("h:lastBuilt", JSON.stringify({ dim: h.dimension.id, opts: j.opts, ox: j.ox, oy: j.oy, oz: j.oz, facing: j.facing }));
+}
+/** Every block of a remembered build: where it is and what was put there. */
+export function planCells(last) {
+    const plan = generateHouse(last.opts);
+    return plan.blocks.map((b) => ({ ...toWorld(last, b.x, b.y, b.z), id: b.id }));
 }
 const lastSave = new Map();
 function saveIfNeeded(h, j) {
@@ -949,7 +1192,14 @@ function finish(h, j, owner) {
     catch {
         /* ignore */
     }
-    tellOwner(owner, getName(h), "§a§lสร้างบ้านเสร็จแล้ว!§r ขอให้มีความสุขกับบ้านใหม่นะครับ");
-    addXp(h, ([30, 50, 80][j.opts.size] ?? 50) + 10 * (j.opts.floors - 1));
+    const plan = generateHouse(j.opts);
+    finishPlan(dim, j, plan);
+    rememberBuilt(h, j);
+    const machine = isMachineType(j.opts.type);
+    tellOwner(owner, getName(h), `§a§lสร้าง${houseName(j.opts).split(" (")[0]}เสร็จแล้ว!§r ${machine ? "" : "ขอให้มีความสุขกับที่ใหม่นะครับ"}`);
+    if (USAGE[j.opts.type])
+        tellOwner(owner, getName(h), USAGE[j.opts.type]);
+    act(h, "cheer");
+    addXp(h, ([30, 50, 80][j.opts.size] ?? 50) + 10 * Math.min(10, (j.opts.floors ?? 1) - 1));
 }
 export { generateHouse, billOfMaterials };

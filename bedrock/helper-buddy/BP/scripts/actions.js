@@ -13,6 +13,9 @@ import { SEARCH_RADIUS, endTask, getGatherIds, setGatherIds } from "./work.js";
 import { describeFoodOptions, setFoodOptions } from "./food.js";
 import { clearPlan, getPlan, planStatus } from "./plan.js";
 import { toolKindFor } from "./data.js";
+import { setSitting } from "./anim.js";
+import { OUTFITS, getSkin } from "./looks.js";
+import { moodText } from "./mood.js";
 export const BOOK_ITEM = "helper:command_book";
 export function say(p, h, msg) {
     tellOwner(p, getName(h), msg);
@@ -38,6 +41,8 @@ function leaveJob(h) {
     endTask(h);
     clearPlan(h);
     const r = rt(h);
+    r.wreck = undefined;
+    r.sitCmd = false;
     r.roam = undefined;
     r.roamFails = 0;
     r.oreOnly = undefined;
@@ -95,6 +100,13 @@ export function cmdStop(p, h, m, quiet = false) {
     if (!quiet)
         say(p, h, m === "follow" ? "หยุดงานแล้ว จะเดินตามคุณไปนะครับ" : "โอเค ผมจะหยุดรออยู่ตรงนี้");
     refreshNameTag(h);
+}
+/** Sits down where it is until it gets something else to do. */
+export function cmdSit(p, h) {
+    cmdStop(p, h, "stay", true);
+    rt(h).sitCmd = true;
+    setSitting(h, true);
+    say(p, h, "นั่งรออยู่ตรงนี้นะครับ");
 }
 export function cmdCome(p, h) {
     leaveJob(h);
@@ -291,6 +303,7 @@ export function statusLines(h, p) {
     lines.push(`§f${describeHealth(h)}`);
     lines.push(healthDebug(h));
     lines.push(`§f${levelText(h)}`);
+    lines.push(`§fอารมณ์: §d${moodText(h)}§f • ใส่${OUTFITS[getSkin(h)]?.[1] ?? "ชุดผีหลอก"}`);
     const loc = floorV(h.location);
     let where = `§fอยู่ที่: §7${loc.x}, ${loc.y}, ${loc.z} (${dimName(h.dimension.id)})`;
     if (p) {

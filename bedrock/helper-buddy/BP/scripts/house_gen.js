@@ -2,12 +2,24 @@
 // Local coordinates: x = left->right as seen from the front, z = front->back, y = up.
 // y = 0 is one block above the ground the player stands on.
 const M = "minecraft:";
+import { HAS_FLOORS, isMachineType } from "./machines.js";
 import { furnishRoom, rolesFor } from "./interior.js";
-import { MATS, TYPES, VARIANT_COUNT, generateExtra, isExtraType, typeName, variantName } from "./house_extra.js";
-export { MATS, TYPES, VARIANT_COUNT, isExtraType, variantName };
+import { generateDesign, themeName } from "./house_design.js";
+import { MATS, TYPES, VARIANT_COUNT, generateExtra, isExtraType, looksOf, typeName, variantName } from "./house_extra.js";
+export { MATS, TYPES, VARIANT_COUNT, isExtraType, looksOf, variantName };
 /** Display name of a house design (type or style). */
 export function houseName(o) {
+    if (!isExtraType(o) && o.style === 4)
+        return "บ้าน" + themeName(o, true).replace(/^บ้าน/, "");
     return isExtraType(o) ? typeName(o) : STYLES[o.style] ?? "บ้าน";
+}
+/** " • size • floors • wood • beds" of a design, only what matters for it. */
+export function houseFacts(o) {
+    if (isMachineType(o.type))
+        return "";
+    const std = !isExtraType(o);
+    return ` • ${SIZES[o.size ?? 1].th.split(" (")[0]}` + (o.floors && HAS_FLOORS.has(o.type ?? "standard") ? ` • ${o.floors} ชั้น` : "") +
+        (std && o.style === 4 ? "" : ` • ${WOODS[o.wood ?? 0].th}`) + (o.people ? ` • เตียง ${o.people} เตียง` : "");
 }
 export const WOODS = [
     { id: "oak", th: "ไม้โอ๊ค" },
@@ -30,6 +42,7 @@ export const STYLES = [
     "บ้านยุคกลาง (Medieval)",
     "บ้านโมเดิร์น (Modern)",
     "เรือนไทย (Thai)",
+    "ดีไซเนอร์ (สุ่ม 21 สไตล์ ไม่ซ้ำ)",
 ];
 export const ROOFS = [
     "แนะนำตามสไตล์บ้าน (สวยที่สุด)",
@@ -187,6 +200,8 @@ function wideWindows(W, upper) {
 export function generateHouse(o) {
     if (isExtraType(o))
         return generateExtra(o);
+    if (o.style === 4)
+        return generateDesign(o);
     if (o.style === 2)
         return generateModern(o);
     const sz = SIZES[Math.max(0, Math.min(2, o.size))];

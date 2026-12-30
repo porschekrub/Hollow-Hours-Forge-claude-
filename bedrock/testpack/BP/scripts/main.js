@@ -5,6 +5,7 @@
 //   scriptevent hhtest:respawn|jump|where <name>  scriptevent hhtest:break <name> <x> <y> <z>
 import { world, system, GameMode } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
+import { probe } from "./probe.js";
 
 const bots = new Map();
 const log = (s) => console.warn("[hhtest] " + s);
@@ -21,6 +22,7 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
       log("spawned " + name + " id=" + p.id + " at " + JSON.stringify(p.location));
       return;
     }
+    if (op === "probe") { probe({ x: num(0, 0), y: num(1, -50), z: num(2, 0) }); return; }
     const p = bots.get(name);
     if (!p) return log("no bot " + name);
     if (op === "chat") p.chat(a.slice(1).join(" "));

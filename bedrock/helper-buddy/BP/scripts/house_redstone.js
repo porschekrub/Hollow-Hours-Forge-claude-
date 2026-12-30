@@ -1,0 +1,956 @@
+import { M, Gen, St, Ex, Base, Ctx, Cell, Stock, Spawn, Wood, fmod, fdiv, idiv, sizeOr, on, notOff, JList, JSet, JMap, Rng } from "./gen_core.js";
+
+
+/** An iron door in a stone wall, with pressure plates on both sides: walk up and it opens. */
+export function autoDoor(o) {
+    let W = 5, D = 3;
+    let ctx = new Ctx();
+    let wall = M + "stone_bricks";
+    for (let x = 0; x < W; x++)
+        for (let z = 0; z < D; z++) ctx.put(x, 0, z, M + "polished_andesite", 1);
+    for (let x = 0; x < W; x++)
+        for (let y = 1; y <= 3; y++) {
+            if (x === 2 && y <= 2) continue;
+            ctx.put(x, y, 1, wall, 1);
+        }
+    Gen.ironDoor(ctx, 2, 1, 1, "pz");
+    ctx.put(2, 1, 0, M + "stone_pressure_plate", 4);
+    ctx.put(2, 1, 2, M + "stone_pressure_plate", 4);
+    for (const x of [0, 4]) ctx.put(x, 4, 1, M + "lantern", 4, St.hanging(false));
+    return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone_bricks").door(2));
+}
+
+/**
+ * A furnace fed by hoppers: things to smelt go in the chest on top, fuel in the chest at the side, and what comes
+ * out drops into the chest in the floor.
+ */
+export function smelter(o) {
+    let W = 3, D = 3;
+    let ctx = new Ctx();
+    for (let x = 0; x < W; x++)
+        for (let z = 0; z < D; z++) if (x !== 1 || z !== 1) ctx.put(x, 0, z, M + "polished_andesite", 1);
+    ctx.put(1, 0, 1, M + "chest", 1, St.f("nz"));
+    ctx.put(1, 1, 1, M + "hopper", 2);
+    ctx.put(1, 2, 1, M + "furnace", 1, St.f("nz"));
+    ctx.put(1, 3, 1, M + "hopper", 2);
+    ctx.put(1, 4, 1, M + "chest", 3, St.f("nz"));
+    // fuel from the side
+    ctx.put(0, 2, 1, M + "hopper", 2, St.f("px"));
+    ctx.put(0, 3, 1, M + "chest", 3, St.f("nz"));
+    ctx.put(2, 1, 1, M + "lantern", 4, St.hanging(false));
+    return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(1));
+}
+
+/** Redstone lamps in the floor, switched by a lever on the middle one. */
+export function lampFloor(o) {
+    let W = 5, D = 5;
+    let ctx = new Ctx();
+    for (let x = 0; x < W; x++)
+        for (let z = 0; z < D; z++) {
+            let lamp = x === 2 && z >= 1 && z <= 3 || z === 2 && x >= 1 && x <= 3;
+            ctx.put(x, 0, z, lamp ? M + "redstone_lamp" : M + "polished_andesite", 1);
+        }
+    ctx.put(2, 1, 2, M + "lever", 4);
+    return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(2));
+}
+
+// ------------------------------------------------------------------ sugar cane farm
+/** Number of cane columns: said width, or by size (small 5, medium 8, large 12, huge 15). */
+export function caneColumns(o) {
+    if (o.w != null) return Gen.clamp(o.w - 2, 3, 15);
+    return (() => { switch (sizeOr(o, 1)) {
+        case 0: return 5;
+        case 1: return 8;
+        case 2: return 12;
+        default: return 15;
+    } })();
+}
+
+/**
+ * Automatic sugar cane farm, the "piston + observer pillar" design from the Minecraft Wiki (Tutorials/Sugar cane
+ * farming): behind each cane a pillar of block, piston (at the height of the second cane block, pushing it), observer
+ * (watching the third block). When a cane grows three tall its observer fires into a line of redstone dust that
+ * powers the blocks behind every piston, the pistons break the cane above the first block, and the cane falls on mud,
+ * which is low enough for the hoppers under it to pull the items in and send them to a chest at the end.
+ *
+ * Rows (z): 0 = wall that holds the water, 1 = water, 2 = mud + cane (hoppers under it), 3 = pillar, 4 = dust line.
+ */
+export function caneFarm(o) {
+    let n = caneColumns(o);
+    let W = n + 2, D = 5;
+    let ctx = new Ctx();
+    let floor = M + "stone_bricks", block = M + "stone_bricks";
+    for (let x = 0; x < W; x++)
+        for (let z = 0; z < D; z++) {
+            if (z === 2 && x >= 1 && x <= n) ctx.put(x, 0, z, M + "hopper", 1, St.f("px")); // the collecting line
+            else if (z === 2 && x === W - 1) ctx.put(x, 0, z, M + "chest", 1, St.f("nz")); // the harvest ends up here
+            else ctx.put(x, 0, z, floor, 1);
+        }
+    for (let x = 0; x < W; x++) {
+        let col = x >= 1 && x <= n;
+        ctx.put(x, 1, 0, block, 1); // front wall
+        if (col) ctx.put(x, 1, 1, M + "water", 2);
+        else ctx.put(x, 1, 1, block, 1);
+        // glass keeps the falling cane over the hoppers (not in the water); glass over the chest still lets it open
+        for (let y = 2; y <= 4; y++) ctx.put(x, y, 1, M + "glass", 1);
+        if (col) ctx.put(x, 1, 2, M + "mud", 1);
+        else if (x === 0) ctx.put(x, 1, 2, block, 1);
+        if (!col) for (let y = x === 0 ? 2 : 1; y <= 4; y++) ctx.put(x, y, 2, M + "glass", 1);
+        if (!col) continue;
+        ctx.put(x, 2, 2, M + "sugar_cane", 3);
+        ctx.put(x, 1, 3, block, 1);
+        ctx.put(x, 2, 3, block, 1);
+        ctx.put(x, 3, 3, M + "piston", 4, St.f("nz")); // pushes the second cane block
+        ctx.put(x, 4, 3, M + "observer", 4, St.f("nz")); // watches the third block, signal out of its back
+        for (let y = 1; y <= 3; y++) ctx.put(x, y, 4, block, 1); // y = 3: powered by the dust, powers the piston
+        ctx.put(x, 4, 4, M + "redstone_wire", 5);
+    }
+    return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(W - 1));
+}
+
+// ------------------------------------------------------------------ bamboo farm
+/**
+ * Automatic bamboo farm: the sugar cane farm's pillars (piston at the second block, observer watching the third)
+ * with bamboo on mud. Bamboo needs no water, and a piston destroys the bamboo it pushes, so when a stalk grows three
+ * tall the piston breaks it above its first block, everything above falls as items and the hoppers under the mud
+ * send them to the chest. The first block stays and grows again. Rows (z): 0 wall, 1 stone, 2 mud + bamboo
+ * (hoppers under it), 3 pillar, 4 dust line.
+ */
+export function bambooFarm(o) {
+    let n = caneColumns(o);
+    let W = n + 2, D = 5;
+    let ctx = new Ctx();
+    let block = M + "stone_bricks";
+    for (let x = 0; x < W; x++)
+        for (let z = 0; z < D; z++) {
+            if (z === 2 && x >= 1 && x <= n) ctx.put(x, 0, z, M + "hopper", 1, St.f("px"));
+            else if (z === 2 && x === W - 1) ctx.put(x, 0, z, M + "chest", 1, St.f("nz"));
+            else ctx.put(x, 0, z, block, 1);
+        }
+    for (let x = 0; x < W; x++) {
+        let col = x >= 1 && x <= n;
+        ctx.put(x, 1, 0, block, 1);
+        if (col) ctx.put(x, 1, 1, M + "water", 2); // as in the cane farm: what falls this way floats back over the hoppers
+        else ctx.put(x, 1, 1, block, 1);
+        for (let y = 2; y <= 5; y++) ctx.put(x, y, 1, M + "glass", 1); // keeps the falling bamboo over the hoppers
+        if (col) ctx.put(x, 1, 2, M + "mud", 1);
+        else if (x === 0) ctx.put(x, 1, 2, block, 1);
+        if (!col) for (let y = x === 0 ? 2 : 1; y <= 5; y++) ctx.put(x, y, 2, M + "glass", 1);
+        if (!col) continue;
+        ctx.put(x, 2, 2, M + "bamboo", 3);
+        ctx.put(x, 1, 3, block, 1);
+        ctx.put(x, 2, 3, block, 1);
+        ctx.put(x, 3, 3, M + "piston", 4, St.f("nz")); // breaks the second bamboo block
+        ctx.put(x, 4, 3, M + "observer", 4, St.f("nz")); // watches the third block, signal out of its back
+        ctx.put(x, 5, 3, M + "glass", 4); // nothing falls on the observer
+        for (let y = 1; y <= 3; y++) ctx.put(x, y, 4, block, 1);
+        ctx.put(x, 4, 4, M + "redstone_wire", 5);
+    }
+    return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(W - 1));
+}
+
+// ------------------------------------------------------------------ cactus farm
+/** Number of cacti: said count (o.w) or by size (small 3, medium 5, large 8, huge 12). */
+export function cacti(o) {
+    if (o.w != null) return Gen.clamp(o.w, 2, 14);
+    return (() => { switch (sizeOr(o, 1)) {
+        case 0: return 3;
+        case 1: return 5;
+        case 2: return 8;
+        default: return 12;
+    } })();
+}
+
+/**
+ * Cactus farm: cacti on sand every other block (two side by side would break each other), each with the cane farm's
+ * pillar one block lower: when a cactus reaches three blocks, the observer sees the third, the piston pushes the
+ * second (a pushed cactus breaks) and the third falls. The pieces drop onto hoppers all around the sand and go to the
+ * chest at the end; now and then one lands on the spikes and is lost, as in every cactus farm. Rows (z): 0 glass wall,
+ * 1 hopper line, 2 sand / hoppers, 3 hoppers under the pillars, 4 dust line.
+ */
+export function cactusFarm(o) {
+    let n = cacti(o);
+    let cells = 2 * n + 1, W = cells + 2, D = 5;
+    let ctx = new Ctx();
+    let block = M + "stone_bricks";
+    for (let x = 0; x < W; x++)
+        for (let z = 0; z < D; z++) {
+            let c = x - 1;
+            let cell = c >= 0 && c < cells, cactus = cell && c % 2 === 1;
+            if (z === 1 && cell) ctx.put(x, 0, z, M + "hopper", 1, St.f("px"));
+            else if (z === 1 && x === W - 1) ctx.put(x, 0, z, M + "chest", 1, St.f("nz"));
+            else if (z === 2 && cactus) ctx.put(x, 0, z, M + "sand", 1);
+            else if (z === 2 && cell) ctx.put(x, 0, z, M + "hopper", 1, St.f("nz"));
+            else if (z === 3 && cell) ctx.put(x, 0, z, M + "hopper", 1, St.f(cactus ? "px" : "nz"));
+            else ctx.put(x, 0, z, block, 1);
+        }
+    for (let x = 0; x < W; x++) {
+        let c = x - 1;
+        let cell = c >= 0 && c < cells, cactus = cell && c % 2 === 1;
+        for (let y = 1; y <= 4; y++) ctx.put(x, y, 0, M + "glass", 1);
+        if (!cell) {
+            for (let y = 1; y <= 4; y++)
+                for (let z = 1; z <= 3; z++) ctx.put(x, y, z, M + "glass", 1); // over the chest too: glass still lets it open
+            ctx.put(x, 1, 4, block, 1);
+            ctx.put(x, 2, 4, block, 1);
+            continue;
+        }
+        ctx.put(x, 1, 4, block, 1);
+        ctx.put(x, 2, 4, block, 1); // powered by the dust, powers the piston
+        ctx.put(x, 3, 4, M + "redstone_wire", 5);
+        if (!cactus) continue;
+        ctx.put(x, 1, 2, M + "cactus", 3);
+        ctx.put(x, 2, 3, M + "piston", 4, St.f("nz")); // pushes the second cactus block
+        ctx.put(x, 3, 3, M + "observer", 4, St.f("nz")); // watches the third block, signal out of its back
+    }
+    return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(W - 1));
+}
+
+// ------------------------------------------------------------------ super smelter
+/** Number of furnaces: said count (o.w) or by size (small 4, medium 6, large 8, huge 12). */
+export function furnaces(o) {
+    if (o.w != null) return Gen.clamp(o.w, 2, 16);
+    return (() => { switch (sizeOr(o, 0)) {
+        case 0: return 4;
+        case 1: return 6;
+        case 2: return 8;
+        default: return 12;
+    } })();
+}
+
+/**
+ * Super smelter: a row of furnaces fed by hopper lines (the usual furnace array design). Things to smelt go in the
+ * chest on top, they travel along a hopper line and each furnace's hopper pulls its share from the line above it;
+ * fuel goes in the chest at the back, which feeds a second line into the furnaces' sides; what is smelted is pulled
+ * out from under the furnaces into the chest at the end.
+ *
+ * z = 1: (y0) output hoppers, (y1) furnaces, (y2) hoppers into the furnace tops, (y3) input line, (y4) input chest.
+ * z = 2: (y1) hoppers into the furnace sides, (y2) fuel line, (y3) fuel chest.
+ */
+export function superSmelter(o) {
+    let n = furnaces(o);
+    let W = n + 2, D = 3;
+    let ctx = new Ctx();
+    for (let x = 0; x < W; x++) {
+        ctx.put(x, 0, 0, M + "polished_andesite", 1);
+        ctx.put(x, 0, 2, M + "polished_andesite", 1);
+    }
+    ctx.put(0, 0, 1, M + "polished_andesite", 1);
+    for (let x = 1; x <= n; x++) {
+        let last = x === n;
+        ctx.put(x, 0, 1, M + "hopper", 1, St.f("px")); // output line, ends in the chest
+        ctx.put(x, 1, 1, M + "furnace", 2, St.f("nz"));
+        ctx.put(x, 2, 1, M + "hopper", 3, St.f("down")); // into the top: things to smelt
+        ctx.put(x, 3, 1, M + "hopper", 4, St.f(last ? "down" : "px")); // input line
+        ctx.put(x, 1, 2, M + "hopper", 2, St.f("nz")); // into the side: fuel
+        ctx.put(x, 2, 2, M + "hopper", 3, St.f(last ? "down" : "px")); // fuel line
+    }
+    ctx.put(n + 1, 0, 1, M + "chest", 1, St.f("nz")); // smelted things
+    ctx.put(1, 4, 1, M + "chest", 5, St.f("nz")); // put things to smelt here
+    ctx.put(1, 3, 2, M + "chest", 5, St.f("nz")); // put fuel here
+    ctx.put(0, 1, 1, M + "lantern", 6, St.hanging(false));
+    return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(0));
+}
+
+// ------------------------------------------------------------------ note block song player
+/** A song: name (th, en), the block under the note blocks (its instrument), and the notes. */
+export class Song { constructor(th, en, under, notes) { this.th = th; this.en = en; this.under = under; this.notes = notes; } }
+
+// note block pitches: F#3 = 0, G = 1, A = 3, B = 5, C4 = 6, D = 8, E = 10, F = 11, F#4 = 12, G = 13, A = 15, B = 17, C5 = 18
+export const R = -1; // rest
+export const C = 6, D_ = 8, E = 10, F = 11, G = 13, A = 15, B = 17, C2 = 18, G0 = 1;
+
+/** {pitch or R, redstone ticks since the note before (1-4)}; folk songs in the public domain. */
+export function q(...ps) {
+    let out = new Array(ps.length).fill(0);
+    for (let i = 0; i < ps.length; i++) out[i] = [ps[i], 4];
+    return out;
+}
+
+export function join(...parts) {
+    let len = 0;
+    for (const p of parts) len += p.length;
+    let out = new Array(len).fill(0);
+    let i = 0;
+    for (const p of parts)
+        for (const e of p) out[i++] = e;
+    return out;
+}
+
+export const TWINKLE_A = q(C, C, G, G, A, A, G, R, F, F, E, E, D_, D_, C, R);
+export const TWINKLE_B = q(G, G, F, F, E, E, D_, R, G, G, F, F, E, E, D_, R);
+export const ODE_1 = q(E, E, F, G, G, F, E, D_, C, C, D_, E, E, D_, D_, R);
+export const ODE_2 = q(E, E, F, G, G, F, E, D_, C, C, D_, E, D_, C, C, R);
+export const ODE_3 = [[D_, 4], [D_, 4], [E, 4], [C, 4], [D_, 4], [E, 2], [F, 2], [E, 4], [C, 4], [D_, 4], [E, 2], [F, 2], [E, 4], [D_, 4],
+        [C, 4], [D_, 4], [G0, 4], [R, 4]];
+export const JINGLE_1 = q(E, E, E, R, E, E, E, R, E, G, C, D_, E, R, R, R, F, F, F, F, F, E, E, E, E, D_, D_, E, D_, R, G, R);
+export const JINGLE_2 = q(E, E, E, R, E, E, E, R, E, G, C, D_, E, R, R, R, F, F, F, F, F, E, E, E, G, G, F, D_, C, R);
+
+export const SONGS = [
+        new Song("ดาวน้อยระยิบ (Twinkle Twinkle)", "Twinkle Twinkle Little Star", M + "dirt", join(TWINKLE_A, TWINKLE_B, TWINKLE_A)),
+        new Song("โอดทูจอย (Ode to Joy)", "Ode to Joy", M + "clay", join(ODE_1, ODE_2, ODE_3, ODE_2)),
+        new Song("จิงเกิ้ลเบล (Jingle Bells)", "Jingle Bells", M + "packed_ice", join(JINGLE_1, JINGLE_2)),
+];
+
+/** Words that pick a song, in SONGS order. */
+export const SONG_WORDS = [
+        "(twinkle|ระยิบ|ดาวน้อย|little star)",
+        "(ode to joy|โอด ?ทู ?จอย|โอดทูจอย|beethoven|เบโธเฟน|บีโธเฟน)",
+        "(jingle|จิงเกิ้?ล|จิงเกิล|คริสต์มาส|คริสมาส|christmas|xmas)",
+];
+
+export function songOf(o) {
+    let v = Gen.variantOf(o);
+    return SONGS[fmod(v, SONGS.length)];
+}
+
+/**
+ * Row length of the song player (the path snakes back and forth in rows this long). Odd, so that every corner of the
+ * path is a block and never a repeater (a repeater only sends straight ahead).
+ */
+export const ROW = 15;
+
+/** The cells of the path, in order: rows along z two blocks apart, joined by one cell at each turn. */
+export function songPath(cells) {
+    let out = new JList();
+    for (let r = 0; out.size() < cells; r++) {
+        for (let i = 0; i < ROW && out.size() < cells; i++) out.add([2 * r, r % 2 === 0 ? i : ROW - 1 - i]);
+        if (out.size() < cells) out.add([2 * r + 1, r % 2 === 0 ? ROW - 1 : 0]);
+    }
+    return out;
+}
+
+export function dirTo(a, b) {
+    if (b[0] > a[0]) return "px";
+    if (b[0] < a[0]) return "nx";
+    return b[1] > a[1] ? "pz" : "nz";
+}
+
+/**
+ * Note block song player: press the button and the song plays by itself. It is one long chain: button on a block,
+ * then repeater, note block, repeater, note block ... A repeater that points into a note block powers it (the note
+ * plays) and the next repeater reads that powered block, so the signal walks down the chain; each repeater's delay
+ * is the time before the next note, and a plain block in place of a note block is a rest. The block under each note
+ * block picks the instrument.
+ */
+export function songPlayer(o) {
+    let song = songOf(o);
+    let cells = 1 + 2 * song.notes.length;
+    let path = songPath(cells);
+    let ctx = new Ctx();
+    let maxX = 0;
+    for (let i = 0; i < path.size(); i++) {
+        let c = path.get(i);
+        maxX = Math.max(maxX, c[0]);
+        let x = c[0], z = c[1];
+        if (i === 0) {
+            ctx.put(x, 0, z, M + "smooth_stone", 1);
+            ctx.put(x, 1, z, M + "chiseled_stone_bricks", 2); // start
+            ctx.put(x, 2, z, M + "stone_button", 4); // press to play
+            continue;
+        }
+        if (i % 2 === 1) {
+            let note = song.notes[idiv(i, 2)];
+            ctx.put(x, 0, z, M + "smooth_stone", 1);
+            ctx.put(x, 1, z, M + "repeater", 3, St.repeater(dirTo(c, path.get(i + 1)), note[1]));
+        } else {
+            let note = song.notes[idiv(i, 2) - 1];
+            if (note[0] === R) {
+                ctx.put(x, 0, z, M + "smooth_stone", 1);
+                ctx.put(x, 1, z, M + "smooth_stone", 2);
+            } else {
+                ctx.put(x, 0, z, song.under, 1);
+                ctx.put(x, 1, z, M + "note_block", 2, St.note(note[0]));
+            }
+        }
+    }
+    let W = maxX + 1;
+    return Gen.finalize(ctx, W, ROW, Base.of().fill(M + "stone").door(0));
+}
+
+// ------------------------------------------------------------------ pumpkin / melon farm
+/** Number of stems: said width (o.w) or by size (small 4, medium 6, large 9, huge 12). */
+export function stems(o) {
+    if (o.w != null) return Gen.clamp(o.w, 2, 14);
+    return (() => { switch (sizeOr(o, 0)) {
+        case 0: return 4;
+        case 1: return 6;
+        case 2: return 9;
+        default: return 12;
+    } })();
+}
+
+export const FRUITS = [["ฟักทอง", "Pumpkin", "pumpkin_stem"], ["แตงโม", "Melon", "melon_stem"]];
+
+/**
+ * Pumpkin or melon farm: a row of stems on farmland, each with one place for its fruit (on mud). An observer above
+ * each stem sees it change when a fruit grows, the dust on top powers the pistons above the fruits, a piston breaks
+ * the fruit, and the hopper under the mud pulls the drop (mud is lower than a full block) into the chest at the end.
+ *
+ * z = 0 wall, z = 1 water, z = 2 farmland + stem (observer above), z = 3 mud + fruit (piston above), y = 0 hoppers.
+ */
+export function fruitFarm(o) {
+    let n = stems(o);
+    let stem = M + FRUITS[fmod(Gen.variantOf(o), FRUITS.length)][2];
+    let W = n + 2, D = 5;
+    let ctx = new Ctx();
+    let block = M + "stone_bricks";
+    for (let x = 0; x < W; x++)
+        for (let z = 0; z < D; z++) {
+            if (z === 3 && x >= 1 && x <= n) ctx.put(x, 0, z, M + "hopper", 1, St.f("px"));
+            else if (z === 3 && x === W - 1) ctx.put(x, 0, z, M + "chest", 1, St.f("nz"));
+            else ctx.put(x, 0, z, block, 1);
+        }
+    for (let x = 0; x < W; x++) {
+        let col = x >= 1 && x <= n;
+        ctx.put(x, 1, 0, block, 1);
+        ctx.put(x, 1, 4, block, 1);
+        if (!col) {
+            ctx.put(x, 1, 1, block, 1);
+            ctx.put(x, 1, 2, block, 1); // stone under the ends: no fruit grows sideways out of the row
+            if (x === 0) ctx.put(x, 1, 3, block, 1); // x = W-1: air above the chest so it opens
+            continue;
+        }
+        ctx.put(x, 1, 1, M + "water", 2); // keeps the farmland wet; nothing grows above water
+        ctx.put(x, 1, 2, M + "farmland", 1);
+        ctx.put(x, 1, 3, M + "mud", 1);
+        ctx.put(x, 2, 2, stem, 3);
+        ctx.put(x, 3, 2, M + "observer", 4, St.f("down")); // watches the stem, signal goes up into the dust
+        ctx.put(x, 3, 3, M + "piston", 4, St.f("down")); // breaks the fruit below it
+        ctx.put(x, 4, 2, M + "redstone_wire", 5);
+        ctx.put(x, 4, 3, M + "redstone_wire", 5); // dust on a piston powers it
+    }
+    return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(W - 1));
+}
+
+// ------------------------------------------------------------------ cobblestone generator
+/**
+ * Cobblestone generator: lava flows one block onto the cobble spot and meets water that falls into a hole next to
+ * it, so the spot turns into cobblestone again every time it is mined. The water never touches the lava source (no
+ * obsidian). z = 1 lava, z = 2 the cobble spot, z = 3 the water hole, z = 4 water source.
+ */
+export function cobbleGen(o) {
+    let W = 3, D = 6;
+    let ctx = new Ctx();
+    let block = M + "cobblestone";
+    for (let x = 0; x < W; x++)
+        for (let z = 0; z < D; z++) {
+            ctx.put(x, 0, z, block, 1);
+            if (x !== 1 || z === 0 || z === 5) {
+                ctx.put(x, 1, z, block, 1);
+                ctx.put(x, 2, z, block, 1);
+            }
+        }
+    ctx.put(1, 1, 1, block, 1);
+    ctx.put(1, 1, 2, block, 1);
+    ctx.put(1, 1, 4, block, 1); // (1, 1, 3) stays open: the water falls in there
+    ctx.put(1, 3, 1, block, 1); // a lid over the lava
+    ctx.put(1, 2, 4, M + "water", 2);
+    ctx.put(1, 2, 1, M + "lava", 3); // after the water: it flows to (1, 2, 2) and turns to cobblestone
+    return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(1));
+}
+
+// ------------------------------------------------------------------ flying machine
+/**
+ * Slime block flying machine (Java), the two-way observer engine: two rows side by side, each a sticky piston, two
+ * slime blocks and an observer, with a lamp and a second observer on top. Each row's sticky piston faces the other
+ * row's slime block. Press a button: its observer lights the lamp, the lamp's observer powers the sticky piston from
+ * above, which pushes the other row; that row's observers fire when they land and its piston pulls the first row
+ * after it... and so on, until something stops it. Variant 0 starts it from the button at the right (x 7), 1 from
+ * the one at the left (x 0): the two fly opposite ways along z.
+ *
+ * The rows lie along x at z 1 and 2, two blocks above the ground; the buttons stand on stone posts that the machine
+ * leaves behind. Observers come last, so nothing they watch changes while it is built.
+ */
+export function flyingMachine(o) {
+    // The well-known six-block engine (two sticky pistons facing apart, a slime block and an observer each),
+    // flying towards +z. A seventh observer sits behind it watching a button: one press gives the forward piston
+    // a single short pulse, which starts it. That observer touches no slime block, so the machine leaves it behind.
+    let W = 6, D = 6, y = 2;
+    let ctx = new Ctx();
+    let left = o.variant != null && fmod(o.variant, 2) === 1;
+    let a = left ? 3 : 2, b = left ? 2 : 3; // row a pulls, row b pushes
+    ctx.put(b, 0, 0, M + "stone", 1);
+    ctx.put(b, 1, 0, M + "stone", 1);
+    ctx.put(b, y, 0, M + "stone_button", 2);
+    ctx.put(a, y, 2, M + "slime_block", 3);
+    ctx.put(a, y, 3, M + "sticky_piston", 3, St.f("nz"));
+    ctx.put(b, y, 2, M + "sticky_piston", 3, St.f("pz"));
+    ctx.put(b, y, 3, M + "slime_block", 3);
+    // observers last: an observer only fires when what it watches changes after it is there
+    ctx.put(a, y, 1, M + "observer", 4, St.f("nz"));
+    ctx.put(b, y, 4, M + "observer", 4, St.f("pz"));
+    ctx.put(b, y, 1, M + "observer", 4, St.f("nz")); // the starter: watches the button, pulses the forward piston
+    return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(b));
+}
+
+// ------------------------------------------------------------------ item sorter
+/** Number of sorted kinds: said count (o.w) or by size (small 4, medium 6, large 8, huge 12). */
+export function sortSlots(o) {
+    if (o.w != null) return Gen.clamp(o.w, 2, 16);
+    return (() => { switch (sizeOr(o, 0)) {
+        case 0: return 4;
+        case 1: return 6;
+        case 2: return 8;
+        default: return 12;
+    } })();
+}
+
+/** The name on the four placeholder sticks in every filter hopper. */
+export const FILLER = "ตัวกั้น / filler";
+
+/**
+ * Item sorter (Java, the usual tileable hopper filter). Things go in the chest on top and travel along a hopper line;
+ * under each line hopper a filter hopper pulls only its own kind (named sticks fill its other four slots), and
+ * passes it on to a barrel through a hopper that a redstone torch keeps locked. The filter's comparator reads 2
+ * while it holds 17 or fewer, and 3 once an 18th comes in: three redstone dust steps let only the 3 reach the repeater,
+ * which turns the torch off until an item or two have gone down (the repeater is slow on purpose: one torch blink per
+ * item would burn the torch out when things come in at full hopper speed). What no filter takes ends in the chest at the end.
+ *
+ * A filter with its first slot empty takes the first kind that comes past and keeps it: the sorter learns a new
+ * kind in each slot by itself, and the first 17 of each kind stay in their filter. The filter's spout points at its
+ * comparator, not down: a locked hopper still takes what is pushed into it, it only stops pulling.
+ *
+ * Each slice x: z 0 barrel (y1); z 1 torch (y0), hopper into the barrel (y1), filter hopper (y2), line hopper (y3);
+ * z 2 comparator (y2) on stone; z 3 repeater (y0) back into the torch's stone, dust (y2); z 4 dust (y1).
+ * Side by side the dust rows touch, but a neighbour's 2 only reaches a dust as 1, which never gets to a repeater.
+ */
+export function itemSorter(o) {
+    let n = sortSlots(o);
+    let W = n + 1, D = 6;
+    let ctx = new Ctx();
+    let st = M + "stone";
+    let stock = new JList();
+    for (let x = 0; x < n; x++) {
+        ctx.put(x, 0, 0, st, 1);
+        ctx.put(x, 0, 2, st, 1);
+        ctx.put(x, 1, 2, st, 1);
+        ctx.put(x, 1, 3, st, 1);
+        ctx.put(x, 1, 4, st, 1);
+        ctx.put(x, 0, 5, st, 1);
+        ctx.put(x, 1, 0, M + "barrel", 2);
+        ctx.put(x, 1, 1, M + "hopper", 2, St.f("nz")); // into the barrel
+        ctx.put(x, 2, 1, M + "hopper", 3, St.f("pz")); // the filter: its spout points at the comparator, so only the locked hopper under it can take things out
+        ctx.put(x, 3, 1, M + "hopper", 4, St.f("px")); // the line
+        ctx.put(x, 2, 2, M + "comparator", 3, St.comparator("pz", false));
+        ctx.put(x, 0, 4, M + "repeater", 3, St.repeater("nz", 4)); // slow: two items go down each time, so the torch never burns out
+        ctx.put(x, 0, 3, M + "repeater", 3, St.repeater("nz", 1));
+        ctx.put(x, 0, 1, M + "redstone_wall_torch", 4, St.f("nz"), Ex.item(M + "redstone_torch"));
+        ctx.put(x, 2, 3, M + "redstone_wire", 4);
+        // Bedrock: seven sticks a slot instead of one, and a comparator that has to reach 3 (one more step of dust): when a
+        // stick goes missing, as one can before the torch has locked the hopper below, the slot still stays taken
+        ctx.put(x, 2, 4, M + "redstone_wire", 4);
+        ctx.put(x, 1, 5, M + "redstone_wire", 4);
+        for (let slot = 1; slot <= 4; slot++) stock.add(new Stock(x, 2, 1, slot, M + "stick", 7, FILLER));
+    }
+    for (let y = 0; y < 3; y++) ctx.put(n, y, 1, st, 1);
+    ctx.put(n, 3, 1, M + "chest", 5, St.f("nz")); // what no filter takes
+    ctx.put(0, 4, 1, M + "chest", 5, St.f("nz")); // put things to sort here
+    let p = Gen.finalize(ctx, W, D, Base.of().fill(st).door(n));
+    p.stock = stock;
+    return p;
+}
+
+
+// ------------------------------------------------------------------ farms
+/**
+ * Iron farm for Bedrock (the Java one scares three villagers with a zombie; here golems belong to a village instead): ten
+ * villagers with ten job blocks and twenty beds live in a glass room, which makes the place a village that calls a golem
+ * every minute or so. Under the room lies the only floor a golem fits on: water carries it to the hole in the middle,
+ * lava held up by signs gets it at the bottom and the iron drops onto hoppers into the chest.
+ *
+ * Floor y = 9 (x, z 0..17): water from both long sides runs 7 blocks to the trench z 8..9 (one lower), whose water runs
+ * to the hole x, z 8..9. Shaft down to signs y = 1 under lava y = 2, hoppers y = 0, chest at (8, 0, 6). The room: floor
+ * y = 14, two blocks high (too low for a golem), beds along both walls, the job blocks in the middle.
+ */
+export function ironFarm(o) {
+    let W = 18, D = 18, F = 9;
+    let ctx = new Ctx();
+    let stone = M + "stone_bricks", glass = M + "glass", wood = M + "spruce_planks";
+    let hole = (x, z) => x >= 8 && x <= 9 && z >= 8 && z <= 9;
+    for (let x = -1; x <= 18; x++)
+        for (let z = -1; z <= 18; z++) {
+            let edge = x < 0 || x > 17 || z < 0 || z > 17;
+            let trench = z >= 8 && z <= 9;
+            if (edge) {
+                ctx.put(x, F, z, stone, 1);
+                if (trench) ctx.put(x, F - 1, z, stone, 1);
+                for (let y = F + 1; y <= F + 3; y++) ctx.put(x, y, z, glass, 2);
+            } else if (trench) {
+                if (!hole(x, z)) ctx.put(x, F - 1, z, stone, 1);
+            } else ctx.put(x, F, z, stone, 1);
+        }
+    for (let x = 0; x <= 17; x++) {
+        ctx.put(x, F + 1, 0, M + "water", 4);
+        ctx.put(x, F + 1, 17, M + "water", 4);
+    }
+    for (const x of [0, 17]) for (let z = 8; z <= 9; z++) ctx.put(x, F, z, M + "water", 4);
+    // the shaft
+    for (let y = 0; y < F - 1; y++)
+        for (let x = 7; x <= 10; x++)
+            for (let z = 7; z <= 10; z++) {
+                if (hole(x, z)) continue;
+                if (z === 7 && x === 8 && y <= 1) continue; // the hopper out, glass over it
+                ctx.put(x, y, z, y >= 1 && y <= 3 && (x === 7 || x === 10) ? glass : stone, 1);
+            }
+    ctx.put(9, 0, 9, M + "hopper", 2, St.f("nz"));
+    ctx.put(9, 0, 8, M + "hopper", 2, St.f("nx"));
+    ctx.put(8, 0, 9, M + "hopper", 2, St.f("nz"));
+    ctx.put(8, 0, 8, M + "hopper", 2, St.f("nz"));
+    ctx.put(8, 0, 7, M + "chest", 2, St.f("nz"));
+    ctx.put(8, 1, 7, glass, 2);
+    for (let z = 8; z <= 9; z++) {
+        ctx.put(8, 1, z, M + "oak_wall_sign", 3, St.f("px"), Ex.item(M + "oak_sign"));
+        ctx.put(9, 1, z, M + "oak_wall_sign", 3, St.f("nx"), Ex.item(M + "oak_sign"));
+        ctx.put(8, 2, z, M + "lava", 5);
+        ctx.put(9, 2, z, M + "lava", 5);
+    }
+    // four legs
+    for (const x of [0, 17]) for (const z of [0, 17]) for (let y = 0; y < F; y++) ctx.put(x, y, z, M + "spruce_log", 1);
+    // the villagers' room, carried by its walls' corners
+    let x0 = 2, x1 = 15, z0 = 4, z1 = 12, R = F + 5;
+    for (const x of [x0, x1]) for (const z of [z0, z1]) for (let y = F + 1; y < R; y++) ctx.put(x, y, z, M + "spruce_log", 1);
+    let spawns = new JList();
+    for (let x = x0; x <= x1; x++)
+        for (let z = z0; z <= z1; z++) {
+            let wall = x === x0 || x === x1 || z === z0 || z === z1;
+            ctx.put(x, R, z, wood, 1);
+            if (wall) for (let y = R + 1; y <= R + 2; y++) ctx.put(x, y, z, glass, 2);
+            ctx.put(x, R + 3, z, glass, 6);
+        }
+    for (let i = 0; i < 10; i++) {
+        let x = x0 + 2 + i;
+        ctx.put(x, R + 1, z0 + 1, M + "red_bed", 3, St.bed("nz", true));
+        ctx.put(x, R + 1, z0 + 2, M + "red_bed", 3, St.bed("nz", false));
+        ctx.put(x, R + 1, z1 - 2, M + "red_bed", 3, St.bed("pz", false));
+        ctx.put(x, R + 1, z1 - 1, M + "red_bed", 3, St.bed("pz", true));
+        let job = M + JOBS[i % JOBS.length];
+        ctx.put(x, R + 1, z0 + 4, job, 3, job.endsWith("composter") || job.endsWith("_table") ? null : St.f("nz"));
+        spawns.add(new Spawn(x, R + 1, i % 2 === 0 ? z0 + 3 : z0 + 5, "villager", null));
+    }
+    for (const x of [x0 + 1, x1 - 1]) for (const z of [z0 + 1, z1 - 1]) ctx.put(x, R + 1, z, M + "lantern", 4, St.hanging(false));
+    let p = Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(8));
+    p.spawns = spawns;
+    return p;
+}
+
+/**
+ * Mob farm (dark room): an 18 x 18 dark platform 21 blocks up. Monsters spawn on four raised pads, walk off into the
+ * water channels between them, and the water carries them into the 2 x 2 hole in the middle. They fall 21 blocks onto
+ * carpets over hoppers and land with almost no health, for one or two hits through the slit at the bottom (lots of
+ * XP); what they drop goes into the chest.
+ *
+ * Platform: floor y = 21 (x, z 1..18), pads y = 22, channels x 9..10 and z 9..10 with water sources at their ends,
+ * roof y = 25, walls at 0 and 19. Shaft x, z 9..10 down to carpets at y = 1 over hoppers at y = 0, chest at (11, 0, 9).
+ */
+export function mobFarm(o) {
+    let W = 20, D = 20, F = 21;
+    let ctx = new Ctx();
+    let stone = M + "stone_bricks", cob = M + "cobblestone";
+    for (let x = 0; x <= 19; x++)
+        for (let z = 0; z <= 19; z++) {
+            let wall = x === 0 || x === 19 || z === 0 || z === 19;
+            let hole = x >= 9 && x <= 10 && z >= 9 && z <= 10;
+            let chan = x >= 9 && x <= 10 || z >= 9 && z <= 10;
+            if (!hole) ctx.put(x, F, z, cob, 1);
+            if (wall) for (let y = F + 1; y <= F + 3; y++) ctx.put(x, y, z, stone, 2);
+            else if (!chan) ctx.put(x, F + 1, z, cob, 2);
+            ctx.put(x, F + 4, z, stone, 3);
+        }
+    for (const i of [9, 10]) {
+        ctx.put(i, F + 1, 1, M + "water", 4);
+        ctx.put(i, F + 1, 18, M + "water", 4);
+        ctx.put(1, F + 1, i, M + "water", 4);
+        ctx.put(18, F + 1, i, M + "water", 4);
+    }
+    // shaft
+    for (let y = 0; y < F; y++)
+        for (let x = 8; x <= 11; x++)
+            for (let z = 8; z <= 11; z++) {
+                let inn = x >= 9 && x <= 10 && z >= 9 && z <= 10;
+                if (inn) continue;
+                if (x === 11 && (z === 9 || z === 10) && y <= 2) continue; // the slit and the chest
+                ctx.put(x, y, z, stone, 1);
+            }
+    ctx.put(11, 0, 9, M + "chest", 1, St.f("px"));
+    ctx.put(11, 0, 10, stone, 1);
+    for (let z = 9; z <= 10; z++) {
+        ctx.put(11, 1, z, M + "glass", 2);
+        ctx.put(11, 2, z, M + "smooth_stone_slab", 2, St.half("bottom")); // half a block open above it: hit them there
+    }
+    ctx.put(9, 0, 9, M + "hopper", 2, St.f("px"));
+    ctx.put(9, 0, 10, M + "hopper", 2, St.f("px"));
+    ctx.put(10, 0, 10, M + "hopper", 2, St.f("nz"));
+    ctx.put(10, 0, 9, M + "hopper", 2, St.f("px"));
+    for (let x = 9; x <= 10; x++)
+        for (let z = 9; z <= 10; z++) ctx.put(x, 1, z, M + "red_carpet", 3);
+    return Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(11));
+}
+
+/** {block id, Thai, English} of the crops a crop farm grows. */
+export const CROPS = [["wheat", "ข้าวสาลี", "wheat"], ["carrots", "แครอท", "carrots"], ["potatoes", "มันฝรั่ง", "potatoes"]];
+
+export function cropWidth(o) {
+    return o.w == null ? 9 : Math.max(3, Math.min(15, o.w));
+}
+
+/**
+ * Crop farm with a water harvester: rows of wheat, carrots and potatoes on farmland. Press the button and dispensers
+ * pour water over the field: it breaks the crops and carries them onto hoppers that fill a chest. Press again and the
+ * dispensers take the water back, ready to plant again.
+ *
+ * x 1..n (walls 0 and n + 1). z 0 = dispensers (dust on top, button at x 0), z 1 = water that keeps the field wet
+ * (the dispensers pour above it), z 2..5 = farmland + crops, z 6 = hoppers into the chest at (n + 1, 0, 6), z 7 = wall.
+ * variant: null mixed rows, 0 wheat, 1 carrots, 2 potatoes.
+ */
+export function cropFarm(o) {
+    let n = cropWidth(o), W = n + 2, D = 8;
+    let ctx = new Ctx();
+    let stone = M + "stone_bricks";
+    for (let x = 0; x <= n + 1; x++) {
+        let wall = x === 0 || x === n + 1;
+        ctx.put(x, 0, 0, stone, 1);
+        ctx.put(x, 0, 7, stone, 1);
+        ctx.put(x, 1, 7, stone, 1);
+        if (wall) {
+            for (let z = 1; z <= 5; z++) {
+                ctx.put(x, 0, z, stone, 1);
+                ctx.put(x, 1, z, stone, 1);
+            }
+            ctx.put(x, 1, 0, stone, 1);
+            if (x === 0) {
+                ctx.put(0, 0, 6, stone, 1);
+                ctx.put(0, 1, 6, stone, 1);
+            } else {
+                ctx.put(x, 0, 6, M + "chest", 2, St.f("px"));
+                ctx.put(x, 1, 6, M + "glass", 2); // holds the water, the chest still opens
+            }
+            continue;
+        }
+        ctx.put(x, 0, 1, M + "water", 3);
+        for (let z = 2; z <= 5; z++) {
+            ctx.put(x, 0, z, M + "farmland", 1);
+            let c = o.variant != null ? Math.max(0, Math.min(2, o.variant)) : (z - 2) % 3;
+            ctx.put(x, 1, z, M + CROPS[c][0], 4, null, c === 0 ? Ex.item(M + "wheat_seeds") : null);
+        }
+        ctx.put(x, 0, 6, M + "hopper", 2, St.f("px"));
+        ctx.put(x, 1, 0, M + "dispenser", 2, St.f("pz"));
+        ctx.put(x, 2, 0, M + "redstone_wire", 4);
+    }
+    ctx.put(0, 2, 0, M + "stone_button", 4, St.fh("nz", "floor"));
+    let p = Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(0));
+    let stock = new JList();
+    for (let x = 1; x <= n; x++) stock.add(new Stock(x, 1, 0, 0, M + "water_bucket", 1, null));
+    p.stock = stock;
+    return p;
+}
+
+/**
+ * Chicken cooker: three chickens sit on hoppers in a glass pen and lay eggs; the hoppers send the eggs to a
+ * dispenser that throws them into the cooking room. A chick that hatches is small enough to walk under the lava, but
+ * once it grows up its head touches the lava: it dies on fire, drops cooked chicken onto the slab floor, and the
+ * hoppers under the slabs pull it into the chest at the front.
+ *
+ * Cooking room: x 1..3, z 1..3, hoppers y = 0 into the chest at (3, 0, 0), bottom slabs y = 1, lava y = 2, glass roof
+ * y = 3. Dispenser (2, 1, 4) facing nz, fed from the hopper above it. A comparator behind it (2, 1, 5) reads it: as soon
+ * as an egg is in, the signal runs through two repeaters into the stone at (3, 1, 4) next to the dispenser, which
+ * throws the egg; empty again, the comparator turns off. Pen: hoppers y = 3 at z = 5, chickens on top, glass to y = 6.
+ */
+export function chickenCooker(o) {
+    let W = 5, D = 9;
+    let ctx = new Ctx();
+    let stone = M + "stone_bricks", glass = M + "glass";
+    for (let x = 0; x <= 4; x++)
+        for (let z = 0; z <= 8; z++) {
+            let cell = x >= 1 && x <= 3 && z >= 1 && z <= 3;
+            let wallX = x === 0 || x === 4;
+            if (z <= 4) {
+                // y = 0: hoppers under the cooking room, the chest at the front
+                if (cell) {
+                    let f = z >= 2 ? "nz" : x < 3 ? "px" : "nz";
+                    ctx.put(x, 0, z, M + "hopper", 2, St.f(f));
+                } else if (x === 3 && z === 0) {
+                    ctx.put(x, 0, z, M + "chest", 2, St.f("nz"));
+                } else ctx.put(x, 0, z, stone, 1);
+                if (cell) {
+                    ctx.put(x, 1, z, M + "smooth_stone_slab", 3, St.half("bottom"));
+                    ctx.put(x, 2, z, M + "lava", 6);
+                } else if (z === 4) {
+                    if (x !== 2) {
+                        ctx.put(x, 1, z, stone, 1);
+                        ctx.put(x, 2, z, stone, 1);
+                    }
+                } else {
+                    // glass walls to look in
+                    ctx.put(x, 1, z, glass, 2);
+                    ctx.put(x, 2, z, wallX || z === 0 ? glass : stone, 2);
+                }
+                if (!(x === 2 && z === 4)) ctx.put(x, 3, z, z === 4 ? stone : glass, 7);
+                continue;
+            }
+            // behind the room: the redstone at y = 1 under a stone ceiling, the pen above it
+            ctx.put(x, 0, z, stone, 1);
+            if (wallX || z === 8) ctx.put(x, 1, z, stone, 1);
+            ctx.put(x, 2, z, stone, 2);
+        }
+    ctx.put(1, 1, 4, glass, 1);
+    ctx.put(3, 1, 4, stone, 1); // powered by the second repeater, it powers the dispenser
+    ctx.put(2, 1, 4, M + "dispenser", 3, St.f("nz"));
+    // a comparator that subtracts its own delayed signal: it blinks for as long as there are eggs in the dispenser
+    ctx.put(2, 1, 5, M + "comparator", 4, St.comparator("pz", true));
+    ctx.put(2, 1, 6, M + "repeater", 4, St.repeater("pz", 1));
+    ctx.put(2, 1, 7, M + "redstone_wire", 5);
+    ctx.put(3, 1, 7, M + "redstone_wire", 5);
+    ctx.put(3, 1, 6, M + "redstone_wire", 5);
+    ctx.put(3, 1, 5, M + "repeater", 4, St.repeater("nz", 1));
+    for (let z = 5; z <= 7; z++) ctx.put(1, 1, z, M + "redstone_wire", 5);
+    ctx.put(2, 2, 4, M + "hopper", 4, St.f("down"));
+    // the pen: hoppers under the chickens, all into the one above the dispenser
+    ctx.put(1, 3, 5, M + "hopper", 4, St.f("px"));
+    ctx.put(2, 3, 5, M + "hopper", 4, St.f("nz"));
+    ctx.put(3, 3, 5, M + "hopper", 4, St.f("nx"));
+    ctx.put(2, 3, 4, M + "hopper", 4, St.f("down"));
+    for (let x = 0; x <= 4; x++)
+        for (let z = 4; z <= 6; z++) {
+            if (x === 0 || x === 4 || z === 6) ctx.put(x, 3, z, stone, 4);
+            let inside = x >= 1 && x <= 3 && z === 5;
+            if (!inside) {
+                ctx.put(x, 4, z, glass, 6);
+                ctx.put(x, 5, z, glass, 6);
+            }
+            ctx.put(x, 6, z, glass, 7);
+        }
+    let spawns = new JList();
+    for (let x = 1; x <= 3; x++) spawns.add(new Spawn(x, 4, 5, "chicken", null));
+    let p = Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(3));
+    p.spawns = spawns;
+    return p;
+}
+
+/** Job blocks of a trading hall, in order: each villager takes the one in front of it. */
+export const JOBS = ["lectern", "composter", "smithing_table", "blast_furnace", "cartography_table", "fletching_table", "smoker", "barrel", "loom", "stonecutter"];
+
+export function hallCells(o) {
+    return o.w == null ? 5 : Math.max(2, Math.min(10, o.w));
+}
+
+/**
+ * Villager trading hall: a row of one-block cells, each with a villager and a job block in front of it (librarian,
+ * farmer, armorer, ...). The villager can't get out (the job block and a low lintel are in the way), and you trade
+ * with it over the job block from the walkway. Glowstone in the roof keeps monsters away.
+ *
+ * Cells at x = 1, 3, 5 ... (walls between), z = 0 walkway, z = 1 job block (y = 1) under the lintel (y = 3),
+ * z = 2 the villager, z = 3 back wall, roof y = 3.
+ */
+export function tradingHall(o) {
+    let n = hallCells(o), W = 2 * n + 1, D = 4;
+    let ctx = new Ctx();
+    let stone = M + "stone_bricks", wood = M + "spruce_planks";
+    for (let x = 0; x < W; x++) {
+        let cellX = x % 2 === 1;
+        for (let z = 0; z < D; z++) ctx.put(x, 0, z, z === 0 ? wood : stone, 1);
+        ctx.put(x, 1, 3, stone, 1);
+        ctx.put(x, 2, 3, stone, 1);
+        if (!cellX) for (let z = 1; z <= 2; z++) {
+            ctx.put(x, 1, z, stone, 1);
+            ctx.put(x, 2, z, stone, 1);
+        }
+        for (let z = 1; z <= 3; z++) ctx.put(x, 3, z, cellX && z === 2 ? M + "glowstone" : stone, 3);
+        if (cellX) {
+            let job = M + JOBS[(idiv(x, 2)) % JOBS.length];
+            let st = job.endsWith("composter") || job.endsWith("_table") ? null : St.f("nz");
+            ctx.put(x, 1, 1, job, 2, st);
+        }
+    }
+    // Bedrock: without beds there is no village, and without a village they never restock. The beds are up on the roof
+    for (let i = 0; i < n; i++) {
+        ctx.put(2 * i + 1, 4, 1, M + "red_bed", 5, St.bed("pz", false));
+        ctx.put(2 * i + 1, 4, 2, M + "red_bed", 5, St.bed("pz", true));
+    }
+    let spawns = new JList();
+    for (let i = 0; i < n; i++) spawns.add(new Spawn(2 * i + 1, 1, 2, "villager", null));
+    let p = Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(0));
+    p.spawns = spawns;
+    return p;
+}
+
+export function hives(o) {
+    return o.w == null ? 3 : Math.max(1, Math.min(6, o.w));
+}
+
+/**
+ * Honey farm: bees fly between the flowers and their hives. An observer on top of each hive sees its honey level
+ * change, the dust powers the dispenser next to the hive, and once the hive is full the shears in the dispenser take
+ * its honeycomb (no angry bees): it drops out of the front of the hive onto the hoppers that fill the chest.
+ *
+ * Module i at x0 = 3i + 1: z = 3 dispenser (x0, y 2, faces the hive), beehive (x0 + 1, y 2, faces the flowers),
+ * observer above the hive looking down, dust on it and on the stone above the dispenser. z = 2 hoppers (y = 1) into
+ * the chest at (3n + 1, 1, 2), z = 0..1 grass and flowers, z = 4 back wall.
+ */
+export function honeyFarm(o) {
+    let n = hives(o), W = 3 * n + 2, D = 5;
+    let ctx = new Ctx();
+    let stone = M + "stone_bricks";
+    let flowers = ["dandelion", "poppy", "cornflower", "oxeye_daisy", "allium", "azure_bluet"];
+    for (let x = 0; x < W; x++) {
+        let wall = x === 0 || x === W - 1;
+        ctx.put(x, 0, 0, M + "grass_block", 1);
+        ctx.put(x, 0, 1, M + "grass_block", 1);
+        if (!wall) {
+            ctx.put(x, 1, 0, M + flowers[x % flowers.length], 5);
+            ctx.put(x, 1, 1, M + flowers[(x + 3) % flowers.length], 5);
+        }
+        for (let z = 2; z <= 4; z++) ctx.put(x, 0, z, stone, 1);
+        for (let y = 1; y <= 3; y++) ctx.put(x, y, 4, stone, 1);
+        if (x === 0) for (let y = 1; y <= 3; y++) {
+            ctx.put(x, y, 2, stone, 1);
+            ctx.put(x, y, 3, stone, 1);
+        } else if (x === W - 1) {
+            ctx.put(x, 1, 2, M + "chest", 2, St.f("nz"));
+            for (let y = 1; y <= 3; y++) ctx.put(x, y, 3, stone, 1);
+        } else ctx.put(x, 1, 2, M + "hopper", 2, St.f("px"));
+    }
+    let stock = new JList();
+    let spawns = new JList();
+    for (let i = 0; i < n; i++) {
+        let x0 = 3 * i + 1;
+        for (let x = x0; x <= x0 + 2; x++) ctx.put(x, 1, 3, stone, 1);
+        ctx.put(x0, 2, 3, M + "dispenser", 2, St.f("px"));
+        ctx.put(x0 + 1, 2, 3, M + "beehive", 2, St.f("nz"));
+        ctx.put(x0 + 2, 2, 3, stone, 2);
+        ctx.put(x0, 3, 3, stone, 3);
+        ctx.put(x0 + 1, 3, 3, M + "observer", 3, St.f("down")); // watches the hive, signal up into the dust
+        ctx.put(x0, 4, 3, M + "redstone_wire", 4); // powers the stone under it, which powers the dispenser
+        ctx.put(x0 + 1, 4, 3, M + "redstone_wire", 4);
+        stock.add(new Stock(x0, 2, 3, 0, M + "shears", 1, null));
+        spawns.add(new Spawn(x0, 2, 1, "bee", null));
+        spawns.add(new Spawn(x0 + 2, 2, 0, "bee", null));
+    }
+    let p = Gen.finalize(ctx, W, D, Base.of().fill(M + "stone").door(1));
+    p.stock = stock;
+    p.spawns = spawns;
+    return p;
+}
+
+export function generateRedstone(o) {
+    return (() => { switch (o.type) {
+        case "smelter": return smelter(o);
+        case "lamp": return lampFloor(o);
+        case "canefarm": return caneFarm(o);
+        case "supersmelter": return superSmelter(o);
+        case "music": return songPlayer(o);
+        case "fruitfarm": return fruitFarm(o);
+        case "cobblegen": return cobbleGen(o);
+        case "flyingmachine": return flyingMachine(o);
+        case "sorter": return itemSorter(o);
+        case "ironfarm": return ironFarm(o);
+        case "mobfarm": return mobFarm(o);
+        case "cropfarm": return cropFarm(o);
+        case "chickencooker": return chickenCooker(o);
+        case "tradinghall": return tradingHall(o);
+        case "honeyfarm": return honeyFarm(o);
+        case "bamboofarm": return bambooFarm(o);
+        case "cactusfarm": return cactusFarm(o);
+        default: return autoDoor(o);
+    } })();
+}

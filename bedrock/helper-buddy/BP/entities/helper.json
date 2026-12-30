@@ -20,6 +20,38 @@
           "type": "bool",
           "default": false,
           "client_sync": true
+        },
+        "helper:sit": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        },
+        "helper:act": {
+          "type": "int",
+          "range": [
+            0,
+            8191
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "helper:style": {
+          "type": "int",
+          "range": [
+            0,
+            119
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "helper:skin": {
+          "type": "int",
+          "range": [
+            0,
+            18
+          ],
+          "default": 0,
+          "client_sync": true
         }
       }
     },

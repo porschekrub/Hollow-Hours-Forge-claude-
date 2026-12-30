@@ -7,19 +7,25 @@ import { forgetMineRuntime, mineStatus, tickDig } from "./minejob.js";
 import { forgetPlanRuntime, getPlan, stepProgress, tickGoto, tickPlan } from "./plan.js";
 import { steer, stopMoving } from "./move.js";
 import { helpers, rescan, track } from "./registry.js";
-import { DEFAULT_NAME, dropRuntime, getMode, getName, getOwner, getOwnerName, getSettings, refreshNameTag, rt, setAi, setModeProp, setName, setOwner, setWorking, } from "./state.js";
+import { dropRuntime, getMode, getName, getOwner, getOwnerName, getSettings, isOwner, refreshNameTag, rt, setAi, setModeProp, setName, setOwner, setWorking, } from "./state.js";
 import { getTool, giveToPlayer, updateHandDisplay } from "./storage.js";
 import { durabilityText } from "./tools.js";
 import { handleTalkCommand } from "./talk.js";
 import { openBook, openMenu } from "./ui.js";
 import { CONTRACT_ITEM, HELPER_ID, dist, isPassable, safeBlock, tellOwner } from "./util.js";
 import { VERSION } from "./version.js";
+import { act, setSitting, tickAnim } from "./anim.js";
+import { feelings, gift, tickMood } from "./mood.js";
+import { OUTFITS, setSkin } from "./looks.js";
+import { pickName } from "./names.js";
+import { tickWreck, wreckStatus } from "./wreck.js";
+import { ownedHelpers } from "./registry.js";
 import { ownerHit, ownerHurtBy } from "./attack.js";
 import { endTask, tickWork } from "./work.js";
 function greet(h, p) {
     tellOwner(p, getName(h), `สวัสดีครับ! ผมเป็นผู้ช่วยของคุณแล้ว §8(Helper Buddy v${VERSION})§r\n` +
         "§7• §fกดที่ตัวผม (หรือตีเบาๆ) เพื่อเปิดเมนู หรือใช้ §eหนังสือสั่งงาน§f สั่งผมจากที่ไหนก็ได้\n" +
-        "§7• §fคุยกับผมได้: §e/helper:talk ไปขุดแร่§f หรือกด 'คุยกับผู้ช่วย' ในเมนู • สร้างบ้านได้หลายแบบ: §eบ้านใต้ดิน ปราสาท หอคอย บ้านต้นไม้ อิกลู ปิรามิด§f พิมพ์บอกได้เลย\n" +
+        "§7• §fคุยกับผมได้: §e/helper:talk ไปขุดแร่§f หรือกด 'คุยกับผู้ช่วย' ในเมนู • สร้างได้ทั้งบ้าน 21 สไตล์ ตึกระฟ้า เรือ §eบ้านลับ§f และเครื่อง §eredstone§f พิมพ์บอกได้เลย\n" +
         "§7• §fขุดแร่/สร้างเหมืองต้องให้ §eอีเต้อ§f (ดิน/ทรายต้องใช้ §eพลั่ว§f) ตัดไม้ต้องให้ §eขวาน§f — สร้างบ้านไม่ต้องใช้บล็อก\n" +
         "§7• §fผมช่วยสู้ได้ ถ้าเลือดหมดผมจะ§cสลบ§f (ไม่ตาย) ให้อาหารอะไรก็ได้ยกเว้นเนื้อเน่าจนเลือดถึง 10% ผมก็ลุกได้\n" +
         `§7• §fผมมี§bเลเวล 1-${MAX_LEVEL}§f (เลือด ${HP_PER_LEVEL}-${MAX_LEVEL * HP_PER_LEVEL}) เลเวลขึ้นจากการทำงานและต่อสู้`);
@@ -39,10 +45,13 @@ function initHelper(h) {
             }
         }
         if (typeof h.getDynamicProperty("h:name") !== "string")
-            setName(h, DEFAULT_NAME);
+            setName(h, pickName(best ? ownedHelpers(best).map(getName) : []));
+        setSkin(h, Math.floor(Math.random() * OUTFITS.length));
+        feelings(h); // born with a character of its own
         if (best) {
             setOwner(h, best);
             greet(h, best);
+            system.runTimeout(() => act(h, "hello"), 12);
             giveBook(best);
         }
         setModeProp(h, "follow");
@@ -91,7 +100,10 @@ world.beforeEvents.playerInteractWithEntity.subscribe((ev) => {
     const p = ev.player;
     const h = ev.target;
     const sneaking = p.isSneaking;
-    system.run(() => openMenu(p, h, sneaking));
+    system.run(() => {
+        if (sneaking || !h.isValid || !isOwner(h, p) || !gift(h, p))
+            openMenu(p, h, sneaking);
+    });
 });
 // Someone attacked someone: the helper fights back like a pet and defends its owner.
 function onAttack(attacker, victim) {
@@ -198,7 +210,7 @@ world.afterEvents.playerSpawn.subscribe((ev) => {
     system.runTimeout(() => {
         try {
             giveToPlayer(p, new ItemStack(CONTRACT_ITEM, 1));
-            p.sendMessage("§6[ผู้ช่วย]§r คุณได้รับ §eสัญญาจ้างผู้ช่วย§r 1 ใบ! วางบนพื้นเพื่อเรียกผู้ช่วยออกมา แล้วจะได้ §eหนังสือสั่งงาน§r ไว้สั่งงานจากระยะไกล\n§7(คราฟต์สัญญาเพิ่มได้: กระดาษ 3 + เหล็ก 1 + ทอง 1 / หนังสือสั่งงาน: หนังสือ + เศษทอง)");
+            p.sendMessage("§6[ผู้ช่วย]§r คุณได้รับ §eสัญญาจ้างผู้ช่วย§r 1 ใบ! วางบนพื้นเพื่อเรียกผู้ช่วยออกมา แล้วจะได้ §eหนังสือสั่งงาน§r ไว้สั่งงานจากระยะไกล\n§7(ผู้เล่นคนละ 1 ใบเท่านั้น เก็บดีๆ นะ / หนังสือสั่งงานคราฟต์ได้: หนังสือ + เศษทอง)");
         }
         catch {
             /* ignore */
@@ -355,6 +367,8 @@ function statusExtra(h) {
     }
     if (m === "dig")
         return mineStatus(h);
+    if (m === "wreck")
+        return wreckStatus(h);
     if (m === "mine" || m === "chop" || m === "gather") {
         const t = getTool(h);
         return t ? durabilityText(t).replace(/§./g, "") : "ไม่มีเครื่องมือ";
@@ -367,6 +381,7 @@ function tickHelper(h, tick) {
         refreshNameTag(h, statusExtra(h));
     if (slot === 10)
         updateHandDisplay(h);
+    tickAnim(h, tick);
     // knocked out: lies still until fed back to 10%
     if (tickHealth(h)) {
         if (rt(h).task)
@@ -381,7 +396,15 @@ function tickHelper(h, tick) {
     // fighting comes first (like a wolf protecting its owner); hunting uses the same moves
     if (getSettings(h).fight && slot % 5 === 2)
         scanThreats(h);
-    if (tickCombat(h)) {
+    const fighting = tickCombat(h);
+    const trick = tickMood(h, tick, fighting || hungry);
+    if (rt(h).sitting && !trick && (fighting || !rt(h).sitCmd || mode !== "stay")) {
+        rt(h).sitCmd = false;
+        setSitting(h, false);
+    }
+    if (trick)
+        return;
+    if (fighting) {
         if (r.task && !r.task.breaking)
             endTask(h);
         return;
@@ -430,6 +453,11 @@ function tickHelper(h, tick) {
                 endTask(h);
             tickDig(h, owner);
             break;
+        case "wreck":
+            if (r.task)
+                endTask(h);
+            tickWreck(h);
+            break;
         case "build":
             if (r.task)
                 endTask(h);
@@ -460,3 +488,4 @@ system.runInterval(() => {
     }
 }, 1);
 import "./selftest.js";
+
