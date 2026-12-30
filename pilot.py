@@ -16,7 +16,7 @@ v = sys.argv[1]
 t = time.time()
 m = VoxCPM.from_pretrained("openbmb/VoxCPM2", load_denoiser=False, optimize=False, device="cpu")
 sr = m.tts_model.sample_rate
-print("load", time.time() - t, "sr", sr, flush=True)
+print(torch.__version__, flush=True); print("load", time.time() - t, "sr", sr, flush=True)
 res = []
 def say(name, text, **k):
     torch.manual_seed(7); np.random.seed(7)
