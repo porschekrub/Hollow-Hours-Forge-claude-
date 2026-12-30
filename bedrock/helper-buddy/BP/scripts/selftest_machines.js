@@ -54,18 +54,9 @@ class Site {
         return out;
     }
 }
-const log2 = (x) => console.warn("[test] trace " + x);
-world.afterEvents.entityDie.subscribe((ev) => { try { log2(`${ev.deadEntity.typeId} died: ${ev.damageSource.cause} ${ev.damageSource.damagingEntity?.typeId ?? ""}`); } catch { /* gone */ } });
-world.beforeEvents.entityRemove.subscribe((ev) => { const e = ev.removedEntity; if (/cow|zombie/.test(e.typeId)) log2(`${e.typeId} removed at ${JSON.stringify(e.location)}`); });
 const T = {
     async autodoor(s) {
         const cow = s.dim.spawnEntity(M + "cow", { ...center(s.w(2, 1, 0)) });
-        const seen = [];
-        for (let i = 0; i < 8; i++) {
-            seen.push(cow.isValid ? `${cow.location.x.toFixed(1)},${(cow.location.y - s.j.oy).toFixed(1)},${cow.location.z.toFixed(1)}` : "gone");
-            await wait(1);
-        }
-        log2("cow " + seen.join(" | "));
         await wait(8);
         const open = s.at(2, 1, 1).permutation.getState("open_bit");
         cow.remove();
@@ -187,9 +178,12 @@ const T = {
         return { ok: left < 60 && n >= 1, eggsLeft: left, chicks: chicks.length, cooked: n, hensLeft: hens };
     },
     async tradinghall(s) {
-        await wait(900);
-        const v = s.ents({ type: M + "villager_v2" });
-        const jobs = v.map((e) => e.getComponent("minecraft:variant")?.value ?? -1);
+        let v, jobs;
+        for (let i = 0; i < 30 && !(v?.length >= 5 && jobs.every((x) => x > 0)); i++) { // (some take longer to choose a job)
+            await wait(100);
+            v = s.ents({ type: M + "villager_v2" });
+            jobs = v.map((e) => e.getComponent("minecraft:variant")?.value ?? -1);
+        }
         return { ok: v.length >= 5 && jobs.every((x) => x > 0), jobs: jobs.join(",") };
     },
     async mobfarm(s) {
@@ -310,7 +304,7 @@ export async function machines(p, args, log) {
     const off = args.filter((a) => a[0] === "-").map((a) => a.slice(1));
     const list = only.length ? only : [...MACHINES.map((m) => m[0]).filter((t) => !NOT_HERE[t]), "secrethouse", "elevator"].filter((t) => !off.includes(t));
     // the ones the test puts mobs in come near the player: far away, mobs vanish
-    const near = { autodoor: 6, mobfarm: 7 };
+    const near = { autodoor: 6, mobfarm: 7, ironfarm: 18 };
     for (const t in near)
         if (list.includes(t)) {
             while (list.length <= near[t]) list.push("");

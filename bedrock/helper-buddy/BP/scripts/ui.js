@@ -20,7 +20,12 @@ import { VERSION } from "./version.js";
 import { endTask } from "./work.js";
 const busy = new Set();
 const lastOpen = new Map();
+/** The automatic test answers the menus itself (there is nobody to tap them). */
+export const FORMS = { answer: undefined };
+export const MENUS = { main: (p, h) => mainMenu(p, h), character: (p, h) => characterMenu(p, h, () => undefined), more: (p, h) => moreMenu(p, h, () => undefined) };
 async function showAction(p, f, tries = 6) {
+    if (FORMS.answer)
+        return FORMS.answer();
     for (let i = 0; i < tries; i++) {
         const r = await f.show(p);
         if (r.canceled && r.cancelationReason === FormCancelationReason.UserBusy) {
@@ -32,6 +37,8 @@ async function showAction(p, f, tries = 6) {
     return undefined;
 }
 async function showModal(p, f, tries = 6) {
+    if (FORMS.answer)
+        return FORMS.answer();
     for (let i = 0; i < tries; i++) {
         const r = await f.show(p);
         if (r.canceled && r.cancelationReason === FormCancelationReason.UserBusy) {

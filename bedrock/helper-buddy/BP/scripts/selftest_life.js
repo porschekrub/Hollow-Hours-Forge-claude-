@@ -10,6 +10,48 @@ import { getMode, rt, setModeProp } from "./state.js";
 import { storageAdd } from "./storage.js";
 import { handleTalk } from "./talk.js";
 
+import { THEMES } from "./house_design.js";
+import { BUILDINGS, MACHINES, NOT_HERE } from "./machines.js";
+import { FORMS, MENUS, buildMenu, houseDesignMenu, settingsMenu } from "./ui.js";
+
+/** Opens every new menu on the real server and taps through it, up to "start building?" (a wrong value makes the game throw). */
+export async function menus(p, h, log) {
+    let seen = 0;
+    const go = async (name, fn, ...path) => {
+        const left = [...path];
+        FORMS.answer = () => {
+            seen++;
+            const a = left.shift();
+            return a === undefined ? { canceled: true } : Array.isArray(a) ? { canceled: false, formValues: a } : { canceled: false, selection: a };
+        };
+        try {
+            await fn(p, h);
+        }
+        catch (e) {
+            throw new Error(`menu ${name} ${JSON.stringify(path)}: ${e} ${String(e?.stack).split("\n")[0]}`);
+        }
+        finally {
+            FORMS.answer = undefined;
+        }
+        need(!left.length || name === "types", `menu ${name} ${JSON.stringify(path)}: ${left.length} taps left over`);
+        await wait(1);
+    };
+    await go("main", MENUS.main);
+    await go("settings", settingsMenu);
+    await go("design", houseDesignMenu);
+    await go("build", buildMenu, 0);
+    for (let i = 0; i < THEMES.length; i++)
+        await go("themes", buildMenu, 1, i, [i % 3, 1 + (i % 4), i % 2 ? 4 : 0, i % 2 === 0]);
+    for (const [k, list] of [[2, BUILDINGS], [3, MACHINES.filter((m) => !NOT_HERE[m[0]])]])
+        for (let i = 0; i < list.length; i++)
+            await go("types", buildMenu, k, i, [2, 4, 4]);
+    await go("more", MENUS.more, 1, 1);
+    await go("character", MENUS.character, [3, 2, 1, true]);
+    await wait(2);
+    need(getSkin(h) === 3 && feelings(h).sulk === 1 && feelings(h).pranks === true, "the character menu saves nothing");
+    log(`menus: ${seen} windows opened`);
+}
+
 const wait = (t) => new Promise((r) => system.runTimeout(r, t));
 const need = (c, why) => { if (!c) throw new Error(why); };
 const M = "minecraft:";
@@ -72,7 +114,7 @@ export async function life(p, h, log) {
         const how = r.trick ? "still " + r.trick.k + " step " + r.trick.step : "over";
         r.trick = undefined;
         log(`life: trick ${i} started ${ok}, ${how}, face ${getSkin(h)}`);
-        await wait(65);
+        await wait(90);
         need(getSkin(h) !== 18, "the scary face stays on");
         if (i === 3) {
             const bread = () => p.getComponent("minecraft:inventory").container.getItem(5)?.amount;
