@@ -1,3 +1,4 @@
+import { JOBS } from "./house_redstone.js";
 import { BlockPermutation, ItemStack, system, world } from "@minecraft/server";
 import { addXp } from "./combat.js";
 import { DIG_SOFT, DIG_STONE, LEAF_LIKE, LOGS, ORES } from "./data.js";
@@ -277,20 +278,58 @@ export function finishPlan(dim, j, plan) {
             console.warn(`[helper] stock ${s.item}: ${e}`);
         }
     }
-    for (const s of plan.spawns ?? []) {
-        try {
-            const w = toWorld(j, s.x, s.y, s.z);
-            const e = dim.spawnEntity("minecraft:" + (s.type === "villager" ? "villager_v2" : s.type), { x: w.x + 0.5, y: w.y + (s.dy ?? 0), z: w.z + 0.5 });
-            e.addTag(FARM_TAG);
-            if (e.getComponent("minecraft:is_baby"))
-                e.triggerEvent("minecraft:ageable_grow_up");
-            if (s.name)
-                e.nameTag = s.name;
-        }
-        catch (e) {
-            console.warn(`[helper] spawn ${s.type}: ${e}`);
+    for (const s of plan.spawns ?? [])
+        spawnFor(dim, j, s, 0);
+    if ((plan.spawns ?? []).some((s) => s.type === "villager"))
+        for (let i = 1; i <= 12; i++)
+            system.runTimeout(() => findThemJobs(dim, j, plan), i * 300);
+}
+function spawnFor(dim, j, s, again) {
+    try {
+        const w = toWorld(j, s.x, s.y, s.z);
+        const e = dim.spawnEntity("minecraft:" + (s.type === "villager" ? "villager_v2" : s.type), { x: w.x + 0.5, y: w.y + (s.dy ?? 0), z: w.z + 0.5 });
+        e.addTag(FARM_TAG);
+        if (e.getComponent("minecraft:is_baby"))
+            e.triggerEvent("minecraft:ageable_grow_up");
+        if (s.name)
+            e.nameTag = s.name;
+        if (s.type === "villager")
+            system.runTimeout(() => { // a nitwit never works: send in another one
+                if (!e.isValid || jobOf(e) !== NITWIT || again >= 10)
+                    return;
+                e.remove();
+                spawnFor(dim, j, s, again + 1);
+            }, 2);
+    }
+    catch (e) {
+        console.warn(`[helper] spawn ${s.type}: ${e}`);
+    }
+}
+const NITWIT = 14;
+const jobOf = (e) => e.getComponent("minecraft:variant")?.value ?? 0;
+const JOB_IDS = new Set(JOBS.map((id) => "minecraft:" + id));
+/** A villager without a job has set its mind on somebody else's block: its own one is taken away and put back. */
+function findThemJobs(dim, j, plan) {
+    try {
+        const a = toWorld(j, plan.minX - 1, 0, plan.minZ - 1), b = toWorld(j, plan.maxX + 1, 0, plan.maxZ + 1);
+        const c = { x: (a.x + b.x) / 2, y: j.oy, z: (a.z + b.z) / 2 };
+        const mine = dim.getEntities({ type: "minecraft:villager_v2", tags: [FARM_TAG], location: c, maxDistance: 40 })
+            .filter((e) => e.location.x >= Math.min(a.x, b.x) && e.location.x <= Math.max(a.x, b.x) + 1 && e.location.z >= Math.min(a.z, b.z) && e.location.z <= Math.max(a.z, b.z) + 1);
+        const spots = plan.blocks.filter((q) => JOB_IDS.has(q.id)).map((q) => toWorld(j, q.x, q.y, q.z));
+        for (const e of mine) {
+            if (jobOf(e) !== 0)
+                continue;
+            const d = (q) => (q.x + 0.5 - e.location.x) ** 2 + (q.y - e.location.y) ** 2 + (q.z + 0.5 - e.location.z) ** 2;
+            const near = spots.reduce((m, q) => (!m || d(q) < d(m) ? q : m), undefined);
+            const blk = near && safeBlock(dim, near);
+            if (!blk || !JOB_IDS.has(blk.typeId) || d(near) > 9 || (blk.typeId === "minecraft:barrel" && blk.getComponent("minecraft:inventory")?.container.emptySlotsCount !== 27))
+                continue;
+            const perm = blk.permutation;
+            blk.setType("minecraft:air");
+            system.runTimeout(() => { try { if (blk.isAir) blk.setPermutation(perm); } catch { /* unloaded */ } }, 6);
         }
     }
+    catch { /* unloaded */ }
 }
 export const FARM_TAG = "helper_farm";
 /** Builds a whole plan at once, in the helper's own order (for the automatic test). Returns the job. */
