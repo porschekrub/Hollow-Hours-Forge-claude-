@@ -17,7 +17,8 @@ if not todo:
     sys.exit("nothing to record")
 ref = json.load(open("ref/ref.json"))[lang]
 m, sr = load()
-asr = WhisperModel("large-v3", device="cpu", compute_type="int8", cpu_threads=4)
+asr = WhisperModel("large-v3", device="cpu", compute_type="int8", cpu_threads=3)
+torch.set_num_threads(3)
 f_ref = ref["f0"]
 
 def take(text, seed):
