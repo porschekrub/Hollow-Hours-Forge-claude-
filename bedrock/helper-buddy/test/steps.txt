@@ -8,10 +8,22 @@ effect Steve resistance 99999 4 true
 wait 5
 scriptevent helper:test words
 expect 15 \[test\] (PASS|FAIL) words
-scriptevent helper:test machines south autodoor mobfarm
-scriptevent helper:test sortprobe
 scriptevent helper:test helper
 expect 30 \[test\] (PASS|FAIL) helper
+scriptevent helper:test golem
+expect 40 \[test\] (PASS|FAIL) golem
 scriptevent helper:test life
 expect 150 \[test\] (PASS|FAIL) life
-expect 100 \[test\] (PASS|FAIL) sortprobe
+time set 2500
+gamerule domobspawning true
+scriptevent helper:test buildings
+scriptevent helper:test machines south
+expect 330 \[test\] (PASS|FAIL) machines south
+scriptevent helper:test machines north -ironfarm
+expect 200 \[test\] (PASS|FAIL) machines north
+scriptevent helper:test machines east -ironfarm
+expect 200 \[test\] (PASS|FAIL) machines east
+scriptevent helper:test machines west -ironfarm
+expect 200 \[test\] (PASS|FAIL) machines west
+scriptevent hhtest:where Steve
+expect 10 Steve at

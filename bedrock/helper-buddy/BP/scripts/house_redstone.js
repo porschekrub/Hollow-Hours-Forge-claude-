@@ -501,14 +501,14 @@ export const FILLER = "ตัวกั้น / filler";
 
 /**
  * Item sorter (Java, the usual tileable hopper filter). Things go in the chest on top and travel along a hopper line;
- * under each line hopper a filter hopper pulls only its own kind (four named sticks fill its other slots), and
- * passes it on to a barrel through a hopper that a redstone torch keeps locked. The filter's comparator reads 1
- * while it holds 18 or fewer, and 2 once a 19th comes in: two redstone dust steps let only the 2 reach the repeater,
+ * under each line hopper a filter hopper pulls only its own kind (named sticks fill its other four slots), and
+ * passes it on to a barrel through a hopper that a redstone torch keeps locked. The filter's comparator reads 2
+ * while it holds 17 or fewer, and 3 once an 18th comes in: three redstone dust steps let only the 3 reach the repeater,
  * which turns the torch off until an item or two have gone down (the repeater is slow on purpose: one torch blink per
  * item would burn the torch out when things come in at full hopper speed). What no filter takes ends in the chest at the end.
  *
  * A filter with its first slot empty takes the first kind that comes past and keeps it: the sorter learns a new
- * kind in each slot by itself, and the first 18 of each kind stay in their filter. The filter's spout points at its
+ * kind in each slot by itself, and the first 17 of each kind stay in their filter. The filter's spout points at its
  * comparator, not down: a locked hopper still takes what is pushed into it, it only stops pulling.
  *
  * Each slice x: z 0 barrel (y1); z 1 torch (y0), hopper into the barrel (y1), filter hopper (y2), line hopper (y3);
@@ -537,31 +537,15 @@ export function itemSorter(o) {
         ctx.put(x, 0, 3, M + "repeater", 3, St.repeater("nz", 1));
         ctx.put(x, 0, 1, M + "redstone_wall_torch", 4, St.f("nz"), Ex.item(M + "redstone_torch"));
         ctx.put(x, 2, 3, M + "redstone_wire", 4);
-        // Bedrock: the comparator blinks to 2 when another kind passes above, so here only a 3 counts: one more step of
-        // dust, and more sticks to make up for it
+        // Bedrock: seven sticks a slot instead of one, and a comparator that has to reach 3 (one more step of dust): when a
+        // stick goes missing, as one can before the torch has locked the hopper below, the slot still stays taken
         ctx.put(x, 2, 4, M + "redstone_wire", 4);
         ctx.put(x, 1, 5, M + "redstone_wire", 4);
         for (let slot = 1; slot <= 4; slot++) stock.add(new Stock(x, 2, 1, slot, M + "stick", 7, FILLER));
     }
     for (let y = 0; y < 3; y++) ctx.put(n, y, 1, st, 1);
     ctx.put(n, 3, 1, M + "chest", 5, St.f("nz")); // what no filter takes
-    // Bedrock: a filter's comparator only notices what was taken out once the line above it is empty for a moment. So
-    // things come in through a hopper that a slow clock stops and starts: three things, then a gap.
-    ctx.put(-1, 4, 1, M + "chest", 5, St.f("nz")); // put things to sort here
-    ctx.put(-1, 3, 1, M + "hopper", 4, St.f("px"));
-    for (let y = 0; y < 3; y++) ctx.put(-1, y, 1, st, 1);
-    for (let x = -3; x <= -2; x++)
-        for (let z = 1; z <= 3; z++) ctx.put(x, 2, z, st, 2);
-    for (let y = 0; y < 2; y++)
-        for (const [x, z] of [[-3, 1], [-3, 3], [-2, 3], [-2, 1]]) ctx.put(x, y, z, st, 1);
-    ctx.put(-2, 3, 1, st, 3); // powered by the clock, holds the hopper
-    ctx.put(-2, 3, 2, M + "repeater", 5, St.repeater("nz", 4));
-    ctx.put(-2, 3, 3, M + "comparator", 5, St.comparator("nz", true));
-    ctx.put(-3, 3, 1, M + "redstone_wire", 5);
-    ctx.put(-3, 3, 2, M + "repeater", 5, St.repeater("pz", 4));
-    ctx.put(-3, 3, 3, M + "redstone_wire", 5);
-    ctx.put(-2, 3, 4, M + "redstone_block", 6);
-    ctx.put(-2, 2, 4, st, 2);
+    ctx.put(0, 4, 1, M + "chest", 5, St.f("nz")); // put things to sort here
     let p = Gen.finalize(ctx, W, D, Base.of().fill(st).door(n));
     p.stock = stock;
     return p;

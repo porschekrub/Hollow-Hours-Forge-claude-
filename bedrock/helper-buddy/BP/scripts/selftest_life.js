@@ -124,7 +124,7 @@ export async function life(p, h, log) {
         await wait(10);
     const sb = [{ x: at.x - 12, y: at.y, z: at.z - 12 }, { x: at.x + 12, y: at.y + 6, z: at.z + 12 }];
     const got = ["comparator", "repeater", "redstone_torch", "barrel", "chest"].map((x) => /^(comp|rep)/.test(x) ? count(dim, ...sb, "powered_" + x) + count(dim, ...sb, "unpowered_" + x) : count(dim, ...sb, x));
-    need(getMode(h) !== "build" && got.join() === "5,10,4,4,2", "built " + got);
+    need(getMode(h) !== "build" && got.join() === "4,8,4,4,2", "built " + got);
     h.setDynamicProperty("h:speed", 0);
 }
 import { BlockVolume as Vol } from "@minecraft/server";

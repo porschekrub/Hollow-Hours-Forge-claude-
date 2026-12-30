@@ -98,21 +98,16 @@ const T = {
     opts_sorter: { w: 3 },
     async sorter(s) {
         const c = s.find("chest", 4);
-        put(c, 0, "cobblestone", 30);
-        put(c, 1, "dirt", 30);
-        const before = `${s.at(0, 0, 1).typeId.slice(10)} ${s.at(0, 0, 3).typeId.slice(10)} lock ${s.at(0, 1, 1).permutation.getState("toggle_bit")}`;
-        const tr = [];
-        for (let i = 0; i < 340; i++) {
-            await wait(5);
-            const now = `${count(s.at(0, 2, 1), "cobblestone")}/${count(s.at(0, 1, 1), "cobblestone")} ${s.at(0, 0, 1).typeId === M + "redstone_torch" ? "T" : "-"}${s.at(0, 1, 1).permutation.getState("toggle_bit") ? "L" : "-"}${s.at(0, 0, 3).typeId === M + "powered_repeater" ? "R" : "-"}${s.at(0, 2, 3).permutation.getState("redstone_signal")}`;
-            if (now !== tr[tr.length - 1])
-                tr.push(now);
-        }
-        log2(tr.slice(0, 90).join(" | "));
-        const k = ["cobblestone", "dirt"];
-        const r = [0, 1].map((x) => [count(s.at(x, 1, 0), k[x]) + count(s.at(x, 1, 1), k[x]), count(s.at(x, 1, 0), k[1 - x]) + count(s.at(x, 1, 1), k[1 - x]), count(s.at(x, 2, 1), k[x])]);
-        const st = [0, 1].map((x) => `${s.at(x, 0, 1).typeId.slice(10)} ${s.at(x, 0, 3).typeId.slice(10)} dust ${s.at(x, 2, 3).permutation.getState("redstone_signal")}/${s.at(x, 1, 4).permutation.getState("redstone_signal")} lock ${s.at(x, 1, 1).permutation.getState("toggle_bit")}`);
-        return { ok: r.every(([a, b]) => a >= 5 && b === 0), sorted: JSON.stringify(r), st, before };
+        [["cobblestone", 64], ["dirt", 64], ["cobblestone", 40], ["sand", 10], ["dirt", 40]].forEach(([k, n], i) => put(c, i, k, n));
+        for (let i = 0; i < 40 && ["cobblestone", "dirt", "sand"].some((k) => count(c, k)); i++)
+            await wait(100);
+        await wait(300);
+        const inv = (x, y, z) => { const v = s.at(x, y, z).getComponent("minecraft:inventory").container, r = {}; for (let q = 0; q < v.size; q++) { const it = v.getItem(q); if (it) r[it.typeId.slice(10)] = (r[it.typeId.slice(10)] ?? 0) + it.amount; } return r; };
+        const n = s.all("barrel").length;
+        const lanes = [...Array(n).keys()].map((x) => { const f = inv(x, 2, 1); const b = inv(x, 1, 0); delete f.stick; delete b.stick; return { f, b }; });
+        const down = lanes.reduce((q, l) => q + Object.values(l.b).reduce((u, v) => u + v, 0), 0);
+        const pure = lanes.every((l) => Object.keys({ ...l.f, ...l.b }).length <= 1 && (!Object.keys(l.b).length || Object.keys(l.f).length === 1));
+        return { ok: pure && down >= 40, down, lanes: JSON.stringify(lanes) };
     },
     async cobblegen(s) {
         await wait(120);
@@ -309,36 +304,11 @@ async function runAll(list, facing, layer, log) {
     return res.filter(Boolean);
 }
 import { BlockVolume as BlockVolumeOf } from "@minecraft/server";
-/** Looks for a way to make the item filter work here: one lane, 40 stones, then nothing more. */
-export async function sortprobe(p, args, log) {
-    const dim = p.dimension;
-    await Promise.all(["sticks7", "sticks1", "fast7", "fast1"].map(async (kind, i) => {
-        dim.fillBlocks(new BlockVolumeOf({ x: -34 + i * 14, y: -21, z: 59 }, { x: -24 + i * 14, y: -21, z: 67 }), M + "stone");
-        const s = new Site(dim, { type: "sorter", size: 0 }, { x: -30 + i * 14, y: -20, z: 60 }, "south");
-        const box = (x, y, z) => s.at(x, y, z).getComponent("minecraft:inventory").container;
-        if (kind.endsWith("1"))
-            for (let x = 0; x < 4; x++) for (let k = 1; k < 5; k++) box(x, 2, 1).setItem(k, new ItemStack(M + "stick", 1));
-        if (kind.startsWith("fast")) { s.set(-1, 3, 1, "stone"); s.set(0, 4, 1, "chest"); }
-        await wait(20);
-        const top = kind.startsWith("fast") ? s.at(0, 4, 1) : s.find("chest", 4);
-        const kinds = ["cobblestone", "dirt", "cobblestone", "sand", "dirt", "cobblestone"];
-        kinds.forEach((k, j) => put(top, j, k, j > 2 ? 20 : 64));
-        const tr = [];
-        for (let t = 0; t < 4600 && tr.length < 400; t += 2) {
-            await wait(2);
-            const now = `${count(s.at(0, 2, 1), "cobblestone")}/${count(s.at(0, 1, 1), "cobblestone")}${s.at(0, 1, 1).permutation.getState("toggle_bit") ? "L" : "-"}${s.at(0, 2, 3).permutation.getState("redstone_signal")}`;
-            if (now !== tr[tr.length - 1]?.slice(tr[tr.length - 1].indexOf(":") + 1)) tr.push(t + ":" + now);
-            if (t > 800 && !["cobblestone", "dirt", "sand"].some((k) => count(top, k)) && t % 400 === 0) break;
-        }
-        const list = (c) => { const r = []; for (let q = 0; q < c.size; q++) { const it = c.getItem(q); if (it) r.push(it.typeId.slice(10, 14) + it.amount); } return r.join("+"); };
-        log(`sortprobe ${kind}: filters ${[0, 1, 2, 3].map((x) => list(box(x, 2, 1))).join(" , ")} barrels ${[0, 1, 2, 3].map((x) => list(box(x, 1, 0)) || "-").join(" , ")} rest ${list(box(4, 3, 1))}`);
-        log(`sortprobe ${kind}: ${tr.slice(20, 60).join(" ")} ... ${tr.slice(-30).join(" ")}`);
-    }));
-}
 export async function machines(p, args, log) {
     const facing = FACES.includes(args[0]) ? args[0] : "south";
-    const only = args.slice(1);
-    const list = only.length ? only : [...MACHINES.map((m) => m[0]).filter((t) => !NOT_HERE[t]), "secrethouse", "elevator"];
+    const only = args.slice(1).filter((a) => a[0] !== "-");
+    const off = args.filter((a) => a[0] === "-").map((a) => a.slice(1));
+    const list = only.length ? only : [...MACHINES.map((m) => m[0]).filter((t) => !NOT_HERE[t]), "secrethouse", "elevator"].filter((t) => !off.includes(t));
     // the ones the test puts mobs in come near the player: far away, mobs vanish
     const near = { autodoor: 6, mobfarm: 7 };
     for (const t in near)
