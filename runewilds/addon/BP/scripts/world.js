@@ -1,6 +1,6 @@
 // Places to find: one sanctum per big cell of the map (altar, guards, treasure, a mimic) and small shrines between them.
 // Where they stand is decided by a hash of the world seed-free cell, so nothing is stored but "already built".
-import { world, system, BlockVolume, ItemStack } from "@minecraft/server";
+import { world, system, BlockVolume, BlockPermutation, ItemStack } from "@minecraft/server";
 import { DATA } from "./data.js";
 import { MOBS_OF } from "./realms.js";
 import { V, rnd, irnd, pick, clamp, ok, quiet, later, fx, sfx, near, shake, canHit } from "./util.js";
@@ -34,10 +34,10 @@ export function nearest(at, realm) {
 // ---- palettes
 const TH = {
   gloam: { floor: ["moss_block", "moss_block", "mossy_cobblestone", "podzol", "grass_block"], base: "mossy_cobblestone", wall: ["mossy_stone_bricks", "mossy_cobblestone", "stone_bricks"], step: "mossy_stone_bricks", light: "shroomlight", accent: "oak_log" },
-  frost: { floor: ["packed_ice", "snow", "snow", "blue_ice", "packed_ice"], base: "packed_ice", wall: ["packed_ice", "blue_ice", "snow"], step: "blue_ice", light: "sea_lantern", accent: "blue_ice" },
+  frost: { floor: ["snow", "snow", "snow", "calcite", "snow", "packed_ice"], base: "packed_ice", wall: ["packed_ice", "blue_ice", "snow"], step: "blue_ice", light: "sea_lantern", accent: "blue_ice" },
   sun: { floor: ["sandstone", "smooth_sandstone", "cut_sandstone", "sand"], base: "sandstone", wall: ["chiseled_sandstone", "cut_sandstone", "sandstone"], step: "smooth_sandstone", light: "glowstone", accent: "gold_block" },
   deep: { floor: ["deepslate", "cobbled_deepslate", "deepslate_tiles", "sculk", "deepslate_bricks"], base: "cobbled_deepslate", wall: ["deepslate_bricks", "deepslate_tiles", "polished_deepslate"], step: "polished_deepslate", light: "amethyst_block", accent: "amethyst_block" },
-  ember: { floor: ["blackstone", "basalt", "magma", "blackstone", "netherrack"], base: "blackstone", wall: ["polished_blackstone_bricks", "blackstone", "gilded_blackstone"], step: "polished_blackstone", light: "shroomlight", accent: "gilded_blackstone" },
+  ember: { floor: ["blackstone", "basalt", "blackstone", "netherrack", "polished_blackstone_bricks"], base: "blackstone", wall: ["polished_blackstone_bricks", "blackstone", "gilded_blackstone"], step: "polished_blackstone", light: "shroomlight", accent: "gilded_blackstone" },
   star: { floor: ["end_stone", "purpur_block", "end_bricks"], base: "end_stone", wall: ["purpur_block", "end_bricks"], step: "purpur_block", light: "sea_lantern", accent: "crying_obsidian" },
 };
 const MADE = /planks|door|glass|wool|concrete|_bed$|:bed|chest|barrel|torch|furnace|farmland|fence|stairs|_slab|crafting|path|carpet|lantern|hay_block|polished|bricks|quartz|rail|sign|wheat|carrots|potatoes|beetroot|bookshelf|campfire|scaffolding|ladder|rw:|composter|bell/;
@@ -66,9 +66,9 @@ function survey(dim, x, z, r) {
 }
 const mc = (s) => (s.includes(":") ? s : "minecraft:" + s);
 function* raise(dim, s, y) {
-  const t = TH[s.realm], R = s.mini ? 5 : 15, x0 = s.x, z0 = s.z, top = Math.min(y + (s.mini ? 7 : 16), dim.heightRange.max - 2);
+  const t = TH[s.realm], R = s.mini ? 5 : 15, x0 = s.x, z0 = s.z, top = Math.min(y + (s.mini ? 7 : 20), dim.heightRange.max - 2);
   const h = (x, z, n) => hash(x, z, n + 31), pal = (a, x, z, n) => a[Math.floor(h(x, z, n) * a.length)];
-  const put = (x, yy, z, id) => { try { dim.setBlockType({ x: x0 + x, y: y + yy, z: z0 + z }, mc(id)); } catch { /* edge of the loaded world */ } };
+  const put = (x, yy, z, id) => { try { const at = { x: x0 + x, y: y + yy, z: z0 + z }; if (id.includes("leaves")) dim.setBlockPermutation(at, BlockPermutation.resolve(mc(id), { persistent_bit: true })); else dim.setBlockType(at, mc(id)); } catch { /* edge of the loaded world */ } };
   const hill = (x, z) => Math.hypot(x, z) + h(x, z, 1) * 1.6;
   // ground: clear, floor, and a foundation so it never hangs in the air
   for (let x = -R; x <= R; x++) {
@@ -110,6 +110,28 @@ function* raise(dim, s, y) {
       }
       yield;
     }
+    // the landmark you can see from far away
+    const blob = (cx, cy, cz, r, f, dens = 1) => { for (let x = -Math.ceil(r); x <= r; x++) for (let yy = -Math.ceil(r); yy <= r; yy++) for (let z = -Math.ceil(r); z <= r; z++) if (Math.hypot(x, yy * 1.35, z) <= r && h(x + cx, z + cz, yy + 60) < dens) put(cx + x, cy + yy, cz + z, f(x, yy, z)); };
+    if (s.realm === "gloam") { // the mother tree
+      for (let k = 1; k <= 17; k++) { const r = k < 4 ? 3.3 - k * 0.3 : 2.1 - k * 0.03; for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) if (Math.hypot(x, z) <= r) put(x + Math.round(Math.sin(k * 0.3)), k, z - 12, h(x, z, k) < 0.12 ? "moss_block" : "dark_oak_log"); }
+      yield;
+      for (const [x, yy, z, r] of [[0, 20, -12, 6.2], [-6, 16, -10, 4], [6, 17, -11, 4.3], [1, 17, -6, 3.6]]) { blob(x, yy, z, r, (a, b, c) => (h(a + x, c, b + 5) < 0.05 ? "shroomlight" : h(a, c + z, b) < 0.4 ? "azalea_leaves_flowered" : "azalea_leaves"), 0.9); yield; }
+      for (const a of [0.2, 0.9, 2.2, 2.9]) for (let k = 3; k < 9; k++) put(Math.round(Math.cos(a) * k), k < 5 ? 2 : 1, Math.round(-12 + Math.sin(a) * k), "dark_oak_log");
+    } else if (s.realm === "frost") { // ribs of something that froze here
+      for (let i = -2; i <= 2; i++) { const W = 12 - Math.abs(i) * 1.2, H = 13 - Math.abs(i) * 1.6; for (let t = 0; t <= 1; t += 0.012) { if (h(i, 3, 70) < 0.3 && t > 0.3 && t < 0.42) continue; const a = t * Math.PI, x = Math.round(Math.cos(a) * W), yy = Math.round(Math.sin(a) * H); if (yy < 1) continue; const m = t % 0.1 < 0.03 ? "blue_ice" : "bone_block"; put(x, yy, i * 5, m); if (yy < H * 0.6) put(x - Math.sign(x), yy, i * 5, m); } yield; }
+      for (let z = -13; z <= 13; z++) put(0, Math.round(14 - Math.abs(z) * 0.32), z, z % 4 ? "bone_block" : "blue_ice");
+    } else if (s.realm === "sun") { // stairs to the sun
+      for (let k = 1; k <= 6; k++) for (let x = -(9 - k); x <= 9 - k; x++) for (let z = -16 + Math.floor(k / 3); z <= -9 - k * 0.7; z++) put(x, k, z, k % 3 === 0 && Math.abs(x) % 3 === 0 ? "chiseled_sandstone" : (x + z) % 2 ? "cut_sandstone" : "smooth_sandstone");
+      yield; for (let x = -5; x <= 5; x++) for (let yy = -5; yy <= 5; yy++) { const d = Math.hypot(x, yy); if (d <= 2.2) put(x, 12 + yy, -14, "glowstone"); else if (d <= 4.4) put(x, 12 + yy, -14, d > 3.4 ? "gold_block" : "orange_terracotta"); else if (d <= 5.4 && (Math.abs(x) < 1 || Math.abs(yy) < 1 || Math.abs(Math.abs(x) - Math.abs(yy)) < 1)) put(x, 12 + yy, -14, "gold_block"); }
+      for (const x of [-7, 7]) for (let k = 1; k <= 12; k++) put(x, k, -9, k === 12 ? "gold_block" : k % 4 ? "cut_sandstone" : "chiseled_sandstone");
+    } else if (s.realm === "deep") { // a broken ring that used to go somewhere
+      for (let x = -9; x <= 9; x++) for (let yy = -9; yy <= 9; yy++) { const d = Math.hypot(x, yy), a = Math.atan2(yy, x); if (d > 8.6 || d < 5.6 || (a > 0.75 && a < 1.25)) continue; if (yy + 8 < 0) continue; for (let z = -13; z <= -12; z++) if (h(x, yy, z + 80) < 0.94) put(x, 8 + yy, z, d < 6.5 ? (h(x, yy, 81) < 0.6 ? "amethyst_block" : "crying_obsidian") : pal(t.wall, x, yy, 82)); }
+      yield; for (const [x, yy, z] of [[7, 17, -11], [9, 18, -12], [8, 16, -14], [10, 16, -11]]) { put(x, yy, z, "deepslate_tiles"); put(x, yy + 1, z, "amethyst_block"); }
+      for (const [x, z, n] of [[-6, -9, 4], [6, -9, 5], [-9, -7, 3], [4, -14, 3]]) for (let k = 1; k <= n; k++) { put(x, k, z, "amethyst_block"); if (k < n - 1) put(x + 1, k, z, "amethyst_block"); }
+    } else if (s.realm === "ember") { // a small mountain with a fire inside
+      for (let k = 1; k <= 12; k++) { const r = 7.4 - k * 0.45; for (let x = -8; x <= 8; x++) for (let z = -8; z <= 6; z++) { const d = Math.hypot(x, z) + h(x, z, 90) * 0.9; if (d > r) continue; if (k > 9 && d < 2.4) { if (k === 10) put(x, k, z - 13, "lava"); continue; } const vein = Math.abs(x - Math.sin(k * 0.8) * 1.6) < 0.8 && z > 0; put(x, k, z - 13, vein ? (k % 2 ? "shroomlight" : "magma") : h(x, k, z + 91) < 0.12 ? "gilded_blackstone" : h(x, k, z + 92) < 0.5 ? "blackstone" : "basalt"); } if (k % 3 === 0) yield; }
+    }
+    yield;
     // low broken walls
     for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2, x = Math.round(Math.cos(a) * 13), z = Math.round(Math.sin(a) * 13); if (h(i, 1, 12) < 0.45) { const n = 1 + Math.floor(h(i, 2, 12) * 3); for (let k = 1; k <= n; k++) put(x, k, z, pal(t.wall, x, z + k, 13)); } }
     yield;
@@ -127,7 +149,7 @@ function* raise(dim, s, y) {
   // guards
   const n = s.mini ? irnd(2, 3) : irnd(5, 6), kinds = MOBS_OF[s.realm];
   let lead = !s.mini;
-  for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), r = s.mini ? 3 : rnd(5, 10), p = at(Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r)); const e = quiet(() => dim.spawnEntity("rw:" + pick(kinds), { x: p.x + 0.5, y: p.y + 0.1, z: p.z + 0.5 })); if (e) { const m = adopt(e); if (lead && m) { crown(m); lead = false; } } yield; }
+  for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), r = s.mini ? 3 : rnd(5, 10), p = at(Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r)); const e = quiet(() => dim.spawnEntity("rw:" + pick(kinds), { x: p.x + 0.5, y: p.y + 0.1, z: p.z + 0.5 })); if (e) { e.triggerEvent("rw:stay"); const m = adopt(e); if (lead && m) { crown(m); lead = false; } } yield; }
 }
 const busy = new Set();
 export function build(dim, s, done) {
