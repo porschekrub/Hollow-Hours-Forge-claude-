@@ -13,8 +13,9 @@ export const box = (c, x1, y1, z1, x2, y2, z2, f, s) => { for (let x = x1; x <= 
 export const E = 0, W = 1, S = 2, N = 3, DX = [1, -1, 0, 0], DZ = [0, 0, 1, -1], BACK = [1, 0, 3, 2];
 export const stair = (c, x, y, z, id, d, up) => c.put(x, y, z, id, { weirdo_direction: d, upside_down_bit: !!up });
 export const slab = (c, x, y, z, id, top) => c.put(x, y, z, id, { "minecraft:vertical_half": top ? "top" : "bottom" });
-export const beam = (c, x, y, z, id, axis) => c.put(x, y, z, id, { pillar_axis: axis });
-export const hang = (c, x, y, z, n = 1, id = "lantern") => { for (let k = 0; k < n; k++) c.put(x, y - k, z, "iron_chain"); c.put(x, y - n, z, id, { hanging: true }); };
+const GRAIN = /_log$|_wood$|_stem$|pillar$|basalt$|bone_block|hay_block|chain$/;
+export const beam = (c, x, y, z, id, axis) => c.put(x, y, z, id, GRAIN.test(id) ? { pillar_axis: axis } : undefined);
+export const hang = (c, x, y, z, n = 1, id = "lantern") => { for (let k = 0; k < n; k++) c.put(x, y - k, z, "chain"); c.put(x, y - n, z, id, { hanging: true }); };
 export const inward = (x, z) => (Math.abs(x) > Math.abs(z) ? (x > 0 ? W : E) : z > 0 ? N : S);
 export const lamp = (c, x, y, z, wood = "spruce", id = "lantern", H = 3) => { c.put(x, y, z, "cobblestone_wall"); for (let k = 1; k < H; k++) c.put(x, y + k, z, wood + "_fence"); c.put(x, y + H, z, id); };
 

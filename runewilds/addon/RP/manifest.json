@@ -1,12 +1,12 @@
 {
  "format_version": 2,
  "header": {
-  "name": "Runewilds v1.1.0 (RP)",
-  "description": "ผจญภัย 5 ดินแดน มอนสเตอร์ 33 ตัว บอส 6 ตัว มิติลอยฟ้า 6 ไบโอมใหม่ ปราสาทและอีก 8 สถานที่",
+  "name": "Runewilds v1.2.0 (RP)",
+  "description": "ผจญภัย 5 ดินแดน มอนสเตอร์ 33 ตัว บอสกับมังกร 10 ตัวจับมาเลี้ยงได้ มิติลอยฟ้า 6 ไบโอม และสถานที่ 14 แบบ",
   "uuid": "fae9007e-976b-41e2-9b05-0b084cab8af6",
   "version": [
    1,
-   1,
+   2,
    0
   ],
   "min_engine_version": [
@@ -20,20 +20,20 @@
    "type": "resources",
    "uuid": "8b179994-b9f9-43b3-b30a-1de72ee66242",
    "version": [
-    1,
-    1,
-    0
-   ]
+   1,
+   2,
+   0
+  ]
   }
  ],
  "dependencies": [
   {
    "uuid": "3e04fafb-9014-463b-ad0d-8d182b3dfdad",
    "version": [
-    1,
-    1,
-    0
-   ]
+   1,
+   2,
+   0
+  ]
   }
  ],
  "metadata": {
