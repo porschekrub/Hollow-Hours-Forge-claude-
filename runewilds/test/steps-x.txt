@@ -1,0 +1,7 @@
+#level DEFAULT
+gamerule domobspawning false
+scriptevent hhtest:spawn Steve 0.5 100 0.5
+expect 20 \[hhtest\] spawned Steve
+wait 4
+scriptevent rw:test probe
+expect 100 \[test\] (PASS|FAIL) probe

@@ -177,6 +177,11 @@ const T = {
     }
     say(!bad.length && good >= n * 0.6, "terrain", `${good} of ${n} | ` + out.join(" | ") + " " + bad.join(", "));
   },
+  async probe(p, dim) {
+    const out = []; let d; try { d = world.getDimension("rw:isles"); out.push("dim " + d.id + " " + JSON.stringify(d.heightRange)); p.teleport({ x: 0, y: 100, z: 0 }, { dimension: d }); await wait(60); out.push("at " + p.dimension.id); d.setBlockType({ x: 0, y: 90, z: 0 }, "minecraft:stone"); out.push("block " + d.getBlock({ x: 0, y: 90, z: 0 })?.typeId + " biome " + d.getBiome({ x: 0, y: 90, z: 0 }).id); } catch (e) { out.push("ERR " + e); }
+    try { p.teleport({ x: 0, y: 200, z: 0 }, { dimension: dim }); await wait(20); const c = {}; for (let i = 0; i < 6; i++) { const X = i * 400; dim.runCommand(`tickingarea add circle ${X} 64 0 3 pp`); await wait(60); for (let a = -40; a <= 40; a += 20) for (let b = -40; b <= 40; b += 20) { try { const t = dim.getTopmostBlock({ x: X + a, z: b }); const n = dim.getBiome(t.location).id + "/" + t.typeId.slice(10); c[n] = (c[n] ?? 0) + 1; } catch (e) { c["" + e] = (c["" + e] ?? 0) + 1; } } dim.runCommand("tickingarea remove pp"); } out.push(JSON.stringify(c)); } catch (e) { out.push("ERR " + e); }
+    say(true, "probe", out.join(" | "));
+  },
   /** how long one tick of the add-on takes with a crowd */
   async load(p, dim) {
     p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
