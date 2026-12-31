@@ -14,6 +14,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [ a, b, c, d ]
     permissions:
       contents: write
     steps:
@@ -23,13 +27,13 @@ jobs:
       - name: Run on the Bedrock server
         run: |
           sudo apt-get install -y -qq libcurl4 > /dev/null || true
-          python3 runewilds/tools/bds_test.py runewilds/addon runewilds/test/steps.txt --out /tmp/bds-out
+          python3 runewilds/tools/bds_test.py runewilds/addon runewilds/test/steps-${{ matrix.part }}.txt --out /tmp/bds-out
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.part == 'a'
         with:
           name: runewilds-mcaddon
           path: dist/*
-      - name: Publish logs to the ci-logs-runewilds branch
+      - name: Publish logs to a ci-logs-runewilds branch
         if: always()
         run: |
           set +e
@@ -39,13 +43,13 @@ jobs:
           echo "${{ github.sha }} ${{ job.status }}" > $D/STATUS
           cd $D
           git init -q
-          git checkout -q -b ci-logs-runewilds
+          git checkout -q -b ci-logs-runewilds-${{ matrix.part }}
           git config user.name "ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A
           git commit -qm "logs for ${{ github.sha }}"
           for i in 1 2 3; do
-            git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-logs-runewilds && break
+            git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-logs-runewilds-${{ matrix.part }} && break
             sleep $((i * 5))
           done
           exit 0

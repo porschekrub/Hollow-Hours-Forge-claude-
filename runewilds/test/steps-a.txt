@@ -21,5 +21,3 @@ scriptevent rw:test boss
 expect 120 \[test\] (PASS|FAIL) boss
 scriptevent rw:test rift
 expect 120 \[test\] (PASS|FAIL) rift
-scriptevent rw:test moves
-expect 700 \[test\] (PASS|FAIL) moves
