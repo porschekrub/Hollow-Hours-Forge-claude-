@@ -1,0 +1,1 @@
+{"format_version":"1.21.100","minecraft:item":{"description":{"identifier":"rw:essence_sun","menu_category":{"category":"items"}},"components":{"minecraft:icon":"rw_essence_sun","minecraft:display_name":{"value":"item.rw:essence_sun"},"minecraft:max_stack_size":64}}}

@@ -1,0 +1,57 @@
+import { world, system, ItemStack } from "@minecraft/server";
+import { DATA } from "./data.js";
+import { V, rnd, irnd, pick, ok, quiet, later, fx, sfx, near } from "./util.js";
+import { hooks, pos } from "./engine.js";
+
+export const REALMS = ["gloam", "frost", "sun", "deep", "ember"];
+export const BOSS_OF = { gloam: "eldroot", frost: "skarn", sun: "khepra", deep: "umbrath", ember: "ignarok", star: "astraeon" };
+export const TIER1 = { gloam: ["briarfang"], frost: ["frostfang_blades"], sun: ["scorpion_glaive"], deep: ["geode_staff"], ember: ["cinder_cleaver"] };
+export const TIER2 = { gloam: "grovebreaker", frost: "avalanche_maul", sun: "sun_disc", deep: "crown_reaper", ember: "dragonmaw_cannon", star: "starfall" };
+export const book = (p) => { try { return JSON.parse(p.getDynamicProperty("rw:k") ?? "{}"); } catch { return {}; } };
+export const drop = (dim, id, n, at) => { if (n > 0) quiet(() => { const e = dim.spawnItem(new ItemStack(id, n), at); e.applyImpulse({ x: rnd(-0.08, 0.08), y: rnd(0.16, 0.26), z: rnd(-0.08, 0.08) }); }); };
+
+hooks.death.push((m, killer) => {
+  const who = new Set(near(m.dim, pos(m), m.d.boss ? 64 : 12));
+  if (ok(killer)) who.add(killer);
+  for (const p of who) {
+    if (!m.d.boss && p !== killer) continue;
+    const b = book(p), first = !b[m.id];
+    b[m.id] = (b[m.id] ?? 0) + 1;
+    quiet(() => p.setDynamicProperty("rw:k", JSON.stringify(b)));
+    if (first) { quiet(() => p.onScreenDisplay.setActionBar({ rawtext: [{ translate: "rw.new_entry" }, { text: " " }, { translate: `entity.rw:${m.id}.name` }] })); quiet(() => p.playSound("random.levelup", { pitch: 1.6, volume: 0.5 })); }
+    quiet(() => p.addExperience(m.d.xp));
+  }
+  if (m.d.boss) {
+    for (const p of who) quiet(() => p.onScreenDisplay.setTitle({ translate: "rw.boss_down" }, { subtitle: { translate: `entity.rw:${m.id}.name` }, fadeInDuration: 10, stayDuration: 70, fadeOutDuration: 20 }));
+  }
+});
+hooks.boss.push((m, at) => {
+  const a = V.up(at, 0.6), r = m.d.realm;
+  if (m.d.boss) {
+    sfx(m.dim, "random.levelup", a, 1.4, 1);
+    if (r !== "star") drop(m.dim, `rw:heart_${r}`, 1, a);
+    drop(m.dim, `rw:essence_${r}`, irnd(8, 12), a); drop(m.dim, "minecraft:diamond", irnd(3, 6), a); drop(m.dim, "minecraft:golden_apple", 2, a); drop(m.dim, "rw:wild_heart", 1, a);
+    if (r === "star") { drop(m.dim, "rw:starfall", 1, a); drop(m.dim, "minecraft:netherite_ingot", 2, a); }
+    for (let i = 0; i < 24; i++) later(i * 3, () => fx(m.dim, "burst", V.add(a, { x: rnd(-4, 4), y: rnd(0, 5), z: rnd(-4, 4) }), pick([r, "gold", "white"]), rnd(1, 2.4)));
+    return;
+  }
+  if (m.boss_of) return;
+  if (r === "none") { drop(m.dim, `rw:essence_${pick(REALMS)}`, 2, a); drop(m.dim, "minecraft:emerald", irnd(2, 5), a); if (Math.random() < 0.35) drop(m.dim, `rw:sigil_${pick(REALMS)}`, 1, a); return; }
+  drop(m.dim, `rw:essence_${r}`, m.d.hp >= 40 ? irnd(1, 2) : Math.random() < 0.8 ? 1 : 0, a);
+  if (Math.random() < 0.015 && TIER1[r]) drop(m.dim, "rw:" + pick(TIER1[r]), 1, a);
+});
+
+/** chest contents for sanctums and shrines */
+export function treasure(realm, big) {
+  const out = [], add = (id, n) => out.push([id, n]);
+  add(`rw:essence_${realm}`, big ? irnd(3, 5) : irnd(1, 3));
+  if (big) add(`rw:sigil_${realm}`, 1);
+  else if (Math.random() < 0.22) add(`rw:sigil_${realm}`, 1);
+  if (Math.random() < (big ? 0.5 : 0.12)) add("rw:" + pick(TIER1[realm]), 1);
+  if (Math.random() < (big ? 0.3 : 0.1)) add("rw:rift_horn", 1);
+  if (Math.random() < 0.18) add("rw:rift_dagger", 1);
+  if (Math.random() < (big ? 0.25 : 0.05)) add("rw:runeguard_" + pick(["helmet", "chestplate", "leggings", "boots"]), 1);
+  for (const [id, c, a, b] of [["minecraft:iron_ingot", 0.8, 2, 7], ["minecraft:gold_ingot", 0.6, 2, 6], ["minecraft:diamond", big ? 0.6 : 0.25, 1, 3], ["minecraft:emerald", 0.4, 1, 5], ["minecraft:golden_apple", 0.35, 1, 2], ["minecraft:cooked_beef", 0.7, 3, 8], ["minecraft:arrow", 0.5, 8, 20], ["minecraft:ender_pearl", 0.3, 1, 3], ["minecraft:experience_bottle", 0.5, 3, 8], ["minecraft:torch", 0.5, 6, 16]]) if (Math.random() < c) add(id, irnd(a, b));
+  return out;
+}
+export function fill(dim, at, items) { quiet(() => { const c = dim.getBlock(at)?.getComponent("minecraft:inventory")?.container; if (!c) return; for (const [id, n] of items) { let s = irnd(0, c.size - 1), k = 0; while (c.getItem(s) && k++ < 27) s = (s + 1) % c.size; quiet(() => c.setItem(s, new ItemStack(id, n))); } }); }

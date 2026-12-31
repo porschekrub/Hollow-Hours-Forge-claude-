@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"rw:briarfang"},"tags":["crafting_table"],"unlock":{"context":"AlwaysUnlocked"},"pattern":[" EE","EIE","SE "],"key":{"E":{"item":"rw:essence_gloam"},"I":{"item":"minecraft:iron_sword"},"S":{"item":"minecraft:stick"}},"result":{"item":"rw:briarfang","count":1}}}

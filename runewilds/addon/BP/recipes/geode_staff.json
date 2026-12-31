@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"rw:geode_staff"},"tags":["crafting_table"],"unlock":{"context":"AlwaysUnlocked"},"pattern":[" EE"," AE","S  "],"key":{"E":{"item":"rw:essence_deep"},"A":{"item":"minecraft:amethyst_shard"},"S":{"item":"minecraft:stick"}},"result":{"item":"rw:geode_staff","count":1}}}
