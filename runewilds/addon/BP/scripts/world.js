@@ -157,7 +157,7 @@ export function build(dim, s, done) {
   let y, x = s.x, z = s.z;
   const tries = s.mini ? [[0, 0], [18, 6], [-14, 16]] : [[0, 0], [34, 10], [-30, 26], [12, -38], [-22, -34]];
   let why;
-  for (const [a, b] of tries) { try { y = survey(dim, s.x + a, s.z + b, s.mini ? 6 : 16); } catch { return false; } if (y === undefined) return false; if (typeof y === "number") { x = s.x + a; z = s.z + b; break; } why = y; }
+  for (const [a, b] of tries) { try { y = survey(dim, s.x + a, s.z + b, s.mini ? 6 : 16); } catch (e) { if (globalThis.RW_DEBUG) console.warn("[rw] survey " + e); return false; } if (y === undefined) { if (globalThis.RW_DEBUG) console.warn("[rw] survey: not loaded"); return false; } if (typeof y === "number") { x = s.x + a; z = s.z + b; break; } why = y; }
   if (typeof y !== "number") { if (why === "steep" && !s.mini) { const b = surface(dim, s.x, s.z); if (!b) return false; y = b.location.y; } else { flag(s.key, s.mini ? 1 : `${s.x},-999,${s.z}`); return false; } }
   busy.add(s.key);
   const at = { ...s, x, y, z };
