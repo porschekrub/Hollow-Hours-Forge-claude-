@@ -245,8 +245,8 @@ const T = {
   /** walking up to places nobody loaded beforehand: they must be there by the time the player is */
   async roam(p, dim, only) {
     const out = [], bad = []; let good = 0, n = 0; p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false }); p.addEffect("slow_falling", 99999, { showParticles: false });
-    const list = []; if (only) { for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) { const s = site(i, j); if (s && !s.done && s.kind === only && Math.hypot(s.x, s.z) > 100 && nearest(s).dist > s.r + 24) list.push([i, j, Math.hypot(s.x, s.z)]); } list.sort((a, b) => a[2] - b[2]); out.push(list.length + " cells, nearest " + Math.round(list[0][2])); list.length = Math.min(8, list.length); } else for (let i = -4; i <= 4; i++) for (let j = 3; j <= 5; j++) list.push([i, j]);
-    for (const [i, j] of list) { if (n >= 9) break;
+    const list = []; if (only) { for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) { const s = site(i, j); if (s && !s.done && s.kind === only && Math.hypot(s.x, s.z) > 100 && nearest(s).dist > s.r + 24) list.push([i, j, Math.hypot(s.x, s.z)]); } list.sort((a, b) => a[2] - b[2]); out.push(list.length + " cells, nearest " + Math.round(list[0][2])); list.length = Math.min(20, list.length); } /* where they stand differs from world to world, and wet or steep land is refused: on to the next until three have risen */ else for (let i = -4; i <= 4; i++) for (let j = 3; j <= 5; j++) list.push([i, j]);
+    for (const [i, j] of list) { if (only ? good >= 3 && n >= 8 : n >= 9) break;
       const s = site(i, j); if (!s || s.done) continue; n++;
       p.teleport({ x: s.x - 90, y: 150, z: s.z }); let slow = 0, last = Date.now(); const id = system.runInterval(() => { slow = Math.max(slow, Date.now() - last); last = Date.now(); }, 1);
       let k = 0; for (; k < 40 && !site(i, j).done; k++) await wait(10); await wait(60); system.clearRun(id);
