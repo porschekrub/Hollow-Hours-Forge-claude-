@@ -205,6 +205,20 @@ const T = {
     await travel(p); await wait(10); if (p.dimension.id !== dim.id) bad.push("not home"); p.teleport(base); if (globalThis.RW_BAD.size) bad.push("blocks: " + [...globalThis.RW_BAD].join("; "));
     say(!bad.length, "sky", out.join(" | ") + " " + bad.join(", "));
   },
+  /** walking up to places nobody loaded beforehand: they must be there by the time the player is */
+  async roam(p, dim) {
+    const out = [], bad = []; let good = 0, n = 0; p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false }); p.addEffect("slow_falling", 99999, { showParticles: false });
+    for (let i = -4; i <= 4 && n < 9; i++) for (let j = 3; j <= 5 && n < 9; j++) {
+      const s = site(i, j); if (!s || s.done) continue; n++;
+      p.teleport({ x: s.x - 90, y: 150, z: s.z }); let slow = 0, last = Date.now(); const id = system.runInterval(() => { slow = Math.max(slow, Date.now() - last); last = Date.now(); }, 1);
+      let k = 0; for (; k < 40 && !site(i, j).done; k++) await wait(10); await wait(60); system.clearRun(id);
+      const q = site(i, j); if (!q.done) { out.push(`${s.kind} never`); bad.push(s.kind + " never rose"); continue; } if (q.y === -999) { out.push(`${s.kind} no room`); continue; }
+      p.teleport({ x: q.x, y: q.y + 40, z: q.z }); await wait(20); let c = 0; for (let y = 1; y < 22; y++) for (let a = -20; a <= 20; a += 4) for (let b = -20; b <= 20; b += 4) { const t = quiet2(() => dim.getBlock({ x: q.x + a, y: q.y + y, z: q.z + b })); if (t && !t.isAir) c++; }
+      const who = dim.getEntities({ location: q, maxDistance: 50, families: ["rw"] }).length; if (who > 2) good++; out.push(`${q.kind} y${q.y} after ${k * 10} ticks, ${c} of 2541 filled, ${who} creatures, worst tick ${slow}ms`);
+      for (const e of dim.getEntities({ families: ["rw"] })) { mobs.delete(e.id); e.remove(); }
+    }
+    say(!bad.length && good >= 3, "roam", `${good} of ${n} | ` + out.join(" | ") + " " + bad.join(", "));
+  },
   /** new land: which biomes grow, and what lies on them */
   async biomes(p, dim) {
     const c = {}, g = {}, errs = new Set(); let seen = 0;
