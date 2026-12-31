@@ -11,6 +11,7 @@ import { SKY, island, raiseIsland, travel } from "./sky.js";
 import { site, nearestSite, sanctum, shrine, nearest, build, forget, callBoss, rift, lair, ringOut, offer, COURT, muster, guard, surface } from "./world.js";
 import { REALMS, BOSS_OF, book } from "./loot.js";
 import { call, steer, ridden } from "./mounts.js";
+import { ride, breath } from "./ride.js";
 import { wayfind, eatHeart, openJournal } from "./journal.js";
 
 const say = (good, name, more = "") => (good ? console.warn : console.error)(`[test] ${good ? "PASS" : "FAIL"} ${name} ${more}`);
@@ -297,6 +298,30 @@ const T = {
     }
     say(!bad.length, "eggs", out.join(" | ") + " " + bad.join(", "));
   },
+  /** every grown dragon carries its owner: up, there, down, off, home. A young one does not, nor does it carry anyone else */
+  async ride(p, dim) {
+    const base = { ...p.location }, bad = [], out = [], h = p.getComponent("minecraft:health"), seat = (m) => quiet2(() => m.e.getComponent("minecraft:rideable")), on = (m) => ridden(p)?.id === m.e.id; const other = world.getAllPlayers().find((u) => u.id !== p.id);
+    const go = async (x, y, climb, n) => { globalThis.RW_STEER = { x, y, climb }; await wait(n); globalThis.RW_STEER = { x: 0, y: 0 }; };
+    for (const id of Object.keys(DATA).filter((k) => DATA[k].egg)) {
+      const no = (t) => bad.push(id + " " + t); p.teleport(base); globalThis.RW_STEER = { x: 0, y: 0 };
+      p.setDynamicProperty("rw:pets", JSON.stringify({ ids: { [id]: 0 }, out: null, age: { [id]: 100 } })); let m = callPet(p, id); await wait(12); if (seat(m) || ride(p)) no("carries someone as a baby"); home(p); await wait(4);
+      p.setDynamicProperty("rw:pets", JSON.stringify({ ids: { [id]: 0 }, out: null })); m = callPet(p, id); await wait(30); if (!seat(m)) { no("has no seat"); continue; } // one raised before this version
+      if (id === "vythra" || id === "tempesta") { p.getComponent("minecraft:inventory").container.setItem(0, undefined); p.selectedSlotIndex = 0; m.e.teleport(V.add(p.location, { x: 0, y: 0, z: 2 })); await wait(2); dim.runCommand("scriptevent hhtest:touch Steve rw:pet_" + id); await wait(8); if (!on(m)) { no("touch does not mount"); ride(p); } } else if (!ride(p)) no("menu does not mount");
+      await wait(20); if (!on(m) || !m.rider) { no("not riding"); continue; } const sit = p.location.y - m.e.location.y;
+      p.setRotation({ x: 0, y: 0 }); await go(0, 0, true, 30); const y1 = m.e.location.y - base.y; if (y1 < 6) no("does not climb " + y1.toFixed(1)); const a = { ...m.e.location }; await go(0, 1, false, 40); const far = V.flat(a, m.e.location), dz = m.e.location.z - a.z; if (far < 15 || dz < far * 0.8) no(`does not fly ${far.toFixed(1)}, ahead ${dz.toFixed(1)}`);
+      const y2 = m.e.location.y; await wait(40); if (Math.abs(m.e.location.y - y2) > 2) no("does not hover " + (m.e.location.y - y2).toFixed(1)); if (!on(m)) no("fell off");
+      p.setRotation({ x: 0, y: 180 }); await go(0, 1, false, 40); if (Math.abs(((m.e.getRotation().y - 180 + 540) % 360) - 180) > 25) no("does not turn " + m.e.getRotation().y.toFixed(0));
+      const z = dim.spawnEntity("minecraft:husk", { x: p.location.x, y: base.y, z: p.location.z - 12 }); z.addEffect("slowness", 400, { amplifier: 9 }); await wait(8); const d = V.sub(V.up(z.location, 1), p.getHeadLocation()); p.setRotation({ x: -Math.atan2(d.y, Math.hypot(d.x, d.z)) * 57.3, y: V.toYaw(d) }); await wait(2); if (!breath(m)) no("no breath"); if (breath(m)) no("breath has no pause"); await wait(75); const hz = ok(z) ? z.getComponent("minecraft:health").currentValue : 0; if (hz >= 20) no("breath misses"); if (ok(z)) z.remove(); if (m.e.getProperty("rw:act")) no("breath never ends");
+      p.setRotation({ x: 60, y: 0 }); await go(0, 1, false, 60); const low = m.e.location.y - base.y; if (low > 1.5) no("does not land " + low.toFixed(1)); if (!on(m)) no("thrown off by the ground");
+      p.setRotation({ x: 0, y: 0 }); await go(0, 0, true, 40); const high = m.e.location.y - base.y; p.removeEffect("resistance"); h.setCurrentValue(h.effectiveMax); const h0 = h.currentValue; seat(m).ejectRider(p); await wait(2); if (m.rider && ridden(p)) no("still up"); let t = 0; for (; t < 300 && !p.isOnGround; t++) await wait(1); await wait(5); if (h.currentValue < h0 - 0.5) no(`hurt by the fall from ${high.toFixed(0)}: ${h0} to ${h.currentValue}`); if (!p.isOnGround) no("never came down");
+      p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false }); await wait(60); if (!ok(m.e) || m.rider || V.dist(m.e.location, p.location) > 24) no("lost after the ride"); if (DATA[id].hover === 0 && m.e.location.y - base.y > 1.5) no("walker stays in the air");
+      const hs = [0, 1, 2].map((i) => { const e = dim.spawnEntity("minecraft:husk", V.add(p.location, { x: i * 1.6 - 2, y: 0, z: 6 })); e.addEffect("resistance", 400, { amplifier: 1 }); return e; }); await wait(200); const left = hs.filter(ok).reduce((n, e) => n + e.getComponent("minecraft:health").currentValue, 0); if (left > 50) no("no longer fights " + left); for (const e of hs) if (ok(e)) e.remove();
+      if (other) { other.teleport(V.add(m.e.location, { x: 1, y: 0, z: 0 })); await wait(2); quiet2(() => seat(m).addRider(other)); await wait(12); if (ridden(other)) no("carries a stranger"); }
+      if (!ride(p)) no("no second ride"); await wait(10); await go(0, 0, true, 25); h.setCurrentValue(h.effectiveMax); home(p); await wait(3); if (ok(m.e) || mine(p)) no("does not go home"); p.removeEffect("resistance"); const h1 = h.currentValue; for (t = 0; t < 300 && !p.isOnGround; t++) await wait(1); await wait(5); if (h.currentValue < h1 - 0.5) no("hurt when it went home"); p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
+      out.push(`${id}: seat ${sit.toFixed(2)}, climbed ${y1.toFixed(1)}, flew ${far.toFixed(0)} in 2 s, husk ${Math.round(hz)} of 20, landed at ${low.toFixed(1)}, got off at ${high.toFixed(0)}, husks after ${Math.round(left)} of 60`);
+    }
+    globalThis.RW_STEER = undefined; say(!bad.length, "ride", out.join(" | ") + " " + bad.join(", "));
+  },
   /** servants at every boss's place: a fair number, on the ground, no harm to their lord, gone with it */
   async court(p, dim) {
     const base = { ...p.location }, bad = [], out = []; p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
@@ -379,6 +404,6 @@ let q = Promise.resolve();
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
   if (ev.id !== "rw:test") return;
   globalThis.RW_DEBUG = true;
-  const [name, arg] = ev.message.trim().split(/\s+/); globalThis.RW_STILL = /^(items|weapons|places|load|mounts|moves|catch|pets|eggs|court|sites|census|day)$/.test(name); // no place may rise in the middle of these
+  const [name, arg] = ev.message.trim().split(/\s+/); globalThis.RW_STILL = /^(items|weapons|places|load|mounts|moves|catch|pets|eggs|court|sites|census|day|ride)$/.test(name); // no place may rise in the middle of these
   q = q.then(async () => { const p = world.getAllPlayers()[0]; if (!p || !T[name]) return say(false, name, "no player or test"); try { await T[name](p, p.dimension, arg); } catch (e) { say(false, name, e + " " + e.stack); } });
 });

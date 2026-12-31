@@ -8,5 +8,6 @@ import "./day.js";
 import "./journal.js";
 import "./mounts.js";
 import "./pets.js";
+import "./ride.js";
 import "./sky.js";
 import "./test.js";

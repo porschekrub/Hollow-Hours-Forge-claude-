@@ -65,7 +65,7 @@ function body(e, p, id) {
   const m = { e, id, dim: e.dimension, pet: true, owner: p, pid: p.id, act: "", t: 0, cd: {}, gcd: 30, n: 0, home: { ...e.location }, seed: rnd(0, 100), hitby: new Map(), age: 0, shield: false,
     d: { ...d, boss: false, w: d.w * k, h: d.h * k, dmg: d.dmg * 0.6, speed: Math.max(d.speed, 0.3), pitch: d.pitch * 1.5, keep: d.keep ? 3.4 : 0, hover: d.hover ? 1 : 0, lie: undefined } };
   const a = roster(p).age[id]; if (a !== undefined) { m.young = true; m.grown = a; m.d.pitch *= 1.5; quiet(() => { e.setProperty("rw:grow", stage(a)); e.triggerEvent("rw:young"); }); }
-  else if (d.egg) quiet(() => e.setProperty("rw:grow", 10)); // it swells to its full size as it arrives
+  else if (d.egg) quiet(() => { e.setProperty("rw:grow", 10); e.triggerEvent("rw:saddle"); }); // it swells to its full size as it arrives, and lets you up
   mobs.set(e.id, m); pets.set(e.id, m); return m;
 }
 // ---- raising one: eight minutes at your side, or sooner for every piece of meat
@@ -75,7 +75,7 @@ export function grow(m, secs) {
   if (!m.young || !ok(m.e)) return; const was = stage(m.grown); m.grown += secs;
   if (m.grown >= RAISE) {
     m.young = false; const p = m.owner; if (ok(p)) { const r = roster(p); delete r.age[m.id]; save(p, r); quiet(() => p.onScreenDisplay.setTitle(tr("rw.young.up"), { subtitle: name(m.id), fadeInDuration: 8, stayDuration: 60, fadeOutDuration: 16 })); }
-    quiet(() => { m.e.setProperty("rw:grow", 10); m.e.triggerEvent("rw:grown"); }); const a = pos(m); fx(m.dim, "vortex", a, m.d.realm, 4); fx(m.dim, "burst", V.up(a, 1), "gold", 5); fx(m.dim, "ring", V.up(a, 0.2), m.d.realm, 5); sfx(m.dim, "random.levelup", a, 1.4, 0.7); later(12, () => ok(m.e) && !m.act && start(m, "roar"));
+    quiet(() => { m.e.setProperty("rw:grow", 10); m.e.triggerEvent("rw:grown"); m.e.triggerEvent("rw:saddle"); }); later(80, () => ok(p) && p.sendMessage(tr("rw.ride.tip"))); const a = pos(m); fx(m.dim, "vortex", a, m.d.realm, 4); fx(m.dim, "burst", V.up(a, 1), "gold", 5); fx(m.dim, "ring", V.up(a, 0.2), m.d.realm, 5); sfx(m.dim, "random.levelup", a, 1.4, 0.7); later(12, () => ok(m.e) && !m.act && start(m, "roar"));
     return;
   }
   const now1 = stage(m.grown); if (now1 !== was) { quiet(() => m.e.setProperty("rw:grow", now1)); fx(m.dim, "burst", V.up(pos(m), 0.6), "gold", 1.4); keepAge(m); }
@@ -111,17 +111,19 @@ hooks.faint = (m) => {
   system.run(() => gone(m));
 };
 export async function flute(p) {
+  if (mine(p)?.rider) { hooks.breath?.(mine(p)); return; } // in the saddle it asks for fire
   const r = roster(p), ids = Object.keys(r.ids).filter((k) => DATA[k]?.pet);
   if (!ids.length) { bar(p, tr("rw.pet.empty")); return; }
   sfx(p.dimension, "note.flute", p.location, 0.8, 1);
   if (p.isSneaking) { if (mine(p)) home(p); else call(p, r.last && ids.includes(r.last) ? r.last : ids[0]); return; } // quick: the last one, in or out
   const out = mine(p), f = new ActionFormData().title(tr("item.rw:bond_flute")).body(tr("rw.pet.pick"));
+  const up = out?.d.egg && !out.young ? 1 : 0; if (up) f.button(mix(tr("rw.ride.up"), "\n", name(out.id)), `textures/items/rw/egg_${out.id}`);
   if (out) f.button(mix(tr("rw.pet.home"), "\n", name(out.id)), "textures/items/rw/bond_flute");
   const rest = ids.filter((k) => k !== out?.id);
   for (const k of rest) { const w = r.ids[k] - now(); f.button(r.age[k] !== undefined ? mix(name(k), "\n", tr("rw.young.pct", [String(Math.floor((r.age[k] / RAISE) * 100))])) : w > 0 && w <= REST ? mix(name(k), "\n", tr("rw.pet.rest", [String(Math.ceil(w / 20))])) : name(k), `textures/items/rw/egg_${k}`); }
   let q; for (let i = 0; i < 20; i++) { q = await f.show(p); if (q.cancelationReason !== "UserBusy") break; await system.waitTicks(5); }
   if (q.canceled || !ok(p)) return;
-  if (out && q.selection === 0) home(p); else { const k = rest[q.selection - (out ? 1 : 0)]; if (k) call(p, k); }
+  if (up && q.selection === 0) hooks.ride?.(p); else if (out && q.selection === up) home(p); else { const k = rest[q.selection - (out ? 1 + up : 0)]; if (k) call(p, k); }
 }
 world.afterEvents.itemUse.subscribe((ev) => {
   const p = ev.source, id = ev.itemStack?.typeId;
@@ -133,7 +135,7 @@ world.afterEvents.entityHurt.subscribe((ev) => { const s = ev.damageSource.damag
 system.runInterval(() => {
   for (const [id, m] of pets) {
     if (!ok(m.e)) { if ((m.lost = (m.lost ?? 0) + 1) > 2) { pets.delete(id); mobs.delete(id); if (ok(m.owner)) { const r = roster(m.owner); if (r.out === m.id) { keepAge(m); call(m.owner, m.id); } } } continue; } // its chunk went to sleep: it comes to you
-    m.lost = 0; const p = m.owner; if (!ok(p)) { gone(m); continue; }
+    m.lost = 0; const p = m.owner; if (!ok(p)) { gone(m); continue; } if (m.rider) continue;
     if (p.dimension.id !== m.e.dimension.id || V.dist(p.location, m.e.location) > 26) { const a = V.add(p.location, V.mul(V.yaw(p.getRotation().y), -2)), g = ground(p.dimension, a, 3, 6); quiet(() => m.e.teleport({ x: a.x, y: (g ?? p.location.y) + m.d.hover, z: a.z }, { dimension: p.dimension })); m.dim = p.dimension; m.tgt = undefined; m.want = undefined; }
     if (m.young) { grow(m, 1); if (m.young && Math.floor(m.grown) % 10 === 0) keepAge(m); }
     const h = m.e.getComponent("minecraft:health"); if (h && !m.tgt && h.currentValue < h.effectiveMax) quiet(() => h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + 2)));

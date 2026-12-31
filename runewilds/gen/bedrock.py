@@ -263,12 +263,38 @@ def pets():
 FOOD = [m + c for m in ("beef", "porkchop", "chicken", "mutton", "rabbit", "cod", "salmon") for c in ("", "_c")]
 
 
+RIDE = 1.7  # how much larger a dragon stands while it carries someone
+BACK = dict(vythra=(32, 5), ossuron=(35, 3), tempesta=(37, 0), aurelwyn=(36, 3), ignarok=(40, 2))  # where the rider sits, on the model: height, and how far behind the shoulders
+SEAT = lambda id, k: [0, round(BACK[id][0] / 16 * k * RIDE - .24, 2), round(-BACK[id][1] / 16 * k * RIDE, 2)]
+
+
+def riding(id):
+    """laid over the base motion while someone rides: folded wings open and beat, legs tuck away, a floater bobs less"""
+    R = json.load(open(f"{ASSETS}/rigs/{id}.json"))["roles"]; X = Expr()
+    for l in R.get("legs", []):
+        b = l["b"]; front = b[0][0] == "f"; X.add(b[0], "rx", f"v.air * ({46 if front else 48} + {sn(1.7, l.get('ph', 0) * 6.2832)} * 5)"); X.add(b[1], "rx", f"v.air * {38 if front else 34}")
+    for x in R.get("wings", []):
+        fold = x.get("fold", 0); s = x.get("side", 1)
+        if not fold: continue
+        for i, b in enumerate(x["b"]):
+            K = "(1 - v.w * 0.5) * v.r"; X.add(b, "ry", f"{f(-s * fold * (1 if i == 0 else -1.5))} * (1 - v.w * 0.75) * v.r"); X.add(b, "rz", f"({f(s * (34 if i == 0 else -20))} * (1 - v.w * 0.75) + (math.sin(v.rf - {f(i * 48.7)}) + 0.22 * math.sin(2 * v.rf - {f(i * 97.4 - 34)})) * {f(-s * x.get('amp', 30) * (1 if i == 0 else .8))}) * {K}")
+            if i == 0: X.add(b, "rx", f"math.cos(v.rf) * 9 * {K}")
+        if s > 0: X.add("root", "ty", "-math.sin(v.rf + 28) * 2.2 * v.air")
+    if R.get("float"): X.add("root", "ty", f"({sn(1.8)} * {f(R['float'])} + {sn(.73)} * {f(R['float'] * .4)}) * v.alive * v.r * 0.8")
+    return X.anim()
+
+
 def young(id, k, d, C, G, walk):
     """raised from an egg: small, big-headed and harmless until it is grown. rw:grow runs from 0 to 10 and the body follows it smoothly"""
     sc = d["scripts"]; sc["scale"] = "v.g"; sc["initialize"] = sc["initialize"] + ["v.g = 0;"]; sc["pre_animation"] = sc["pre_animation"] + [f"v.gt = {f(k)} * (0.44 + 0.056 * q.property('rw:grow'));", "v.g = v.g < 0.01 ? v.gt : v.g + (v.gt - v.g) * math.min(1, v.d * 2);"]
     heads = [b["name"] for b in json.load(open(f"{RP}/models/entity/rw/{id}.geo.json"))["minecraft:geometry"][0]["bones"] if b["name"] in ("head", "h0", "h1", "h2")]
     w(f"{RP}/animations/rw/young_{id}.animation.json", {"format_version": "1.8.0", "animations": {f"animation.rw.{id}.young": dict(loop=True, bones={b: dict(scale="1.42 - 0.042 * q.property('rw:grow')") for b in heads})}})
     d["animations"]["young"] = f"animation.rw.{id}.young"; sc["animate"] = sc["animate"] + ["young"]
+    sc["initialize"] += ["v.r = 0;", "v.air = 0;", "v.rf = 0;"]; sc["pre_animation"] = ["v.r = v.r + (q.has_rider - v.r) * math.min(1, q.delta_time * 3);", "v.air = v.air + (q.has_rider * (1 - q.is_on_ground) - v.air) * math.min(1, q.delta_time * 4);", "v.rf = math.mod(v.rf + math.min(q.delta_time, 0.05) * 270 * (1 + math.clamp(q.vertical_speed * 0.12, -0.6, 0.7)), 36000);"] + [x.replace("0.056 * q.property('rw:grow'))", f"0.056 * q.property('rw:grow')) * (1 + {f(RIDE - 1)} * v.r)") for x in sc["pre_animation"]]; i = next(i for i, x in enumerate(sc["pre_animation"]) if x.startswith("v.amt = ")); sc["pre_animation"].insert(i + 1, "v.amt = v.amt * (1 - v.air);")
+    P = f"{RP}/animations/rw/young_{id}.animation.json"; a = json.load(open(P)); a["animations"][f"animation.rw.{id}.ride"] = riding(id); w(P, a); d["animations"]["ride"] = f"animation.rw.{id}.ride"; sc["animate"] = sc["animate"] + ["ride"]
+    if walk: G["rw:ground"] = {"minecraft:physics": {}}
+    G["rw:saddle"] = {"minecraft:rideable": dict(seat_count=1, family_types=["player"], interact_text="action.interact.ride.horse", seats=[dict(position=SEAT(id, k))]), "minecraft:is_saddled": {}, "minecraft:behavior.player_ride_tamed": dict(priority=0)}
+    G["rw:aloft"] = {"minecraft:is_tamed": {}, **({"minecraft:physics": dict(has_gravity=False, has_collision=True)} if walk else {})}
     box = lambda q: dict(width=round(S[id]["w"] * k * q, 2), height=round(S[id]["h"] * k * q, 2)); G["rw:big"] = {"minecraft:collision_box": box(1)}
     held = dict(any_of=[dict(test="has_equipment", domain="hand", subject="other", value=("cooked_" + m[:-2]) if m.endswith("_c") else m) for m in FOOD])
     G["rw:baby"] = {"minecraft:collision_box": box(.55), "minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)]), **({"minecraft:behavior.float": dict(priority=0), "minecraft:behavior.random_stroll": dict(priority=6, speed_multiplier=.7, interval=80), "minecraft:behavior.look_at_player": dict(priority=7, look_distance=8, probability=.1)} if walk else {}),
@@ -306,6 +332,8 @@ def tame():
         if id in EGGS:
             e["description"]["properties"]["rw:grow"] = dict(type="int", range=[0, 10], default=0, client_sync=True)
             E["rw:young"] = dict(remove=dict(component_groups=["rw:brain", "rw:chase", "rw:mortal"]), add=dict(component_groups=["rw:baby"])); E["rw:grown"] = dict(remove=dict(component_groups=["rw:baby"]), add=dict(component_groups=["rw:big", "rw:mortal", "rw:brain", "rw:chase"])); E["rw:fed"] = {}
+            fly = ["rw:ground"] if walk else []; E["rw:saddle"] = dict(add=dict(component_groups=["rw:saddle"])) # grown ones only, the scripts see to that
+            E["rw:mounted"] = dict(remove=dict(component_groups=["rw:brain", "rw:chase", "rw:mine"] + fly), add=dict(component_groups=["rw:aloft"])); E["rw:alone"] = dict(remove=dict(component_groups=["rw:aloft"]), add=dict(component_groups=["rw:brain", "rw:chase", "rw:mine"] + fly))
         w(f"{BP}/entities/pet_{id}.json", b)
     # the rune orb in flight
     id = "bolt_orb"; r = prop(id); r["size"] = [1.5, 1.5]; w(f"{RP}/models/entity/rw/{id}.geo.json", {"format_version": "1.12.0", "minecraft:geometry": [geometry(r)]})

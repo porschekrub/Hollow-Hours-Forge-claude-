@@ -71,7 +71,7 @@ export { voice };
 
 export function start(m, name) {
   const c = m.d.clips[name];
-  if (!c || !ok(m.e)) return false;
+  if (!c || !ok(m.e) || m.rider) return false;
   const mv = (MOVES[m.id] ?? []).find((x) => x.c === name) ?? {};
   m.act = name; m.t = 0; m.clip = c; m.mv = mv; m.hit1 = c[2][0] ?? 8;
   m.cd[name] = system.currentTick + (mv.cd ?? 60);
@@ -296,6 +296,7 @@ function step(m) {
   m.n++; m.age++;
   if (m.fallen) return lie(m);
   if (m.dead !== undefined) { if (m.d.lie) settle(m); if (--m.dead <= 0) finish(m); else if (m.dead % 4 === 0) fx(m.dim, "wisp", V.up(pos(m), rnd(0.2, m.d.h)), m.d.realm, m.d.w); return; }
+  if (m.rider) { if (m.n % 10 === 0) m.dim = e.dimension; m.tgt = undefined; return; } // whoever sits on it decides, see ride.js
   if (m.n % 10 === 0) { m.dim = e.dimension; m.awake = near(m.dim, pos(m), m.d.boss ? 64 : 40).length > 0; if (m.awake && !m.asleep) findTarget(m); }
   if (m.awake === undefined) m.awake = true;
   if (!m.awake) return;
