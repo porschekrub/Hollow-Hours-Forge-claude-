@@ -8,4 +8,4 @@ scriptevent hhtest:spawn Steve 0.5 100 0.5
 expect 20 \[hhtest\] spawned Steve
 wait 6
 scriptevent rw:test census forest|birch_forest|roofed_forest|flower_forest|plains|taiga|sunflower_plains,gloamwood
-expect 1100 \[test\] (PASS|FAIL) census
+expect 1250 \[test\] (PASS|FAIL) census

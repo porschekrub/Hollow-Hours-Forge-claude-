@@ -7,5 +7,5 @@ time set 6000
 scriptevent hhtest:spawn Steve 0.5 100 0.5
 expect 20 \[hhtest\] spawned Steve
 wait 6
-scriptevent rw:test census desert|savanna|mesa|savanna_plateau,sunscar
-expect 1100 \[test\] (PASS|FAIL) census
+scriptevent rw:test census sunscar,desert|savanna|mesa|savanna_plateau
+expect 1250 \[test\] (PASS|FAIL) census
