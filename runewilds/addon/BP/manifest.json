@@ -1,0 +1,63 @@
+{
+ "format_version": 2,
+ "header": {
+  "name": "Runewilds v1.0.0 (BP)",
+  "description": "ผจญภัย 5 ดินแดน มอนสเตอร์ 33 ตัว บอส 6 ตัว อาวุธแฟนตาซี",
+  "uuid": "3e04fafb-9014-463b-ad0d-8d182b3dfdad",
+  "version": [
+   1,
+   0,
+   0
+  ],
+  "min_engine_version": [
+   1,
+   21,
+   100
+  ]
+ },
+ "modules": [
+  {
+   "type": "data",
+   "uuid": "86538aa3-a085-43e9-9ef9-c4247cf136c9",
+   "version": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "type": "script",
+   "language": "javascript",
+   "uuid": "cf55fdbb-c2a2-4238-bbae-823861f01272",
+   "version": [
+    1,
+    0,
+    0
+   ],
+   "entry": "scripts/main.js"
+  }
+ ],
+ "dependencies": [
+  {
+   "module_name": "@minecraft/server",
+   "version": "2.1.0"
+  },
+  {
+   "module_name": "@minecraft/server-ui",
+   "version": "2.0.0"
+  },
+  {
+   "uuid": "fae9007e-976b-41e2-9b05-0b084cab8af6",
+   "version": [
+    1,
+    0,
+    0
+   ]
+  }
+ ],
+ "metadata": {
+  "authors": [
+   "Runewilds"
+  ]
+ }
+}

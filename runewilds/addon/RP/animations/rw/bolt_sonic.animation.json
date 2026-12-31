@@ -1,0 +1,1 @@
+{"format_version":"1.8.0","animations":{"animation.rw.bolt_sonic":{"loop":true,"bones":{"root":{"rotation":["-q.target_x_rotation","-q.target_y_rotation",0],"position":[0,-1,0]},"body":{"rotation":[0,0,"math.mod(q.life_time * 60, 360)"],"scale":"math.min(2.6, 0.5 + q.life_time * 3)"}}}}}

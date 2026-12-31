@@ -1,0 +1,253 @@
+"""Turns the rigs made by build.py (and the clips baked by Bake.java) into the Bedrock packs' models, textures, animations and entities."""
+import json, math, os, sys
+import numpy as np
+from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from core import ASSETS
+from spec import S, MOBS, BOSSES
+HERE = os.path.dirname(os.path.abspath(__file__)); RP = os.path.join(HERE, "..", "addon", "RP"); BP = os.path.join(HERE, "..", "addon", "BP")
+BAKED = json.load(open("/tmp/baked.json"))
+
+
+def w(path, o):
+    os.makedirs(os.path.dirname(path), exist_ok=True); json.dump(o, open(path, "w", encoding="utf8"), separators=(",", ":"), ensure_ascii=False)
+
+
+def f(x): x = round(float(x), 3); return str(int(x)) if x == int(x) else str(x)
+
+
+def texture(id):
+    im = np.array(Image.open(f"{ASSETS}/textures/entity/{id}.png")).astype(int); p = f"{ASSETS}/textures/entity/{id}_glow.png"
+    if os.path.exists(p):
+        g = np.array(Image.open(p)).astype(int); s = g[..., :3].max(-1) / 255.0 * (g[..., 3] > 0); m = (s > .08) & (im[..., 3] > 0)
+        im[..., :3] = np.where(m[..., None], np.clip(im[..., :3] + g[..., :3] * .45, 0, 255), im[..., :3])
+        im[..., 3] = np.where(m, np.clip(255 - s * 1.15 * 255, 4, 255), im[..., 3])
+    os.makedirs(f"{RP}/textures/entity/rw", exist_ok=True); Image.fromarray(im.astype(np.uint8)).save(f"{RP}/textures/entity/rw/{id}.png", optimize=True)
+
+
+def geometry(r):
+    bones = []
+    for b in r["bones"]:
+        o = dict(name=b["n"], pivot=b["piv"])
+        if b["p"]: o["parent"] = b["p"]
+        if any(b["rot"]): o["rotation"] = b["rot"]
+        cs = []
+        for x, y, z, W, H, Dp, inf, u, v, tw, th, td in b["cubes"]:
+            uv = {}
+            def face(n, a, c, p, q):
+                if p and q: uv[n] = dict(uv=[a, c], uv_size=[p, q])
+            if W and Dp: face("up", u + td, v, tw, td); face("down", u + td + tw, v + td, tw, -td)
+            if Dp and H: face("east", u, v + td, td, th); face("west", u + td + tw, v + td, td, th)
+            if W and H: face("north", u + td, v + td, tw, th); face("south", u + 2 * td + tw, v + td, tw, th)
+            c = dict(origin=[x, y, z], size=[W, H, Dp], uv=uv)
+            if inf: c["inflate"] = inf
+            cs.append(c)
+        if cs: o["cubes"] = cs
+        bones.append(o)
+    vb = max(4, r["size"][0] * 3, r["size"][1] * 2)
+    return dict(description=dict(identifier=f"geometry.rw.{r['id']}", texture_width=r["tex"][0], texture_height=r["tex"][1], visible_bounds_width=math.ceil(vb), visible_bounds_height=math.ceil(max(3, r["size"][1] * 1.8)), visible_bounds_offset=[0, round(r["size"][1] * .6, 1), 0]), bones=bones)
+
+
+R2D = 57.29578
+AX = "rx ry rz tx ty tz sx sy sz".split()
+
+
+class Expr:
+    """sums of Molang terms per bone and channel"""
+    def __init__(s): s.d = {}
+    def add(s, bone, ch, e): s.d.setdefault((bone, ch), []).append(e)
+    def anim(s):
+        bones = {}
+        for (b, ch), es in s.d.items():
+            k = {"r": "rotation", "t": "position", "s": "scale"}[ch[0]]; i = "xyz".index(ch[1]); arr = bones.setdefault(b, {}).setdefault(k, [1, 1, 1] if k == "scale" else [0, 0, 0])
+            arr[i] = ("1 + " if k == "scale" else "") + " + ".join(es)
+        return dict(loop=True, animation_length=1, bones=bones)
+
+
+def sn(freq, ph=0, var="v.t"): p = f" + {f(ph*R2D)}" if ph > 0 else f" - {f(-ph*R2D)}" if ph < 0 else ""; return f"math.sin({var} * {f(freq*R2D)}{p})"
+def cs(freq, ph=0, var="v.L"): return sn(freq, ph, var).replace("math.sin", "math.cos")
+
+
+def base(r, spec):
+    """the walk, the breathing, the wing beats: the same motion as Animator.base, written as Molang"""
+    R = r["roles"]; X = Expr(); num = lambda k, d: R.get(k, d); touched = set()
+    for cn, c in BAKED[r["id"]].items():
+        if cn not in ("death", "sleep"):
+            for t in c["tracks"]: touched.add(t.split(".")[0])
+    K = lambda b, off=.85: f"(1 - v.w * {f(off if b in touched else .15)})"
+    bob = num("bob", 1); lean = num("lean", 5); body = R.get("body"); L = lambda e: X
+    for b in R.get("breathe", []):
+        a = .022 * num("breath", 1); X.add(b, "sx", f"{sn(2.1)} * {f(a)}"); X.add(b, "sz", f"{sn(2.1)} * {f(a*1.2)}"); X.add(b, "sy", f"{sn(2.1)} * {f(a*.5)}")
+    if num("float", 0):
+        F = R["float"]; X.add("root", "ty", f"-({sn(1.8)} * {f(F)} + {sn(.73)} * {f(F*.4)}) * v.alive")
+        X.add(body, "rx", f"v.amt * {f(lean*2.4)} + {sn(1.8,1)} * 2"); X.add(body, "rz", f"{sn(1.1)} * 2.9")
+    for l in R.get("legs", []):
+        fr, ph, amp, knee, side = l.get("f", .7), l.get("ph", 0) * 6.2832, l.get("amp", 34), l.get("knee", 40), l.get("side", 1); b = l["b"]; lift = f"math.max(0, {sn(fr, ph, 'v.L')})"
+        if l.get("sprawl"):
+            X.add(b[0], "ry", f"{cs(fr, ph)} * {f(amp*side)} * v.amt * {K(b[0])}"); X.add(b[0], "rz", f"{lift} * {f(-knee*side)} * v.amt * {K(b[0])} + {sn(1.5, ph)} * {f(1.4*side)}")
+        else:
+            X.add(b[0], "rx", f"{cs(fr, ph)} * {f(amp)} * v.amt * {K(b[0], .9)}")
+            if len(b) > 1: X.add(b[1], "rx", f"({lift} * {f(knee)} + {f(knee*.12)}) * v.amt * {K(b[0], .9)}")
+            if len(b) > 2: X.add(b[2], "rx", f"-({cs(fr, ph)} * {f(amp*.55)} + {lift} * {f(knee*.35)}) * v.amt * {K(b[0], .9)}")
+    fr = R["legs"][0].get("f", .7) if R.get("legs") else .7
+    if body and R.get("legs"):
+        k = "v.amt * (1 - v.w * 0.5)"; X.add("root", "ty", f"(math.abs({sn(fr, 0, 'v.L')}) - 0.5) * {f(1.25*bob)} * {k}")
+        X.add(body, "rz", f"{cs(fr)} * {f(3.15*bob)} * {k}"); X.add(body, "ry", f"{sn(fr, 0, 'v.L')} * {f(4*bob)} * {k}")
+        X.add(body, "rx", f"({f(lean)} + {sn(fr*2, 0, 'v.L')} * {f(1.7*bob)}) * {k} + {sn(2.1)} * 0.7")
+    if num("stand", 0): X.add("root", "ty", f"q.property('rw:asleep') ? 0 : {f(R['stand'])}")
+    if num("hop", 0):
+        h = R["hop"]; k = "v.amt * (1 - v.w * 0.9)"
+        X.add("root", "ty", f"(v.hp > 0.22 && v.hp < 0.82 ? 4 * ((v.hp - 0.22) / 0.6) * (1 - (v.hp - 0.22) / 0.6) : 0) * {f(h)} * {k}")
+        sq = "(v.hp < 0.22 ? -math.sin(v.hp / 0.22 * 180) * 0.26 : (v.hp < 0.82 ? math.cos((v.hp - 0.22) / 0.6 * 360) * 0.1 + 0.05 : -math.sin((v.hp - 0.82) / 0.18 * 180) * 0.2))"
+        X.add("root", "sy", f"{sq} * {k} + {sn(2.6)} * 0.02"); X.add("root", "sx", f"-{sq} * 0.6 * {k} - {sn(2.6)} * 0.012"); X.add("root", "sz", f"-{sq} * 0.6 * {k} - {sn(2.6)} * 0.012")
+    A = num("armAmp", 32)
+    for i, a in enumerate(R.get("arms", [])):
+        s = -1 if i % 2 == 0 else 1; ph = math.pi if s < 0 else 0
+        X.add(a[0], "rx", f"({cs(fr, ph)} * {f(A)} * v.amt + {sn(1.4, s)} * 2.3) * {K(a[0])}"); X.add(a[0], "rz", f"{f(-s)} * (2.9 + {sn(1.7, s+1.57)} * 2) * {K(a[0])}")
+        if len(a) > 1: X.add(a[1], "rx", f"-(math.max(0, -{cs(fr, ph)}) * {f(A*.55)} * v.amt + 6 + {sn(1.4, s+.8)} * 2.9) * {K(a[0])}")
+    for c in R.get("chains", []):
+        for i, b in enumerate(c["b"]):
+            g = c.get("amp", 8) * (1 + i * c.get("grow", .25)); ax = AX[c.get("ax", 1)]; lag = c.get("lag", .7); ph = c.get("ph", 0) - i * lag; wk = c.get("walk", 1)
+            sc = 1 / R2D if ax[0] != "r" else 1
+            if ax[1] == "y" and ax[0] == "t": sc = -sc
+            X.add(b, ax, f"({sn(c.get('f', 1.6), ph)} * (1 - v.amt * 0.6) + {sn(fr*(1.3 if wk > 1.5 else 1), ph, 'v.L')} * v.amt * {f(wk)}) * {f(g*sc)} * {K(b, .7)}" if wk else f"{sn(c.get('f', 1.6), ph)} * {f(g*sc)} * {K(b, .7)}")
+    W = R.get("wings", [])
+    if W:
+        fold = W[0].get("fold", 0); fly = "0" if fold else "1"
+        for x in W:
+            for i, b in enumerate(x["b"]):
+                s = x.get("side", 1); g = x.get("amp", 40) * (1 if i == 0 else .8)
+                if not fold:
+                    X.add(b, "rz", f"(math.sin(v.fl - {f(i*48.7)}) + 0.22 * math.sin(2 * v.fl - {f(i*97.4-34)})) * {f(-s*g)} * {K(x['b'][0], .75)}")
+                    if i == 0: X.add(b, "rx", f"math.cos(v.fl) * 9 * {K(x['b'][0], .75)}")
+                else:
+                    X.add(b, "ry", f"{f(s*fold*(1 if i == 0 else -1.5))} * {K(x['b'][0], .75)}"); X.add(b, "rz", f"{f(s)} * ({sn(1.6, -i)} * 2.4 - {f(34 if i == 0 else -20)}) * {K(x['b'][0], .75)}")
+        if not fold: X.add("root", "ty", f"-math.sin(v.fl + 28) * {f(min(2.2, 9/W[0].get('f', 9)))} * (1 - v.w * 0.5) * v.alive")
+    for b, ax, sp in R.get("spins", []): X.add(b, AX[ax], f"math.mod(v.t * {f(sp)}, 360)")
+    hd, nk = R.get("head"), R.get("neck")
+    if hd:
+        sh = .55 if nk else 1; X.add(hd, "ry", f"(math.clamp(q.target_y_rotation, -65, 65) * {f(sh)} * (1 - v.w * 0.6) + {sn(.9)} * 2.9) * v.alive")
+        X.add(hd, "rx", f"(math.clamp(q.target_x_rotation, -40, 40) * {f(sh)} * (1 - v.w * 0.6) + {sn(1.3)} * 1.7 - {sn(fr*2, 0, 'v.L')} * {f(2*bob)} * v.amt) * v.alive - v.h * 17"); X.add(hd, "rz", f"{sn(.7)} * 2")
+        if nk: X.add(nk, "ry", f"math.clamp(q.target_y_rotation, -65, 65) * 0.45 * (1 - v.w * 0.6) * v.alive"); X.add(nk, "rx", f"math.clamp(q.target_x_rotation, -40, 40) * 0.45 * (1 - v.w * 0.6) * v.alive + {sn(1.3, .6)} * 1.7")
+    if body: X.add(body, "rx", "-v.h * 12")
+    if R.get("jaw"): X.add(R["jaw"], "rx", f"(3 + 3 * math.max(0, {sn(2.1)})) * (1 - v.w * 0.6)")
+    for b, k, d, g in R.get("springs", []): X.add(b, "rx", f"v.sx * {f(g)}"); X.add(b, "rz", f"v.sz * {f(g)}")
+    return X.anim(), bool(W), bool(num("hop", 0))
+
+
+PRE = ["v.d = math.min(q.delta_time, 0.05);", "v.t = q.life_time + v.seed;", "v.L = q.modified_distance_moved;", "v.amt = v.amt + (math.min(1, q.modified_move_speed) - v.amt) * math.min(1, v.d * 10);",
+       "v.on = q.property('rw:act') > 0 ? 1 : 0;", "v.w = v.w + (v.on - v.w) * math.min(1, v.d * 11);", "v.alive = q.property('rw:act') == 1 ? math.max(0, v.alive - v.d * 4) : 1;", "v.h = math.pow(math.min(1, q.hurt_time / 10), 2);",
+       "v.yaw = math.clamp(math.mod(q.body_y_rotation - v.ly + 540, 360) - 180, -20, 20);", "v.ly = q.body_y_rotation;", "v.szv = v.szv + (-62 * v.sz - 5 * v.szv) * v.d;", "v.sz = math.clamp(v.sz + v.szv * v.d - v.yaw * 0.7, -45, 45);",
+       "v.sxv = v.sxv + (-62 * v.sx - 5 * v.sxv) * v.d + (v.amt - v.la) * 260 - q.vertical_speed * v.d * 30;", "v.la = v.amt;", "v.sx = math.clamp(v.sx + v.sxv * v.d, -45, 45);"]
+INIT = ["v.seed = math.random(0, 60);", "v.amt = 0;", "v.w = 0;", "v.alive = 1;", "v.ly = q.body_y_rotation;", "v.sz = 0;", "v.szv = 0;", "v.sx = 0;", "v.sxv = 0;", "v.la = 0;", "v.fl = math.random(0, 360);", "v.hp = 0;", "v.h = 0;"]
+
+
+def clip(c, hold=False):
+    bones = {}
+    for k, ks in c["tracks"].items():
+        b, ch = k.split("."); bones.setdefault(b, {})[ch] = ks
+    out = {}
+    for b, chs in bones.items():
+        o = {}
+        for kind, name, d in (("r", "rotation", 0), ("t", "position", 0), ("s", "scale", 1)):
+            mine = {ch: ks for ch, ks in chs.items() if ch[0] == kind}
+            if not mine: continue
+            ts = sorted({t for ks in mine.values() for t, _ in ks}); arr = {}
+            for t in ts:
+                v = []
+                for a in "xyz":
+                    ks = mine.get(kind + a)
+                    v.append(d if not ks else round(float(np.interp(t, [q[0] for q in ks], [q[1] for q in ks])), 2 if kind != "s" else 3))
+                arr[f"{t:.4g}" if t else "0.0"] = v
+            o[name] = arr
+        out[b] = o
+    return dict(loop="hold_on_last_frame", animation_length=round(c["len"], 3), bones=out)
+
+
+def clips_of(id):
+    """death is always 1; the rest follow in name order (the scripts read the same list)"""
+    return ["death"] + sorted(k for k in BAKED[id] if k != "death")
+
+
+def creature(id):
+    r = json.load(open(f"{ASSETS}/rigs/{id}.json")); s = S[id]; texture(id); w(f"{RP}/models/entity/rw/{id}.geo.json", {"format_version": "1.12.0", "minecraft:geometry": [geometry(r)]})
+    an, wings, hop = base(r, s); anims = {f"animation.rw.{id}.base": an}; cl = clips_of(id); names = {"base": f"animation.rw.{id}.base", "act": f"controller.animation.rw.{id}"}
+    states = {"default": dict(animations=[], transitions=[{f"c{i+1}": f"q.property('rw:act') == {i+1}"} for i in range(len(cl))], blend_transition=.16)}
+    for i, c in enumerate(cl):
+        anims[f"animation.rw.{id}.{c}"] = clip(BAKED[id][c]); names[c] = f"animation.rw.{id}.{c}"
+        states[f"c{i+1}"] = dict(animations=[c], transitions=[{"default": f"q.property('rw:act') != {i+1}"}], blend_transition=.2 if c != "sleep" else .02)
+    w(f"{RP}/animations/rw/{id}.animation.json", {"format_version": "1.8.0", "animations": anims}); w(f"{RP}/animation_controllers/rw/{id}.json", {"format_version": "1.10.0", "animation_controllers": {f"controller.animation.rw.{id}": dict(initial_state="default", states=states)}})
+    pre = list(PRE)
+    if wings: pre.append(f"v.fl = math.mod(v.fl + v.d * {f(r['roles']['wings'][0].get('f', 9)*R2D)} * (1 + math.clamp(q.vertical_speed * 0.12, -0.5, 0.7)), 36000);")
+    if hop: pre.append("v.hp = math.mod(v.L * 0.32, 1);")
+    w(f"{RP}/entity/rw/{id}.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": dict(identifier=f"rw:{id}", materials=dict(default="entity_emissive_alpha"), textures=dict(default=f"textures/entity/rw/{id}"), geometry=dict(default=f"geometry.rw.{id}"), animations=names,
+        scripts=dict(initialize=INIT, pre_animation=pre, animate=["base", "act"]), render_controllers=["controller.render.rw"], spawn_egg=dict(texture=f"rw_egg_{id}"))}})
+    # ---- behaviour
+    boss = bool(s.get("boss")); walk = s["body"] == "walk"
+    comp = {"minecraft:type_family": dict(family=["rw", "rw_" + s["realm"], "monster", "mob"] + (["rw_boss"] if boss else [])), "minecraft:collision_box": dict(width=s["w"], height=s["h"]), "minecraft:health": dict(value=s["hp"], max=s["hp"]),
+            "minecraft:movement": dict(value=s["speed"] if walk else .05), "minecraft:follow_range": dict(value=48 if boss else 28, max=48 if boss else 28), "minecraft:knockback_resistance": dict(value=s["knock"]), "minecraft:physics": {} if walk or s["body"] == "burrow" else dict(has_gravity=False, has_collision=True),
+            "minecraft:pushable": dict(is_pushable=not boss, is_pushable_by_piston=True), "minecraft:nameable": {}, "minecraft:conditional_bandwidth_optimization": {}, "minecraft:breathable": dict(total_supply=15, suffocate_time=0, breathes_water=True), "minecraft:attack": dict(damage=0),
+            "minecraft:damage_sensor": dict(triggers=[dict(on_damage=dict(filters=dict(test="has_damage", value="fatal"), event="rw:dying", target="self"), deals_damage=False), dict(cause="fall", deals_damage=False)] + ([dict(cause=c, deals_damage=False) for c in ("suffocation", "drowning", "projectile" if 0 else "contact")] if boss else [])),
+            "minecraft:experience_reward": dict(on_death="0"), "minecraft:hurt_on_condition": dict(damage_conditions=[] if s.get("fire") else [dict(filters=dict(test="in_lava", subject="self", operator="==", value=True), cause="lava", damage_per_tick=4)])}
+    if s.get("fire"): comp["minecraft:fire_immune"] = {}
+    brain = {}
+    if walk:
+        comp.update({"minecraft:jump.static": {}, "minecraft:movement.basic": dict(max_turn=20), "minecraft:navigation.walk": dict(can_path_over_water=True, avoid_damage_blocks=not s.get("fire"), can_open_doors=False)}); comp["minecraft:variable_max_auto_step"] = dict(base_value=1.5 if boss else 1.0625)
+        brain.update({"minecraft:behavior.float": dict(priority=0), "minecraft:behavior.melee_attack": dict(priority=3, speed_multiplier=1.0, track_target=True, reach_multiplier=0.0), "minecraft:behavior.random_stroll": dict(priority=6, speed_multiplier=.7), "minecraft:behavior.look_at_player": dict(priority=7, look_distance=12, probability=.05), "minecraft:behavior.random_look_around": dict(priority=8)})
+    else: comp.update({"minecraft:movement.basic": {}, "minecraft:navigation.walk": {}})
+    brain.update({"minecraft:behavior.nearest_attackable_target": dict(priority=2, must_see=not boss, reselect_targets=True, within_radius=48 if boss else 24, entity_types=[dict(filters=dict(test="is_family", subject="other", value="player"), max_dist=48 if boss else 24)]), "minecraft:behavior.hurt_by_target": dict(priority=1)})
+    if boss: comp["minecraft:boss"] = dict(should_darken_sky=True, hud_range=56, name=f"entity.rw:{id}.name"); comp["minecraft:persistent"] = {}
+    groups = {"rw:brain": brain, "rw:move": {"minecraft:movement": comp["minecraft:movement"]}, "rw:mortal": {"minecraft:damage_sensor": comp["minecraft:damage_sensor"]}, "rw:hold": {"minecraft:movement": dict(value=0)}, "rw:dying": {"minecraft:movement": dict(value=0), "minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)]), "minecraft:knockback_resistance": dict(value=1), "minecraft:pushable": dict(is_pushable=False, is_pushable_by_piston=False), "minecraft:body_rotation_blocked": {}},
+              "rw:wild": {"minecraft:despawn": dict(despawn_from_distance={})}, "rw:shield": {"minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)])}}
+    ev = {"minecraft:entity_spawned": dict(add=dict(component_groups=["rw:brain"] + ([] if boss or id == "mimic" else ["rw:wild"]))), "rw:hold": dict(remove=dict(component_groups=["rw:move"]), add=dict(component_groups=["rw:hold"])), "rw:free": dict(remove=dict(component_groups=["rw:hold"]), add=dict(component_groups=["rw:move"])), "rw:shield_on": dict(remove=dict(component_groups=["rw:mortal"]), add=dict(component_groups=["rw:shield"])), "rw:shield_off": dict(remove=dict(component_groups=["rw:shield"]), add=dict(component_groups=["rw:mortal"])),
+          "rw:sleep": dict(remove=dict(component_groups=["rw:brain", "rw:wild"])), "rw:wake": dict(add=dict(component_groups=["rw:brain"])), "rw:dying": dict(remove=dict(component_groups=["rw:brain", "rw:hold", "rw:wild", "rw:shield", "rw:move", "rw:mortal"]), add=dict(component_groups=["rw:dying"]))}
+    props = {"rw:act": dict(type="int", range=[0, 20], default=0, client_sync=True), "rw:asleep": dict(type="bool", default=False, client_sync=True)}
+    w(f"{BP}/entities/{id}.json", {"format_version": "1.20.80", "minecraft:entity": dict(description=dict(identifier=f"rw:{id}", is_spawnable=True, is_summonable=True, is_experimental=False, properties=props), component_groups=groups, components=comp, events=ev)})
+    return cl
+
+
+def prop(id, scale=1, alpha="entity_emissive_alpha"):
+    """projectiles, ground spikes, the light beam"""
+    r = json.load(open(f"{ASSETS}/rigs/{id}.json")); texture(id); return r
+
+
+def bolts():
+    B = {"ice": (6, .03, 1.2), "thorn": (5, .03, 1.2), "needle": (4, .02, 1.3), "venom": (4, .04, 1), "fire": (6, .03, 1), "void": (6, 0, .8), "star": (7, 0, 1), "rock": (13, .05, 1.2), "disc": (9, 0, 1.4), "sonic": (6, 0, 1.1), "lance": (11, 0, 1.8)}
+    for k, (dmg, grav, spd) in B.items():
+        id = "bolt_" + k; r = prop(id); r["size"] = [1.5, 1.5]; w(f"{RP}/models/entity/rw/{id}.geo.json", {"format_version": "1.12.0", "minecraft:geometry": [geometry(r)]}); ax, sp = r["roles"]["spins"][0][1:]
+        rot = ["-q.target_x_rotation", "-q.target_y_rotation", 0] if k in ("ice", "thorn", "needle", "lance", "sonic") else [0, 0, 0]
+        spin = [0, 0, 0]; spin[ax] = f"math.mod(q.life_time * {sp}, 360)"
+        w(f"{RP}/animations/rw/{id}.animation.json", {"format_version": "1.8.0", "animations": {f"animation.rw.{id}": dict(loop=True, bones=dict(root=dict(rotation=rot, position=[0, -1, 0]), body=dict(rotation=spin, scale="math.min(1, 0.4 + q.life_time * 6)" if k != "sonic" else "math.min(2.6, 0.5 + q.life_time * 3)")))}})
+        w(f"{RP}/entity/rw/{id}.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": dict(identifier=f"rw:{id}", materials=dict(default="entity_emissive_alpha"), textures=dict(default=f"textures/entity/rw/{id}"), geometry=dict(default=f"geometry.rw.{id}"), animations=dict(fly=f"animation.rw.{id}"), scripts=dict(animate=["fly"]), render_controllers=["controller.render.rw"])}})
+        comp = {"minecraft:collision_box": dict(width=.3 if k != "rock" else .8, height=.3 if k != "rock" else .8), "minecraft:projectile": dict(on_hit=dict(stick_in_ground=dict(shake_time=0)) if 0 else dict(remove_on_hit={}), power=spd, gravity=grav, inertia=1, liquid_inertia=.9, uncertainty_base=0, uncertainty_multiplier=0, anchor=1, should_bounce=False, offset=[0, 0, 0], multiple_targets=False), "minecraft:physics": {}, "minecraft:pushable": dict(is_pushable=False, is_pushable_by_piston=False), "minecraft:conditional_bandwidth_optimization": {}, "minecraft:type_family": dict(family=["rw_bolt"]), "minecraft:fire_immune": {}}
+        w(f"{BP}/entities/{id}.json", {"format_version": "1.20.80", "minecraft:entity": dict(description=dict(identifier=f"rw:{id}", is_spawnable=False, is_summonable=True, is_experimental=False), components=comp)})
+
+
+RING = {"root": (150, 230, 80), "ice": (120, 220, 255), "crystal": (200, 120, 255), "sand": (255, 200, 90), "flame": (255, 120, 40), "sun": (255, 220, 90), "star": (220, 200, 255)}
+
+
+def hazards():
+    for k, col in RING.items():
+        id = "hz_" + k; r = prop(id); big = k in ("sun", "star"); rad = 27 if big else 18
+        # the warning mark: a flat rune ring under the spikes, on its own texture page
+        tw, th = r["tex"]; P = f"{RP}/textures/entity/rw/{id}.png"; im = Image.open(P); n = 96; page = Image.new("RGBA", (max(im.width, n * 2), im.height + n * 2)); page.paste(im, (0, 0)); yy, xx = np.mgrid[0:n * 2, 0:n * 2]; q = np.hypot(xx - n + .5, yy - n + .5) / n; a = np.arctan2(yy - n + .5, xx - n + .5)
+        ring = (abs(q - .93) < .045) | (abs(q - .72) < .02) | ((abs(q - .83) < .06) & (np.sin(a * 14) > .35) & (np.sin(a * 28 + q * 40) > -.3)) | ((q < .7) & (abs(np.sin(a * 3)) < .05 + .02 / np.maximum(q, .05) * .3) & (q > .2)); fill = (q < .9) & ((xx + yy) % 4 == 0)
+        t = np.zeros((n * 2, n * 2, 4), np.uint8); t[ring] = (*col, 6); t[fill & ~ring] = (*[int(c * .8) for c in col], 60); page.paste(Image.fromarray(t), (0, im.height)); page.save(P, optimize=True)
+        r["tex"] = [page.width / 2, page.height / 2]; r["size"] = [3.6, 6 if big else 4]; g = geometry(r)
+        g["bones"].append(dict(name="mark", pivot=[0, 0, 0], cubes=[dict(origin=[-rad, .6, -rad], size=[rad * 2, 0, rad * 2], uv=dict(up=dict(uv=[0, im.height / 2], uv_size=[n, n]), down=dict(uv=[0, im.height / 2], uv_size=[n, n])))]))
+        w(f"{RP}/models/entity/rw/{id}.geo.json", {"format_version": "1.12.0", "minecraft:geometry": [g]})
+        ty = "v.s < 0 ? -110 : (v.s < 0.12 ? -46 + 50 * v.s / 0.12 : (v.s < 0.22 ? 4 - 4 * (v.s - 0.12) / 0.1 : (v.s < 0.8 ? 0 : -46 * math.pow((v.s - 0.8) / 0.35, 2))))"; sc = "v.s < 0 ? 0 : (v.s < 0.12 ? 0.5 + 0.62 * v.s / 0.12 : (v.s < 0.25 ? 1.12 - 0.12 * (v.s - 0.12) / 0.13 : 1))"
+        if big or k == "flame": ty = "0"; sc = "v.s < 0 ? 0 : (v.s < 0.1 ? 1.25 * v.s / 0.1 : math.max(0, 1.25 - 1.4 * (v.s - 0.1)))"
+        b = dict(body=dict(position=[0, ty, 0], scale=[sc, "1" if not (big or k == "flame") else "v.s < 0 ? 0 : math.min(1.1, v.s * 9)", sc], rotation=[0, "v.s * 60" if big or k == "flame" else 0, 0]), mark=dict(rotation=[0, "q.life_time * 70", 0], scale="v.s > 0.15 ? 0 : math.min(1, 0.25 + 0.75 * (v.s + v.tel) / math.max(0.05, v.tel))", position=[0, "q.life_time * 0.2", 0]))
+        w(f"{RP}/animations/rw/{id}.animation.json", {"format_version": "1.8.0", "animations": {f"animation.rw.{id}": dict(loop=True, bones=b)}})
+        w(f"{RP}/entity/rw/{id}.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": dict(identifier=f"rw:{id}", materials=dict(default="entity_emissive_alpha"), textures=dict(default=f"textures/entity/rw/{id}"), geometry=dict(default=f"geometry.rw.{id}"), animations=dict(go=f"animation.rw.{id}"), scripts=dict(initialize=["v.tel = 1;", "v.s = -1;"], pre_animation=["v.tel = q.property('rw:tel') / 20;", "v.s = q.life_time - v.tel;"], animate=["go"]), render_controllers=["controller.render.rw"])}})
+        w(f"{BP}/entities/{id}.json", {"format_version": "1.20.80", "minecraft:entity": dict(description=dict(identifier=f"rw:{id}", is_spawnable=False, is_summonable=True, is_experimental=False, properties={"rw:tel": dict(type="int", range=[0, 60], default=20, client_sync=True)}), components={"minecraft:collision_box": dict(width=.1, height=.1), "minecraft:physics": dict(has_gravity=False, has_collision=False), "minecraft:pushable": dict(is_pushable=False, is_pushable_by_piston=False), "minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)]), "minecraft:type_family": dict(family=["rw_hazard"]), "minecraft:conditional_bandwidth_optimization": {}, "minecraft:timer": dict(looping=False, time=5, time_down_event=dict(event="rw:end")), "minecraft:health": dict(value=20)}, component_groups={"rw:gone": {"minecraft:instant_despawn": {}}}, events={"rw:end": dict(add=dict(component_groups=["rw:gone"]))})})
+
+
+if __name__ == "__main__":
+    LIST = {i: creature(i) for i in S}; bolts(); hazards()
+    w(f"{RP}/render_controllers/rw.json", {"format_version": "1.8.0", "render_controllers": {"controller.render.rw": dict(geometry="Geometry.default", materials=[{"*": "Material.default"}], textures=["Texture.default"])}})
+    # what the scripts need to know: clip order, lengths and hit frames, and the creatures' numbers
+    data = {i: dict(clips={c: [n + 1, round(BAKED[i][c]["clen"] * 20), [max(1, round(h * 20)) for h in BAKED[i][c]["hits"]]] for n, c in enumerate(LIST[i])}, **{k: S[i][k] for k in ("realm", "w", "h", "hp", "dmg", "speed", "xp", "voice", "pitch", "body") if k in S[i]}, keep=S[i].get("keep", 0), hover=S[i].get("hover", 0), boss=bool(S[i].get("boss"))) for i in S}
+    os.makedirs(f"{BP}/scripts", exist_ok=True); open(f"{BP}/scripts/data.js", "w").write("// made by gen/bedrock.py\nexport const DATA = " + json.dumps(data, separators=(",", ":")) + ";\n")
+    print("creatures", len(LIST))

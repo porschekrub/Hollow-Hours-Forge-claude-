@@ -1,0 +1,74 @@
+name: Runewilds
+
+# The Runewilds Bedrock add-on (runewilds/): packs it and runs it on a real Bedrock Dedicated Server with simulated players.
+# Push a branch "runewilds/1.0.0" to publish a release; other runewilds/ branches only test.
+on:
+  push:
+    branches: [ "runewilds/**" ]
+
+concurrency:
+  group: runewilds-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pack
+        run: python3 runewilds/tools/pack.py dist
+      - name: Run on the Bedrock server
+        run: |
+          sudo apt-get install -y -qq libcurl4 > /dev/null || true
+          python3 runewilds/tools/bds_test.py runewilds/addon runewilds/test/steps.txt --out /tmp/bds-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runewilds-mcaddon
+          path: dist/*
+      - name: Publish logs to the ci-logs-runewilds branch
+        if: always()
+        run: |
+          set +e
+          D=/tmp/ci-logs/b
+          mkdir -p $D
+          cp -r /tmp/bds-out/* $D/ 2>/dev/null
+          echo "${{ github.sha }} ${{ job.status }}" > $D/STATUS
+          cd $D
+          git init -q
+          git checkout -q -b ci-logs-runewilds
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -qm "logs for ${{ github.sha }}"
+          for i in 1 2 3; do
+            git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-logs-runewilds && break
+            sleep $((i * 5))
+          done
+          exit 0
+
+  release:
+    if: needs.test.result == 'success' && startsWith(github.ref, 'refs/heads/runewilds/1.')
+    needs: [ test ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: runewilds-mcaddon
+          path: dist
+      - id: v
+        run: echo "v=${GITHUB_REF_NAME#runewilds/}" >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: runewilds-v${{ steps.v.outputs.v }}
+          target_commitish: ${{ github.sha }}
+          name: Runewilds ${{ steps.v.outputs.v }} (Bedrock)
+          body_path: runewilds/RELEASE.md
+          files: dist/*.mcaddon
+          fail_on_unmatched_files: true

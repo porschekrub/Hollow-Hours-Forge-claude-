@@ -1,0 +1,44 @@
+{
+ "format_version": 2,
+ "header": {
+  "name": "Runewilds v1.0.0 (RP)",
+  "description": "ผจญภัย 5 ดินแดน มอนสเตอร์ 33 ตัว บอส 6 ตัว อาวุธแฟนตาซี",
+  "uuid": "fae9007e-976b-41e2-9b05-0b084cab8af6",
+  "version": [
+   1,
+   0,
+   0
+  ],
+  "min_engine_version": [
+   1,
+   21,
+   100
+  ]
+ },
+ "modules": [
+  {
+   "type": "resources",
+   "uuid": "8b179994-b9f9-43b3-b30a-1de72ee66242",
+   "version": [
+    1,
+    0,
+    0
+   ]
+  }
+ ],
+ "dependencies": [
+  {
+   "uuid": "3e04fafb-9014-463b-ad0d-8d182b3dfdad",
+   "version": [
+    1,
+    0,
+    0
+   ]
+  }
+ ],
+ "metadata": {
+  "authors": [
+   "Runewilds"
+  ]
+ }
+}

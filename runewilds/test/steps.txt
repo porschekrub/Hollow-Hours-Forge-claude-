@@ -1,0 +1,3 @@
+tickingarea add -48 -60 -48 47 -60 47 rw
+wait 3
+expect 40 \[test\] PASS spawned
