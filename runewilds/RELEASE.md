@@ -1,4 +1,8 @@
-# Runewilds 1.2.1 (Minecraft Bedrock)
+# Runewilds 1.2.2 (Minecraft Bedrock)
+
+**ใหม่ใน 1.2.2:** กลางวันมอนสเตอร์เกิดน้อยลงประมาณ 70% ตัวที่ค้างมาจากกลางคืนก็ค่อยๆ หายไปตอนเช้า ส่วนกลางคืน ในถ้ำ เนเธอร์ แดนลอยฟ้า และตัวที่เฝ้าสถานที่ยังเหมือนเดิม ติดตั้งทับของเดิมได้เลย
+
+**New in 1.2.2:** about 70% fewer monsters spawn by day, and those a night leaves behind thin out in the morning. Nights, caves, the Nether, the Skylands and the guards of places are as before. It installs over the older versions.
 
 **ใหม่ใน 1.2.1:** ข้อความในเกมเป็นภาษาอังกฤษทั้งหมด ไม่ว่าจะตั้งเกมเป็นภาษาอะไร เนื้อหาเหมือน 1.2.0 ทุกอย่าง ติดตั้งทับของเดิมได้เลย
 
