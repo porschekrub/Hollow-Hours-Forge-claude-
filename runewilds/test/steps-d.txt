@@ -7,5 +7,7 @@ gamerule keepinventory true
 scriptevent hhtest:spawn Steve 0.5 -60 0.5
 expect 20 \[hhtest\] spawned Steve
 wait 4
+scriptevent hhtest:respawn Steve
+wait 1
 scriptevent rw:test moves cinderimp,bonfiretotem,riftweaver,starjelly,mimic,eldroot,skarn,khepra,umbrath,ignarok,astraeon
 expect 420 \[test\] (PASS|FAIL) moves

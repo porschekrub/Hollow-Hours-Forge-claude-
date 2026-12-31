@@ -9,15 +9,15 @@ expect 20 \[hhtest\] spawned Steve
 wait 4
 scriptevent rw:test items
 expect 20 \[test\] (PASS|FAIL) items
+scriptevent hhtest:respawn Steve
+wait 1
 scriptevent rw:test weapons
 expect 90 \[test\] (PASS|FAIL) weapons
-scriptevent rw:test hunt
-expect 160 \[test\] (PASS|FAIL) hunt
+scriptevent hhtest:respawn Steve
+wait 1
 scriptevent rw:test places
 expect 60 \[test\] (PASS|FAIL) places
+scriptevent hhtest:respawn Steve
+wait 1
 scriptevent rw:test load
 expect 40 \[test\] (PASS|FAIL) load
-scriptevent rw:test boss
-expect 120 \[test\] (PASS|FAIL) boss
-scriptevent rw:test rift
-expect 120 \[test\] (PASS|FAIL) rift

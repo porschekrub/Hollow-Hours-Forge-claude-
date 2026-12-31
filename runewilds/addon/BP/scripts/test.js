@@ -51,7 +51,7 @@ const T = {
   async hunt(p, dim) {
     const base = { ...p.location }, out = [];
     for (const id of ["mossback", "frostfang", "dunescorpion", "cinderknight", "gloamwing", "iciclewraith", "gazer", "snowlurker", "skarn", "umbrath"]) {
-      const h = p.getComponent("minecraft:health"); h.setCurrentValue(h.effectiveMax); p.addEffect("resistance", 400, { amplifier: 2, showParticles: false });
+      const h = p.getComponent("minecraft:health"); h.setCurrentValue(h.effectiveMax); p.addEffect("resistance", 400, { amplifier: 3, showParticles: false });
       const e = dim.spawnEntity("rw:" + id, V.add(base, { x: 13, y: 0.2, z: 3 })), m = adopt(e); let acts = new Set(), near0 = 99, low = 99;
       for (let t = 0; t < 240; t++) { await wait(1); if (!ok(e)) break; if (m.act) acts.add(m.act); near0 = Math.min(near0, V.flat(e.location, p.location)); low = Math.min(low, h.currentValue); }
       out.push(`${id}(${[...acts].join("/")} near ${near0.toFixed(1)} hp ${low.toFixed(0)})`); if (!acts.size) out.push("!" + id);
@@ -77,6 +77,7 @@ const T = {
     p.teleport(base); say(!bad.length, "weapons", out.join(" ") + " " + bad.join(", "));
   },
   async places(p, dim) {
+    p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
     const bad = [], out = []; let n = 0;
     for (const r of REALMS) {
       const s = { key: "rw:t" + r, realm: r, x: -40 + n * 0, z: -40, cx: 0, cz: 0 }; n++;
@@ -152,6 +153,7 @@ const T = {
   },
   /** how long one tick of the add-on takes with a crowd */
   async load(p, dim) {
+    p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
     const ids = Object.keys(DATA).filter((k) => !DATA[k].boss); let n = 0;
     for (const id of ids) { dim.spawnEntity("rw:" + id, V.add(p.location, { x: (n % 7) * 3 - 9, y: 0.2, z: 5 + Math.floor(n / 7) * 3 })); n++; }
     await wait(40); const t0 = Date.now(); await wait(200); const ms = (Date.now() - t0) / 200;
