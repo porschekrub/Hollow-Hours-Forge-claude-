@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"rw:storm_pearl"},"tags":["crafting_table"],"unlock":{"context":"AlwaysUnlocked"},"pattern":["CEC","EPE","CEC"],"key":{"C":{"item":"minecraft:copper_ingot"},"E":{"item":"rw:essence_frost"},"P":{"item":"minecraft:ender_pearl"}},"result":{"item":"rw:storm_pearl","count":1}}}

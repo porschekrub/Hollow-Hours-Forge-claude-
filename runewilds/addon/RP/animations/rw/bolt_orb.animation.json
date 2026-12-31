@@ -1,0 +1,1 @@
+{"format_version":"1.8.0","animations":{"animation.rw.bolt_orb":{"loop":true,"bones":{"body":{"rotation":["math.mod(q.life_time * 420, 360)","math.mod(q.life_time * 200, 360)",0]}}}}}

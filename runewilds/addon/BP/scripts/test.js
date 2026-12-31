@@ -1,13 +1,14 @@
 // Automatic checks, run on a real server by an operator command:  scriptevent rw:test <name>
 import { world, system, ItemStack } from "@minecraft/server";
 import { DATA } from "./data.js";
-import { mobs, bolts, adopt, start, hp } from "./engine.js";
+import { mobs, pets, bolts, adopt, start, hp } from "./engine.js";
+import { roster, mine, bind, throwOrb, call as callPet, home, comeBack } from "./pets.js";
 import { M } from "./moves.js";
 import { V, ok, near } from "./util.js";
 import { WEAPONS, useWeapon, dodge, foes } from "./weapons.js";
-import { KINDS } from "./sites.js";
+import { KINDS, LIFT } from "./sites.js";
 import { SKY, island, raiseIsland, travel } from "./sky.js";
-import { site, nearestSite, sanctum, shrine, nearest, build, forget, callBoss, rift } from "./world.js";
+import { site, nearestSite, sanctum, shrine, nearest, build, forget, callBoss, rift, lair, ringOut, offer } from "./world.js";
 import { REALMS, BOSS_OF, book } from "./loot.js";
 import { call, steer, ridden } from "./mounts.js";
 import { wayfind, eatHeart, openJournal } from "./journal.js";
@@ -44,7 +45,8 @@ const T = {
         await wait(2);
         if (!ok(e) || e.getProperty("rw:act") !== 1) bad.push(id + ":no death clip");
         const len = DATA[id].clips.death[1] + 24; await wait(len);
-        if (ok(e)) { bad.push(id + ":body stayed"); e.remove(); }
+        if (DATA[id].boss) { if (!ok(e) || !m.fallen) bad.push(id + ":does not lie still"); else { const y = e.location.y - base.y; await wait(20); if (Math.abs(e.location.y - base.y - (DATA[id].lie ?? 0)) > 0.7) bad.push(`${id}:lies at ${y.toFixed(2)} then ${(e.location.y - base.y).toFixed(2)}`); m.fallen = 3; await wait(8); if (ok(e)) bad.push(id + ":never goes"); } }
+        else if (ok(e)) { bad.push(id + ":body stayed"); e.remove(); }
       }
       for (const x of dim.getEntities({ families: ["rw"] })) { mobs.delete(x.id); x.remove(); }
       for (const x of dim.getEntities({ type: "minecraft:item" })) x.remove();
@@ -89,14 +91,13 @@ const T = {
       if (!got) { bad.push(r + " not built " + world.getDynamicProperty(s.key)); forget(s); continue; }
       await wait(5);
       const al = dim.getBlock({ x: got.x, y: got.y + 3, z: got.z })?.typeId, all = dim.getEntities({ families: ["rw"] }), mimic = all.find((e) => e.typeId === "rw:mimic");
-      let chests = 0, stuff = 0; for (let x = -9; x <= 9; x++) for (let z = -9; z <= 9; z++) { const b = dim.getBlock({ x: got.x + x, y: got.y + 1, z: got.z + z }); if (b?.typeId === "minecraft:chest") { chests++; const c = b.getComponent("minecraft:inventory").container; stuff += c.size - c.emptySlotsCount; } }
+      let chests = 0, stuff = 0; for (let x = -12; x <= 12; x++) for (let z = -12; z <= 12; z++) { const b = dim.getBlock({ x: got.x + x, y: got.y + 1, z: got.z + z }); if (b?.typeId === "minecraft:chest") { chests++; const c = b.getComponent("minecraft:inventory").container; stuff += c.size - c.emptySlotsCount; } }
       out.push(`${r}: altar ${al} chests ${chests} items ${stuff} guards ${all.length} mimic ${!!mimic} asleep ${mimic?.getProperty("rw:asleep")}`);
       if (al !== "rw:altar" || chests < 2 || stuff < 6 || all.length < 5) bad.push(r);
       if (r === "gloam") { let leaf = 0; for (let x = -6; x <= 6; x++) for (let y = 14; y < 26; y++) for (let z = -17; z <= -6; z++) if (dim.getBlock({ x: got.x + x, y: got.y + y, z: got.z + z })?.typeId.includes("leaves")) leaf++; out.push("leaves " + leaf); if (leaf < 200) bad.push("bare tree"); }
       for (const e of all) { mobs.delete(e.id); e.remove(); }
       forget(s);
-      for (let y = 0; y < 26; y += 8) dim.runCommand(`fill ${got.x - 17} ${got.y + 1 + y} ${got.z - 17} ${got.x + 17} ${got.y + 8 + y} ${got.z + 17} air`);
-      dim.runCommand(`fill ${got.x - 17} ${got.y} ${got.z - 17} ${got.x + 17} ${got.y} ${got.z + 17} grass_block`);
+      wipe(dim, got, 60);
       await wait(5);
     }
     say(!bad.length, "places", out.join(" | ") + " " + bad.join(", "));
@@ -114,7 +115,7 @@ const T = {
       const hc = e.getComponent("minecraft:health"); hc.setCurrentValue(hc.effectiveMax * 0.4); for (let i = 0; i < 300; i++) { await wait(1); if (m.act) acts.add(m.act + "*"); }
       out.push(r + ": " + [...acts].join(" ")); if (acts.size < 4) bad.push(r + " few moves");
       e.applyDamage(9999, { cause: "entityAttack", damagingEntity: p }); await wait(DATA[BOSS_OF[r]].clips.death[1] + 30);
-      if (ok(e)) bad.push(r + " body stayed");
+      if (!ok(e) || !m.fallen) bad.push(r + " does not lie still"); if (!callBoss(dim, { x: c.x + 12, y: c.y, z: c.z }, "frost", p)) bad.push(r + " a fallen boss blocks the next"); await wait(70); for (const x of dim.getEntities({ type: "rw:skarn" })) { mobs.delete(x.id); x.remove(); }
       const items = dim.getEntities({ type: "minecraft:item" }).map((x) => x.getComponent("minecraft:item").itemStack.typeId); out.push("loot " + items.join(" "));
       if (!items.some((x) => x === "rw:starfall" || x === "rw:heart_gloam")) bad.push(r + " no reward");
       for (const x of [...dim.getEntities({ families: ["rw"] }), ...dim.getEntities({ type: "minecraft:item" })]) { mobs.delete(x.id); x.remove(); }
@@ -124,7 +125,7 @@ const T = {
   },
   async items(p, dim) {
     const bad = [], c = p.getComponent("minecraft:inventory").container;
-    for (const id of ["journal", "wayfinder", "rift_horn", "wild_heart", "altar", "stag_charm", "wyvern_whistle", "rift_key", "runeguard_helmet", "runeguard_chestplate", "runeguard_leggings", "runeguard_boots", ...Object.keys(WEAPONS), ...[...REALMS, "star"].flatMap((r) => ["essence_" + r, "sigil_" + r]), ...REALMS.map((r) => "heart_" + r)]) { try { new ItemStack("rw:" + id, 1); } catch (e) { bad.push(id + " " + e); } }
+    for (const id of ["journal", "wayfinder", "rift_horn", "wild_heart", "altar", "soul_orb", "bond_flute", "grave_bell", "storm_pearl", "stag_charm", "wyvern_whistle", "rift_key", "runeguard_helmet", "runeguard_chestplate", "runeguard_leggings", "runeguard_boots", ...Object.keys(WEAPONS), ...[...REALMS, "star"].flatMap((r) => ["essence_" + r, "sigil_" + r]), ...REALMS.map((r) => "heart_" + r)]) { try { new ItemStack("rw:" + id, 1); } catch (e) { bad.push(id + " " + e); } }
     const has = Array.from({ length: c.size }, (_, i) => c.getItem(i)?.typeId); if (!has.includes("rw:journal") || !has.includes("rw:wayfinder")) bad.push("no starter gifts " + has.filter(Boolean));
     for (const r of [...REALMS, "star"]) wayfind(p, r);
     const h0 = p.getComponent("minecraft:health").effectiveMax; eatHeart(p); await wait(5); const h1 = p.getComponent("minecraft:health").effectiveMax; if (h1 <= h0) bad.push(`heart ${h0} ${h1}`);
@@ -182,15 +183,14 @@ const T = {
   /** every place can be built, with no block name the game does not know */
   async sites(p, dim) {
     const out = [], bad = []; globalThis.RW_BAD = new Set(); p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
-    for (let y = -60; y < -45; y += 5) dim.runCommand(`fill -72 ${y} -72 -8 ${y + 4} -8 dirt`); // room for the crypt
+    for (let y = -60; y < -45; y += 5) for (const [a, b] of [[-79, -42], [-41, -4]]) for (const [f, g] of [[-79, -42], [-41, -4]]) dim.runCommand(`fill ${a} ${y} ${f} ${b} ${y + 4} ${g} dirt`); // room for the crypt
     for (const kind of Object.keys(KINDS)) {
       const s = { key: "rw:t" + kind, kind, r: KINDS[kind].r, realm: KINDS[kind].realm, x: -40, z: -40, cx: 0, cz: 0 }, got = await new Promise((done) => { const a = build(dim, s, done); if (!a) done(a); });
       if (!got) { bad.push(kind + " not built"); continue; } await wait(4);
-      let blocks = 0, chests = 0; for (let x = -24; x <= 24; x += 1) for (let z = -24; z <= 24; z += 1) for (let y = kind === "graveyard" ? -8 : 1; y < 32; y += 1) { const b = dim.getBlock({ x: got.x + x, y: got.y + y, z: got.z + z }); if (b && !b.isAir) { blocks++; if (b.typeId === "minecraft:chest") chests++; } }
-      const who = dim.getEntities({ families: ["rw"] }).length; out.push(`${kind} ${blocks} blocks ${chests} chests ${who} creatures`); if (blocks < 500 || !chests || who < 3) bad.push(kind);
+      let blocks = 0, chests = 0; const up = KINDS[kind].floats ? 26 : 0; for (let x = -28; x <= 28; x += 1) for (let z = -28; z <= 28; z += 1) for (let y = kind === "graveyard" ? -8 : 1 + up; y < 32 + up * 1.7; y += 1) { const b = dim.getBlock({ x: got.x + x, y: got.y + y, z: got.z + z }); if (b && !b.isAir) { blocks++; if (b.typeId === "minecraft:chest") chests++; } }
+      const who = dim.getEntities({ families: ["rw"] }).length; out.push(`${kind} ${blocks} blocks ${chests} chests ${who} creatures`); if (blocks < 500 || !chests || (who < 3 && kind !== "roost")) bad.push(kind);
       for (const e of [...dim.getEntities({ families: ["rw"] }), ...dim.getEntities({ type: "minecraft:item" })]) { mobs.delete(e.id); e.remove(); } forget(s);
-      for (let x = -28; x < 28; x += 14) for (let z = -28; z < 28; z += 14) for (let y = 0; y < 60; y += 20) dim.runCommand(`fill ${got.x + x} ${got.y + 1 + y} ${got.z + z} ${got.x + x + 13} ${got.y + 20 + y} ${got.z + z + 13} air`);
-      dim.runCommand(`fill ${got.x - 28} ${got.y} ${got.z - 28} ${got.x + 27} ${got.y} ${got.z + 27} grass_block`); await wait(4);
+      wipe(dim, got, 100); await wait(4);
     }
     if (globalThis.RW_BAD.size) bad.push("blocks: " + [...globalThis.RW_BAD].join("; ")); say(!bad.length, "sites", out.join(" | ") + " " + bad.join(", "));
   },
@@ -221,6 +221,63 @@ const T = {
     say(!bad.length && good >= 3, "roam", `${good} of ${n} | ` + out.join(" | ") + " " + bad.join(", "));
   },
   castles: (p, dim) => T.roam(p, dim, "castle"),
+  /** beaten, bound, called: nobody gets one for free, and it never turns on its owner */
+  async catch(p, dim) {
+    const base = { ...p.location }, bad = [], out = [], inv = p.getComponent("minecraft:inventory").container, orbs = () => dim.getEntities({ type: "minecraft:item" }).filter((x) => x.getComponent("minecraft:item").itemStack.typeId === "rw:soul_orb").length; p.addEffect("resistance", 99999, { amplifier: 3, showParticles: false });
+    const aim = (e, up) => { const h = p.getHeadLocation(), d = V.sub(V.up(e.location, up), h); p.teleport(p.location, { rotation: { x: -Math.atan2(d.y, Math.hypot(d.x, d.z)) * 57.3, y: V.toYaw(d) } }); };
+    for (const id of ["vythra", "tempesta"]) {
+      const e = dim.spawnEntity("rw:" + id, V.add(base, { x: 0, y: 0.2 + (DATA[id].hover ?? 0), z: 9 })), m = adopt(e); m.gcd = 9999; e.addEffect("slowness", 200, { amplifier: 9 }); await wait(4);
+      const n0 = orbs(); p.teleport(base); aim(e, 1.5); await wait(3); throwOrb(p); await wait(40); if (roster(p).ids[id] !== undefined) bad.push(id + " caught alive"); if (orbs() <= n0) bad.push(id + " orb not returned"); m.gcd = 9999;
+      e.applyDamage(9999, { cause: "entityAttack", damagingEntity: p }); await wait(DATA[id].clips.death[1] + 40); if (!m.fallen) bad.push(id + " not lying");
+      if (!book(p)[id]) bad.push(id + " no journal"); const loot = dim.getEntities({ type: "minecraft:item" }).length; if (loot < 5) bad.push(id + " no loot " + loot);
+      const w = m.who; m.who = new Set(["x"]); if (bind(p, m, e.location)) bad.push(id + " bound by a stranger"); m.who = w; p.teleport(V.add(e.location, { x: 0, y: -(DATA[id].lie ?? 0), z: -5 })); await wait(3); aim(e, 0.2 - (DATA[id].lie ?? 0)); await wait(3); throwOrb(p); await wait(100);
+      if (roster(p).ids[id] === undefined) bad.push(id + " not caught"); if (ok(e)) bad.push(id + " body stays after binding"); if (!Array.from({ length: inv.size }, (_, i) => inv.getItem(i)?.typeId).includes("rw:bond_flute")) bad.push("no flute");
+      for (const x of dim.getEntities({ type: "minecraft:item" })) x.remove(); p.teleport(base);
+    }
+    say(!bad.length, "catch", bad.join(", "));
+  },
+  /** all ten as companions: they fight, follow and stay friendly */
+  async pets(p, dim) {
+    const base = { ...p.location }, bad = [], out = [], ids = Object.keys(DATA).filter((k) => DATA[k].pet); p.addEffect("resistance", 99999, { amplifier: 1, showParticles: false }); p.addEffect("health_boost", 9999, { amplifier: 20, showParticles: false });
+    p.setDynamicProperty("rw:pets", JSON.stringify({ ids: Object.fromEntries(ids.map((k) => [k, 0])), out: null })); let own = 0; const sub = world.afterEvents.entityHurt.subscribe((ev) => { if (ev.hurtEntity.id === p.id && ev.damageSource.damagingEntity?.typeId?.startsWith("rw:pet_")) own++; }), keep = dim.spawnEntity("minecraft:cow", V.add(base, { x: -4, y: 0, z: 2 })); keep.addEffect("slowness", 99999, { amplifier: 9 });
+    for (const id of ids) {
+      p.teleport(base); const m = callPet(p, id); if (!m) { bad.push(id + " did not come"); continue; } await wait(50); if (!ok(m.e)) { bad.push(id + " left"); continue; }
+      const z = []; for (let i = 0; i < 4; i++) { const e = dim.spawnEntity("minecraft:husk", V.add(base, { x: i * 1.6 - 2.4, y: 0, z: 7 })); e.addEffect("resistance", 400, { amplifier: 1 }); z.push(e); } const h0 = 4 * 20, acts = new Set();
+      for (let t = 0; t < 260; t++) { await wait(1); if (m.act) acts.add(m.act); if (!z.some(ok)) break; } const left = z.filter(ok).reduce((a, e) => a + e.getComponent("minecraft:health").currentValue, 0);
+      out.push(`${id} took ${Math.round(h0 - left)} with ${[...acts].join("/")}`); if (left > h0 - 12) bad.push(id + " does not fight"); for (const e of z) if (ok(e)) e.remove();
+      p.teleport(V.add(base, { x: 45, y: 0, z: 0 })); await wait(50); if (!ok(m.e)) bad.push(id + " lost on the way"); else if (V.dist(m.e.location, p.location) > 16) bad.push(`${id} stayed behind ${V.dist(m.e.location, p.location).toFixed(0)}`);
+      if (ok(m.e)) { const h = m.e.getComponent("minecraft:health"); m.e.applyDamage(20, { cause: "entityAttack", damagingEntity: p }); await wait(2); if (h.currentValue < h.effectiveMax) bad.push(id + " hurt by its owner"); }
+      if (id === "skarn") { m.e.applyDamage(9999, { cause: "entityAttack" }); await wait(6); if (ok(m.e) || mine(p)) bad.push("no faint"); if (!(roster(p).ids.skarn > 0)) bad.push("no rest"); if (callPet(p, "skarn")) bad.push("came while resting"); } else { home(p); await wait(3); if (ok(m.e) || dim.getEntities({ families: ["rw_pet"] }).length) bad.push(id + " did not go home"); }
+    }
+    p.teleport(base); const r = roster(p); r.out = "khepra"; p.setDynamicProperty("rw:pets", JSON.stringify(r)); const b = comeBack(p); await wait(10); if (!b || !ok(b.e)) bad.push("not back after rejoining"); home(p);
+    if (!ok(keep)) bad.push("a cow died"); else keep.remove(); if (own) bad.push(`owner hurt ${own} times`); world.afterEvents.entityHurt.unsubscribe(sub); say(!bad.length, "pets", out.join(" | ") + " " + bad.join(", "));
+  },
+  /** bosses that wait in lairs, and bosses that need an item */
+  async calls(p, dim) {
+    const bad = [], out = [], home0 = { ...p.location }; p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false }); const inv = p.getComponent("minecraft:inventory").container, clear = () => { for (const e of dim.getEntities({ families: ["rw"] })) { mobs.delete(e.id); e.remove(); } }, who = () => dim.getEntities({ families: ["rw_boss"] }).map((e) => e.typeId.slice(3)).join();
+    const hold1 = (id) => { inv.setItem(0, new ItemStack(id, 2)); p.selectedSlotIndex = 0; }, left = () => inv.getItem(0)?.amount;
+    hold1("rw:grave_bell"); await wait(2); if (!ringOut(p, "rw:grave_bell")) bad.push("bell silent"); if (ringOut(p, "rw:grave_bell")) bad.push("bell rang twice"); await wait(80); out.push("bell " + who() + " left " + left()); if (who() !== "ossuron" || left() !== 1) bad.push("bell"); clear(); await wait(80);
+    const a = { x: Math.floor(home0.x) + 6, y: Math.floor(home0.y), z: Math.floor(home0.z) }; dim.setBlockType(a, "rw:altar"); hold1("rw:storm_pearl"); await wait(2); if (!offer(p, dim.getBlock(a))) bad.push("altar refused the pearl"); await wait(80); out.push("pearl " + who() + " left " + left()); if (who() !== "tempesta" || left() !== 1) bad.push("pearl"); clear(); dim.setBlockType(a, "minecraft:air");
+    for (let y = -60; y < -45; y += 5) for (const [f, g] of [[-79, -42], [-41, -4]]) for (const [h, k] of [[-79, -42], [-41, -4]]) dim.runCommand(`fill ${f} ${y} ${h} ${g} ${y + 4} ${k} dirt`);
+    for (const kind of ["den", "roost"]) {
+      const s = { key: "rw:pt" + kind, kind, r: KINDS[kind].r, realm: KINDS[kind].realm, x: -40, z: -40, cx: 0, cz: 0 }, got = await new Promise((done) => { const g = build(dim, s, done); if (!g) done(g); }); if (!got) { bad.push(kind + " not built " + globalThis.RW_WHY); continue; } clear(); await wait(80);
+      const L = KINDS[kind].lair; p.teleport({ x: got.x + L.at[0] + 0.5, y: got.y + L.at[1] + 0.2, z: got.z + L.at[2] + 12.5 }); await wait(4); if (!lair(p, got)) bad.push(kind + " nobody home"); await wait(150); out.push(`${kind} ${who()} ${dim.getEntities({ families: ["rw_boss"] }).map((e) => `at ${(e.location.x - got.x).toFixed(0)},${(e.location.y - got.y).toFixed(1)},${(e.location.z - got.z).toFixed(0)}`)}`); if (who() !== L.id) bad.push(kind); clear(); await wait(80); if (lair(p, got)) bad.push(kind + " wakes too often"); wipe(dim, got, 100); p.teleport(home0); await wait(5);
+    }
+    clear(); say(!bad.length, "calls", out.join(" | ") + " " + bad.join(", "));
+  },
+  /** in the open world: the ring carries a player up to a floating place, and the wind catches one who falls */
+  async isles(p, dim) {
+    const out = [], bad = []; let up = 0; p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
+    for (const kind of ["isle", "roost", "airship"]) {
+      const list = []; for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) { const s = site(i, j); if (s && !s.done && s.kind === kind && Math.hypot(s.x, s.z) > 100 && nearest(s).dist > s.r + 24) list.push(s); } list.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)); let done = false;
+      for (const s of list.slice(0, 4)) { if (done) break; p.addEffect("slow_falling", 200, { showParticles: false }); p.teleport({ x: s.x - 90, y: 160, z: s.z }); for (let k = 0; k < 40 && !site(s.cx, s.cz).done; k++) { await wait(10); p.addEffect("slow_falling", 60, { showParticles: false }); } await wait(80); const q = site(s.cx, s.cz); if (!q.done || q.y === -999) { out.push(`${kind} no room ${globalThis.RW_WHY ?? ""}`); globalThis.RW_WHY = undefined; continue; } done = true;
+        const L = LIFT[kind], x = q.x + L.x + 0.5, z = q.z + L.z + 0.5; p.removeEffect("slow_falling"); p.teleport({ x, y: q.y + 12, z }); await wait(30); const g = dim.getBlockBelow({ x, y: q.y + 12, z }, { maxDistance: 60 }); let y1 = -99, t = 0; for (; t < 240; t++) { await wait(1); y1 = p.location.y; if (p.isOnGround && y1 > q.y + 20) break; }
+        out.push(`${kind} y${q.y} ring ${g?.typeId} at ${g?.location.y} up to ${y1.toFixed(0)} after ${t}, stands on ${quiet2(() => dim.getBlockBelow(p.location, { maxDistance: 5 })?.typeId)}`); if (t >= 240 || y1 < q.y + L.top - 3) bad.push(kind + " lift"); else up++;
+        const h = p.getComponent("minecraft:health"); p.removeEffect("resistance"); h.setCurrentValue(h.effectiveMax); p.teleport({ x: q.x + 38, y: q.y + 60, z: q.z }); await wait(260); out.push(`fell to ${p.location.y.toFixed(0)} with ${h.currentValue.toFixed(0)}`); if (h.currentValue < 12) bad.push(kind + " hard landing"); p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false }); for (const e of dim.getEntities({ families: ["rw"] })) { mobs.delete(e.id); e.remove(); }
+      }
+    }
+    say(!bad.length && up >= 2, "isles", out.join(" | ") + " " + bad.join(", "));
+  },
   /** new land: which biomes grow, and what lies on them */
   async biomes(p, dim) {
     const c = {}, g = {}, errs = new Set(); let seen = 0;
@@ -238,6 +295,8 @@ const T = {
     for (const x of dim.getEntities({ families: ["rw"] })) { mobs.delete(x.id); x.remove(); }
   },
 };
+/** flat land again */
+const wipe = (dim, at, H) => { for (let x = -38; x < 38; x += 19) for (let z = -38; z < 38; z += 19) { for (let y = 1; y < H; y += 40) dim.runCommand(`fill ${at.x + x} ${at.y + y} ${at.z + z} ${at.x + x + 18} ${at.y + y + 39} ${at.z + z + 18} air`); dim.runCommand(`fill ${at.x + x} ${at.y - 3} ${at.z + z} ${at.x + x + 18} ${at.y - 1} ${at.z + z + 18} dirt`); dim.runCommand(`fill ${at.x + x} ${at.y} ${at.z + z} ${at.x + x + 18} ${at.y} ${at.z + z + 18} grass_block`); } };
 const quiet2 = (f) => { try { return f(); } catch (e) { return undefined; } };
 const quiet = (e) => { try { e.remove(); } catch { /* gone */ } };
 let q = Promise.resolve();

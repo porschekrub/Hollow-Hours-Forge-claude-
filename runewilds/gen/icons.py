@@ -49,6 +49,7 @@ def poly(*p):
             t = max(0, min(1, ((a - x1) * (x2 - x1) + (b - y1) * (y2 - y1)) / ((x2 - x1) ** 2 + (y2 - y1) ** 2 + 1e-9))); m = min(m, math.hypot(a - x1 - t * (x2 - x1), b - y1 - t * (y2 - y1)))
         return m if c else -m
     return f
+def bar_flat(x1, x2, y1, y2): return lambda x, y: min(x - x1, x2 - x, y - y1, y2 - y)
 def cut(f, g): return lambda a, b: min(f(a, b), -g(a, b))
 def both(f): return lambda a, b: f(a, abs(b))
 def grip(s, pal="wood", a=1.5, b=9, w=1.1): return s.part(pal, bar(a, b, w), lambda u, v: .35 + .4 * (int(u * .9) % 2) - v * .2)
@@ -140,6 +141,23 @@ ALL["wyvern_whistle"] = whistle()
 def key():
     s = Icon(); s.part("gold", lambda u, v: 1.1 - abs(math.hypot(u - 24, v) - 4.6)); s.part("pink", ell(24, 0, 2.8, 2.8), lambda u, v: .95 - math.hypot(u - 24, v) * .14); s.part("star", bar(3, 19.6, 1.1), lambda u, v: .75 - v * .2); s.part("star", poly((4, 0), (4, 5), (6.4, 5), (6.4, 3), (8, 3), (8, 6), (10.4, 6), (10.4, 0)), lambda u, v: .6); s.part("gold", bar(17.6, 19.4, 2)); return s
 ALL["rift_key"] = key()
+@icon
+def soul_orb(s): # a cut crystal held in a gold cage
+    hx = lambda r: lambda x, y: r - max(abs(x), abs(x) * .5 + abs(y) * .866)
+    s.part("gold", hx(12.4), lambda x, y: .6 - (x + y) * .03, True); s.part("dark", hx(10.6), lambda x, y: .4, True); s.part("violet", hx(9.6), lambda x, y: .62 - (x + y) * .035, True); s.part("teal", poly((0, -9), (6.4, -3), (0, 1.6), (-6.4, -3)), lambda x, y: .8 - (x + y) * .03, True); s.part("pink", poly((0, 2.4), (5.4, -1), (0, 9.6), (-5.4, -1)), lambda x, y: .74 - x * .04, True)
+    s.part("gold", lambda x, y: .9 - abs(abs(x) * .866 - abs(y + .4) * .5) if hx(11.8)(x, y) > 0 and math.hypot(x, y) > 4.4 else -1, lambda x, y: .72 - (x + y) * .02, True); s.part("star", lambda x, y: (3.4 - (abs(x) ** .5 + abs(y) ** .5) ** 2), lambda x, y: .97, True); return s
+@icon
+def bond_flute(s):
+    s.part("wood", bar(3, 28, 2.1), lambda u, v: .62 - v * .16); s.part("gold", bar(3, 6, 2.6)); s.part("gold", bar(25, 28.6, 2.6)); s.part("gold", bar(14.6, 16, 2.4))
+    for u in (9, 12, 19, 22): s.part("dark", ell(u, -.2, 1, 1), lambda a, b: .2)
+    s.part("teal", ell(29.4, 0, 2.2, 1.9), lambda u, v: .9); s.part("pink", poly((5, 2), (2, 7), (5.6, 6.4), (7.4, 2)), lambda u, v: .75); return s
+@icon
+def grave_bell(s):
+    s.part("bone", lambda x, y: 1.2 - abs(math.hypot(x, y + 9.4) - 3.4), None, True); s.part("rock", poly((-3, -8), (3, -8), (6, -4), (7, 4), (10.4, 8.4), (-10.4, 8.4), (-7, 4), (-6, -4)), lambda x, y: .72 - (x + y * .4) * .05, True); s.part("violet", poly((-10, 6), (10, 6), (10.4, 8.6), (-10.4, 8.6)), lambda x, y: .7, True); s.part("bone", ell(0, -1, 3.4, 3.2), lambda x, y: .9 - (x + y) * .05, True); s.part("bone", bar_flat(-1.8, 1.8, 0, 4), lambda x, y: .8, True)
+    s.dot("dark", 1, (14, 14), (14, 15), (17, 14), (17, 15), (15, 19), (16, 19)); s.part("gold", ell(0, 11, 2.2, 2.2), None, True); return s
+@icon
+def storm_pearl(s):
+    s.part("ice", ell(0, 0, 11.6, 11.6), lambda x, y: .78 - math.hypot(x + 4, y + 4) * .05, True); s.part("star", lambda x, y: 1.1 - abs(math.hypot(x * 1.0, y * 2.4) - 9 + math.sin(math.atan2(y, x) * 3) * .8) if math.hypot(x, y) < 11 else -1, lambda x, y: .6, True); s.part("gold", poly((2, -9), (-4.4, 1.2), (-.6, 1.2), (-2.4, 9), (5, -2), (1, -2)), lambda x, y: .85, True); return s
 def armour(kind):
     s = Icon(); r, g, c = "dark", "gold", "teal"
     sh = lambda x, y: .6 - (x + y) * .035
@@ -148,7 +166,6 @@ def armour(kind):
     if kind == "leggings": s.part(r, poly((-8, -11), (8, -11), (9, 11), (2.6, 11), (0, -3), (-2.6, 11), (-9, 11)), sh, True); s.part(g, bar_flat(-8, 8, -11, -8), None, True); s.part(c, ell(0, -9.5, 1.7, 1.7), lambda x, y: .9, True); s.part(g, ell(-5.4, 3, 2, 2.4), None, True); s.part(g, ell(5.4, 3, 2, 2.4), None, True)
     if kind == "boots": s.part(r, poly((-9, -8), (-2.4, -8), (-2.4, 9), (-13, 9), (-13, 5), (-9, 3)), sh, True); s.part(r, poly((9, -8), (2.4, -8), (2.4, 9), (13, 9), (13, 5), (9, 3)), sh, True); s.part(g, bar_flat(-9, -2.4, -8, -5.6), None, True); s.part(g, bar_flat(2.4, 9, -8, -5.6), None, True); s.part(c, bar_flat(-12, -9, 5.4, 7), lambda x, y: .8, True); s.part(c, bar_flat(9, 12, 5.4, 7), lambda x, y: .8, True)
     return s
-def bar_flat(x1, x2, y1, y2): return lambda x, y: min(x - x1, x2 - x, y - y1, y2 - y)
 for k in ("helmet", "chestplate", "leggings", "boots"): ALL["runeguard_" + k] = armour(k)
 ALL.pop("_", None)
 WEAPONS = "briarfang grovebreaker frostfang_blades avalanche_maul scorpion_glaive sun_disc geode_staff crown_reaper cinder_cleaver dragonmaw_cannon rift_dagger starfall".split()

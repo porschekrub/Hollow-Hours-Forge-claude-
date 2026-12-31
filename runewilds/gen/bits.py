@@ -17,6 +17,10 @@ bolt("bolt_rock", lambda m: (m.b("body", 0, -3, 0, 14, 14, 14, Mat("stone", "sla
 bolt("bolt_disc", lambda m: (m.b("body", 0, 4, 0, 11, 1.4, 11, Mat("metal", "gold")), m.r("body", 0, 4, 0, 11, 1.2, 11, Mat("metal", "gold", lift=.1), (0, 45, 0)), m.b("body", 0, 3.6, 0, 4, 2.4, 4, Mat("glow", "gold", "gold"))), (1, 1400))
 bolt("bolt_sonic", lambda m: [m.r("body", 9 * math.sin(k * .785) , 5 + 9 * math.cos(k * .785) - 1, 0, 8, 2, 2, Mat("glow", "teal", "cyan"), (0, 0, -k * 45), piv=(9 * math.sin(k * .785), 5 + 9 * math.cos(k * .785), 0)) for k in range(8)], (2, 60))
 bolt("bolt_lance", lambda m: (m.b("body", 0, 4, 0, 2, 2, 34, Mat("glow", "star", "white")), m.b("body", 0, 3, -12, 4, 4, 9, Mat("glow", "purple", "pink")), m.b("body", 0, 4.4, 12, 8, 1, 6, Mat("metal", "gold"))), (2, 500))
+def orb_rune(m): # a cut crystal in a gold cage, runes on every side
+    m.b("body", 0, 1.5, 0, 7, 7, 7, Mat("crystal", "teal", "cyan", gi=.9)); m.r("body", 0, 1.8, 0, 6.4, 6.4, 6.4, Mat("crystal", "violet", "violet", gi=.7), (45, 0, 45), piv=(0, 5, 0))
+    for a in ((0, 0, 0), (90, 0, 0), (0, 0, 90)): m.r("body", 0, 4.2, 0, 9, 1.6, 2, Mat("metal", "gold", lift=.1), a, piv=(0, 5, 0)); m.r("body", 0, 4.2, 0, 2, 1.6, 9, Mat("metal", "gold", lift=.1), a, piv=(0, 5, 0))
+bolt("bolt_orb", orb_rune)
 bolt("heart", lambda m: (m.b("body", 0, 1, 0, 8, 8, 5, Mat("crystal", "red", "red", gi=.8)), m.r("body", 0, 1, 0, 7, 7, 5.6, Mat("glow", "red", "red"), (0, 0, 45), piv=(0, 5, 0))), (1, 90))
 
 

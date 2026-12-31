@@ -1,7 +1,8 @@
 // The Skylands: a dimension of its own, empty until you arrive. Islands rise around whoever walks there, joined by rope bridges,
 // with a castle at the heart of it. Fall off and the wind throws you back.
 import { world, system, BlockVolume } from "@minecraft/server";
-import { KINDS } from "./sites.js";
+import { KINDS, LAND, land, dress, PLANTS } from "./sites.js";
+import { flora, lamp } from "./art.js";
 import { MOBS_OF } from "./realms.js";
 import { kit, hold } from "./world.js";
 import { V, rnd, irnd, pick, ok, quiet, later, fx, sfx, near, canHit } from "./util.js";
@@ -10,43 +11,27 @@ import { REALMS } from "./loot.js";
 export const SKY = "rw:skylands", STEP = 60;
 export const sky = () => { try { return world.getDimension(SKY); } catch { return undefined; } };
 const roll = (a, b, n) => { let h = (Math.imul(a + 991, 374761393) + Math.imul(b - 313, 668265263) + Math.imul(n + 77, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1103515245); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
-const LAND = {
-  gloam: { top: ["grass_block", "moss_block", "grass_block"], mid: "dirt", low: ["stone", "mossy_cobblestone"], tree: ["dark_oak_log", "azalea_leaves_flowered", "azalea_leaves"] }, frost: { top: ["snow", "snow", "packed_ice"], mid: "packed_ice", low: ["stone", "blue_ice"], tree: ["blue_ice", "packed_ice"] },
-  sun: { top: ["sand", "red_sand", "sand"], mid: "sandstone", low: ["sandstone", "orange_terracotta"], tree: ["cut_sandstone", "gold_block"] }, deep: { top: ["calcite", "tuff", "calcite"], mid: "deepslate", low: ["deepslate", "amethyst_block"], tree: ["amethyst_block", "purple_stained_glass"] },
-  ember: { top: ["blackstone", "netherrack", "basalt"], mid: "blackstone", low: ["blackstone", "magma"], tree: ["basalt", "magma"] }, star: { top: ["end_stone", "purpur_block", "end_stone"], mid: "end_stone", low: ["end_stone", "crying_obsidian"], tree: ["purpur_pillar", "sea_lantern"] },
-};
-const PLACES = ["wizard", "mushrooms", "nest", "titan", "graveyard", "windmill"];
+const OLD = ["wizard", "mushrooms", "nest", "titan", "graveyard", "windmill"], NEW = [...OLD, "stormgate", "boneyard", "arena"], REACH = { wizard: 10, mushrooms: 16, nest: 13, titan: 16, graveyard: 15, windmill: 14, stormgate: 17, boneyard: 18, arena: 21 }; // REACH: where a bridge meets the island
+let PLACES = OLD; // a sky that was begun before 1.2 keeps its plan, so half-built bridges still meet
+world.afterEvents.worldLoad.subscribe(() => { if (!world.getDynamicProperty("rw:skyplan")) world.setDynamicProperty("rw:skyplan", world.getDynamicProperty("rw:k0,0") ? 1 : 2); if (world.getDynamicProperty("rw:skyplan") === 2) PLACES = NEW; });
 export function island(i, j) {
   if (i === 0 && j === 0) return { i, j, x: 0, z: 0, y: 100, r: 40, realm: "gloam", kind: "castle", key: "rw:k0,0" };
   const kind = roll(i, j, 1) < 0.38 ? PLACES[Math.floor(roll(i, j, 2) * PLACES.length)] : undefined, realm = kind ? KINDS[kind].realm : pickAt(["gloam", "frost", "sun", "deep", "ember", "star"], roll(i, j, 3));
-  const r = kind ? KINDS[kind].r + 5 : 11 + Math.floor(roll(i, j, 4) * 9), far = Math.abs(i) + Math.abs(j) === 1 ? 20 : 0; // the heart is wide, so its neighbours stand a little further out
+  const r = kind ? REACH[kind] + 5 : 11 + Math.floor(roll(i, j, 4) * 9), far = Math.abs(i) + Math.abs(j) === 1 ? 20 : 0; // the heart is wide, so its neighbours stand a little further out
   return { i, j, x: i * STEP + Math.sign(i) * far + Math.round((roll(i, j, 5) - 0.5) * 12), z: j * STEP + Math.sign(j) * far + Math.round((roll(i, j, 6) - 0.5) * 12), y: 88 + Math.floor(roll(i, j, 7) * 28), r, realm, kind, key: `rw:k${i},${j}` };
 }
 const pickAt = (a, f) => a[Math.floor(f * a.length) % a.length];
 const linked = (a, b) => { const k = a.i < b.i || a.j < b.j ? a : b, d = a.i !== b.i ? 8 : 9; return (Math.abs(k.i) + Math.abs(k.j) < 2) || roll(k.i, k.j, d) < 0.8; };
 function* grow(dim, s) {
-  const L = LAND[s.realm], c = kit(dim, s, s.x, s.y, s.z), R = s.r;
-  for (let x = -R; x <= R; x++) {
-    for (let z = -R; z <= R; z++) {
-      const a = Math.atan2(z, x), rim = R * (0.86 + 0.07 * Math.sin(a * 3 + s.i) + 0.07 * Math.sin(a * 5 + s.j * 2)), d = Math.hypot(x, z); if (d > rim) continue;
-      const q = 1 - d / rim, deep = Math.max(1, Math.round((q ** 0.7) * R * 0.75 + c.h(x, z, 5) * 3 - 0.5)), hill = s.kind ? 0 : Math.round(q * 2.6 + Math.sin(x * 0.3) * Math.cos(z * 0.35) * 1.3 * q);
-      for (let k = hill; k >= -deep; k--) c.put(x, k, z, k === hill ? L.top[Math.floor(c.h(x, z, 6) * L.top.length)] : k > hill - 3 ? L.mid : L.low[c.h(x + k, z, 7) < 0.86 ? 0 : 1]);
-      if (deep > R * 0.6 && c.h(x, z, 8) < 0.12) for (let k = 1; k < 5; k++) c.put(x, -deep - k, z, k === 4 ? "amethyst_block" : L.low[0]); // hanging points
-    }
-    yield;
-  }
-  if (s.kind) { yield* KINDS[s.kind].make({ ...c, *floor(r, round, pal) { for (let x = -r; x <= r; x++) { for (let z = -r; z <= r; z++) { const d = round ? Math.hypot(x, z) : Math.max(Math.abs(x), Math.abs(z)); if (d <= r - 1 && c.h(x, z, 9) < 0.8) c.put(x, 0, z, pal[Math.floor(c.h(x, z, 3) * pal.length)]); } yield; } } }); }
+  const L = LAND[s.realm], c = kit(dim, { nat: "minecraft:" + L.main }, s.x, s.y, s.z); let R = s.r; c.nat = L.main; if (s.kind && s.kind !== "castle") R = KINDS[s.kind].r + 7;
+  yield* land(c, 0, 0, 0, R, L, s.i * 3 + s.j, s.kind ? 0 : 3);
+  if (s.kind) { yield* KINDS[s.kind].make({ ...c, *floor(r, round, pal) { const id = typeof pal === "function" ? pal : (x, z) => pal[Math.floor(c.h(x, z, 3) * pal.length)]; for (let x = -r; x <= r; x++) { for (let z = -r; z <= r; z++) { const d = round ? Math.hypot(x, z) : Math.max(Math.abs(x), Math.abs(z)); if (d <= r - 1 && c.at(x, 0, z) !== "air") c.put(x, 0, z, id(x, z)); } yield; } } }); }
   else {
-    const n = 2 + Math.floor(roll(s.i, s.j, 11) * 4), top = (x, z) => { const b = quiet(() => dim.getBlockBelow({ x: s.x + x, y: s.y + 14, z: s.z + z }, { maxDistance: 24, includePassableBlocks: false })); return b ? b.location.y - s.y + 1 : undefined; };
-    for (let t = 0; t < n; t++) {
-      const a = roll(s.i, s.j, 20 + t) * 6.283, q = R * (0.2 + roll(s.i, s.j, 30 + t) * 0.45), x = Math.round(Math.cos(a) * q), z = Math.round(Math.sin(a) * q), y = top(x, z), H = 5 + Math.floor(roll(s.i, s.j, 40 + t) * 5); if (y === undefined) continue;
-      for (let k = 0; k < H; k++) c.put(x + (s.realm === "gloam" ? 0 : Math.round(k * 0.2)), y + k, z, L.tree[0]);
-      if (s.realm === "gloam") for (let p = -3; p <= 3; p++) for (let w = -3; w <= 3; w++) for (let k = -1; k <= 2; k++) { if (Math.hypot(p, w, k * 1.4) <= 3.2 && (p || w || k > 0)) c.put(x + p, y + H + k - 1, z + w, c.h(p + t * 9, w, k + 50) < 0.07 ? "shroomlight" : L.tree[c.h(p, w, k) < 0.5 ? 1 : 2]); }
-      else { c.put(x + Math.round(H * 0.2), y + H, z, L.tree[1]); for (const [p, w] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let k = 0; k < H * 0.45; k++) c.put(x + p, y + k, z + w, L.tree[0]); }
-      yield;
-    }
-    if (roll(s.i, s.j, 12) < 0.55) { const y = top(0, 0); if (y !== undefined) { if (roll(s.i, s.j, 13) < 0.25) c.mimic(0, y, 0); else c.chest(0, y, 0, s.realm, roll(s.i, s.j, 14) < 0.3); } }
-    if (s.realm === "frost" || s.realm === "gloam") { const x = Math.round(R * 0.55), y = top(x, 0); if (y !== undefined) c.put(x, y - 1, 0, "water"); }
+    const top = (x, z) => { const b = quiet(() => dim.getBlockBelow({ x: s.x + x, y: s.y + 14, z: s.z + z }, { maxDistance: 24, includePassableBlocks: false })); return b ? b.location.y - s.y + 1 : undefined; };
+    const middle = roll(s.i, s.j, 12); yield* dress(c, s.realm, R, 3 + Math.floor(roll(s.i, s.j, 11) * 3) + (R > 15 ? 1 : 0));
+    if (middle < 0.6) { const y = top(0, 0); if (y !== undefined) { if (middle < 0.14) c.mimic(0, y, 0); else c.chest(0, y, 0, s.realm, roll(s.i, s.j, 14) < 0.3); lamp(c, 2, y, 1, "spruce", s.realm === "deep" || s.realm === "frost" ? "soul_lantern" : "lantern", 2); } }
+    yield* flora(c, R, R * 6, PLANTS[s.realm], { min: 2, top: 6 });
+    if (roll(s.i, s.j, 16) < 0.6) { const a = roll(s.i, s.j, 17) * 6.28; yield* land(c, Math.round(Math.cos(a) * (R + 7)), 6 + Math.floor(roll(s.i, s.j, 18) * 6), Math.round(Math.sin(a) * (R + 7)), 4, L, s.i); } // a crumb of land beside it
     const pool = MOBS_OF[s.realm] ?? ["starjelly"]; for (let k = 0; k < 2 + (R > 15 ? 1 : 0); k++) { const x = irnd(-5, 5), z = irnd(-5, 5), y = top(x, z); if (y !== undefined) c.mob(pick(pool), x, y, z, k === 0 && roll(s.i, s.j, 15) < 0.2); yield; }
   }
   // half of each bridge; the other island brings the other half
@@ -70,7 +55,7 @@ export function raiseIsland(i, j, done) {
   if (go) { busy.add(s.key); later(500, () => busy.delete(s.key)); }
   return go;
 }
-const DOOR = { x: 0.5, y: 101.2, z: 27.5 }, safe = new Map();
+const DOOR = { x: 0.5, y: 101.2, z: 30.5 }, safe = new Map();
 /** the key: in, or back to where you left */
 export async function travel(p) {
   const dim = sky();

@@ -17,16 +17,18 @@ const next = (p) => { const b = book(p); return REALMS.find((r) => !b[BOSS_OF[r]
 export async function openJournal(p) {
   const b = book(p), n = Object.keys(DATA).filter((k) => b[k]).length, realm = next(p);
   const f = new ActionFormData().title(tr("item.rw:journal")).body(mix(tr("rw.j.goal"), " ", tr(`rw.goal.${b.astraeon ? "done" : realm}`), "\n\n", tr("rw.j.found", [String(n), String(Object.keys(DATA).length)])))
-    .button(tr("rw.j.how"), "textures/items/rw/wayfinder").button(tr("rw.j.weapons"), "textures/items/rw/starfall").button(tr("rw.j.bosses"), "textures/items/rw/sigil_star").button(tr("rw.j.mounts"), "textures/items/rw/wyvern_whistle").button(tr("rw.j.places"), "textures/items/rw/rift_key");
+    .button(tr("rw.j.how"), "textures/items/rw/wayfinder").button(tr("rw.j.weapons"), "textures/items/rw/starfall").button(tr("rw.j.bosses"), "textures/items/rw/sigil_star").button(tr("rw.j.mounts"), "textures/items/rw/wyvern_whistle").button(tr("rw.j.places"), "textures/items/rw/rift_key").button(tr("rw.j.dragons"), "textures/items/rw/storm_pearl").button(tr("rw.j.pets"), "textures/items/rw/soul_orb");
   for (const r of [...REALMS, "star", "none"]) f.button(tr(`rw.realm.${r}`), r === "none" ? "textures/items/rw/egg_mimic" : `textures/items/rw/essence_${r}`);
   const r = await show(p, f);
   if (r.canceled) return;
   if (r.selection === 0) return page(p, tr("rw.j.how"), tr("rw.guide"));
   if (r.selection === 1) return weapons(p);
-  if (r.selection === 2) return list(p, Object.values(BOSS_OF), tr("rw.j.bosses"));
+  if (r.selection === 2) return list(p, Object.keys(DATA).filter((k) => DATA[k].boss), tr("rw.j.bosses"));
   if (r.selection === 3) return page(p, tr("rw.j.mounts"), tr("rw.mounts"));
   if (r.selection === 4) return page(p, tr("rw.j.places"), tr("rw.places"));
-  const realmId = [...REALMS, "star", "none"][r.selection - 5];
+  if (r.selection === 5) return page(p, tr("rw.j.dragons"), tr("rw.dragons"));
+  if (r.selection === 6) return page(p, tr("rw.j.pets"), tr("rw.pets"));
+  const realmId = [...REALMS, "star", "none"][r.selection - 7];
   return list(p, Object.keys(DATA).filter((k) => DATA[k].realm === realmId && !DATA[k].boss), tr(`rw.realm.${realmId}`));
 }
 async function page(p, title, body, back = openJournal) { const r = await show(p, new ActionFormData().title(title).body(body).button(tr("rw.back"))); if (!r.canceled) return back(p); }
@@ -60,7 +62,7 @@ export function wayfind(p, realm = next(p), to) {
   sfx(p.dimension, "block.enchanting_table.use", a, 1, 1.4);
   p.onScreenDisplay.setActionBar(mix(tr(s.kind ? `rw.place.${s.kind}` : `rw.realm.${s.realm}`), "  ", dirOf(d), `  ${Math.round(s.dist)} m`));
 }
-async function chooseWay(p) { const all = [...REALMS], f = new ActionFormData().title(tr("item.rw:wayfinder")).body(tr("rw.way.pick")), spots = [nearestSite(p.location, undefined, true), nearestSite(p.location, "castle")]; spots.forEach((s, i) => f.button(mix(tr(i ? "rw.way.castle" : "rw.way.place"), s ? mix("\n", i ? "" : tr(`rw.place.${s.kind}`), ` ${Math.round(s.dist)} m`) : ""), i ? "textures/items/rw/runeguard_helmet" : "textures/items/rw/rift_key")); for (const r of all) { const s = nearest(p.location, r); f.button(mix(tr(`rw.realm.${r}`), s ? `\n${Math.round(s.dist)} m` : ""), `textures/items/rw/essence_${r}`); } const r = await show(p, f); if (r.canceled) return; if (r.selection < 2) { if (spots[r.selection]) wayfind(p, undefined, spots[r.selection]); } else wayfind(p, all[r.selection - 2]); }
+async function chooseWay(p) { const all = [...REALMS], f = new ActionFormData().title(tr("item.rw:wayfinder")).body(tr("rw.way.pick")), spots = [nearestSite(p.location, undefined, true), nearestSite(p.location, "castle"), nearestSite(p.location, ["den", "roost", "boneyard", "stormgate"])]; spots.forEach((s, i) => f.button(mix(tr(["rw.way.place", "rw.way.castle", "rw.way.lair"][i]), s ? mix("\n", i === 1 ? "" : tr(`rw.place.${s.kind}`), ` ${Math.round(s.dist)} m`) : ""), ["textures/items/rw/rift_key", "textures/items/rw/runeguard_helmet", "textures/items/rw/storm_pearl"][i])); for (const r of all) { const s = nearest(p.location, r); f.button(mix(tr(`rw.realm.${r}`), s ? `\n${Math.round(s.dist)} m` : ""), `textures/items/rw/essence_${r}`); } const r = await show(p, f); if (r.canceled) return; if (r.selection < 3) { if (spots[r.selection]) wayfind(p, undefined, spots[r.selection]); } else wayfind(p, all[r.selection - 3]); }
 const hearts = (p) => { const n = p.getDynamicProperty("rw:hearts") ?? 0; if (n) quiet(() => p.addEffect("health_boost", 20000000, { amplifier: Math.ceil(n / 2) - 1, showParticles: false })); };
 export function eatHeart(p) {
   const n = p.getDynamicProperty("rw:hearts") ?? 0;

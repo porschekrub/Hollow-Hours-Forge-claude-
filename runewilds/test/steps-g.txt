@@ -8,6 +8,6 @@ scriptevent hhtest:spawn Steve 0.5 -60 0.5
 expect 20 \[hhtest\] spawned Steve
 wait 4
 scriptevent rw:test sites
-expect 200 \[test\] (PASS|FAIL) sites
+expect 420 \[test\] (PASS|FAIL) sites
 scriptevent rw:test sky
 expect 240 \[test\] (PASS|FAIL) sky

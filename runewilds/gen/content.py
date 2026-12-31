@@ -35,6 +35,8 @@ for r in REALMS + ["star"]:
 item("wayfinder", {"minecraft:max_stack_size": 1, **use}, "equipment"); item("journal", {"minecraft:max_stack_size": 1, **use}, "equipment")
 item("rift_horn", {"minecraft:max_stack_size": 16, "minecraft:rarity": "rare", **use}); item("wild_heart", {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "epic", **use})
 item("rift_key", {"minecraft:max_stack_size": 1, "minecraft:glint": True, "minecraft:rarity": "epic", **use}, "equipment")
+item("soul_orb", {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "rare", **use}); item("bond_flute", {"minecraft:max_stack_size": 1, "minecraft:rarity": "rare", **use}, "equipment")
+for i in ("grave_bell", "storm_pearl"): item(i, {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "epic", **use})
 for i in ("stag_charm", "wyvern_whistle"): item(i, {"minecraft:max_stack_size": 1, "minecraft:rarity": "epic" if i[0] == "w" else "rare", **use}, "equipment")
 for part, slot, prot, dur, es in (("helmet", "head", 3, 420, "armor_head"), ("chestplate", "chest", 8, 600, "armor_torso"), ("leggings", "legs", 6, 560, "armor_legs"), ("boots", "feet", 3, 480, "armor_feet")):
     item(f"runeguard_{part}", {"minecraft:max_stack_size": 1, "minecraft:wearable": {"slot": f"slot.armor.{slot}", "protection": prot}, "minecraft:durability": {"max_durability": dur}, "minecraft:enchantable": {"slot": es, "value": 15}, "minecraft:rarity": "rare", "minecraft:repairable": {"repair_items": [{"items": ["rw:essence_deep", "rw:essence_star"], "repair_amount": 120}]}}, "equipment")
@@ -123,6 +125,8 @@ shaped("grovebreaker", ["EHE", "EDE", " S "], dict(E=E["gloam"], H=H["gloam"], D
 shaped("crown_reaper", ["EEH", " DS", "S  "], dict(E=E["deep"], H=H["deep"], D="diamond", S="stick")); shaped("dragonmaw_cannon", ["EEE", "DHI", " I "], dict(E=E["ember"], H=H["ember"], D="diamond", I="iron_ingot"))
 shaped("stag_charm", ["ELE", "LDL", "ELE"], dict(E=E["gloam"], L="leather", D="gold_ingot")); shaped("wyvern_whistle", ["EDE", "BHB", "EDE"], dict(E=E["ember"], H=H["ember"], D="diamond", B="bone"))
 shaped("rift_key", [" F ", "GPU", " D "], dict(F=E["frost"], G=E["gloam"], U=E["sun"], D=E["deep"], P="ender_pearl"))
+shaped("soul_orb", [" A ", "GPG", " A "], dict(A="amethyst_shard", G="gold_ingot", P="ender_pearl"), n=2); shapeless("bond_flute", ["stick", "stick", "gold_ingot", "amethyst_shard"])
+shaped("grave_bell", ["BEB", "EGE", "BEB"], dict(B="bone", E=E["deep"], G="gold_ingot")); shaped("storm_pearl", ["CEC", "EPE", "CEC"], dict(C="copper_ingot", E=E["frost"], P="ender_pearl"))
 shapeless("rift_horn", [E[r] for r in REALMS] + ["bone", "gold_ingot"])
 A = dict(I="iron_ingot", E=E["deep"], G=E["star"])
 shaped("runeguard_helmet", ["IEI", "I I"], A if 0 else dict(I="iron_ingot", E=E["deep"])); shaped("runeguard_chestplate", ["I I", "EEE", "IEI"], dict(I="iron_ingot", E=E["frost"])); shaped("runeguard_leggings", ["IEI", "I I", "E E"], dict(I="iron_ingot", E=E["ember"])); shaped("runeguard_boots", ["E E", "I I"], dict(I="iron_ingot", E=E["gloam"]))

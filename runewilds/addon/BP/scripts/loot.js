@@ -29,9 +29,11 @@ hooks.boss.push((m, at) => {
   const a = V.up(at, 0.6), r = m.d.realm;
   if (m.d.boss) {
     sfx(m.dim, "random.levelup", a, 1.4, 1);
-    if (r !== "star") drop(m.dim, `rw:heart_${r}`, 1, a);
+    if (BOSS_OF[r] === m.id && r !== "star") drop(m.dim, `rw:heart_${r}`, 1, a);
+    drop(m.dim, "rw:soul_orb", 1, a);
     drop(m.dim, `rw:essence_${r}`, irnd(8, 12), a); drop(m.dim, "minecraft:diamond", irnd(3, 6), a); drop(m.dim, "minecraft:golden_apple", 2, a); drop(m.dim, "rw:wild_heart", 1, a);
-    if (r === "star") { drop(m.dim, "rw:starfall", 1, a); drop(m.dim, "minecraft:netherite_ingot", 2, a); }
+    if (m.d.dragon) { drop(m.dim, "rw:essence_star", irnd(3, 5), a); drop(m.dim, "minecraft:netherite_scrap", 2, a); }
+    if (m.id === "astraeon") { drop(m.dim, "rw:starfall", 1, a); drop(m.dim, "minecraft:netherite_ingot", 2, a); }
     for (let i = 0; i < 24; i++) later(i * 3, () => fx(m.dim, "burst", V.add(a, { x: rnd(-4, 4), y: rnd(0, 5), z: rnd(-4, 4) }), pick([r, "gold", "white"]), rnd(1, 2.4)));
     return;
   }
@@ -51,6 +53,7 @@ export function treasure(realm, big) {
   if (Math.random() < (big ? 0.5 : 0.12)) add("rw:" + pick(TIER1[realm]), 1);
   if (Math.random() < (big ? 0.3 : 0.1)) add("rw:rift_horn", 1);
   if (Math.random() < 0.18) add("rw:rift_dagger", 1);
+  if (big && Math.random() < 0.35) add("rw:soul_orb", 1);
   if (Math.random() < (big ? 0.25 : 0.05)) add("rw:runeguard_" + pick(["helmet", "chestplate", "leggings", "boots"]), 1);
   for (const [id, c, a, b] of [["minecraft:iron_ingot", 0.8, 2, 7], ["minecraft:gold_ingot", 0.6, 2, 6], ["minecraft:diamond", big ? 0.6 : 0.25, 1, 3], ["minecraft:emerald", 0.4, 1, 5], ["minecraft:golden_apple", 0.35, 1, 2], ["minecraft:cooked_beef", 0.7, 3, 8], ["minecraft:arrow", 0.5, 8, 20], ["minecraft:ender_pearl", 0.3, 1, 3], ["minecraft:experience_bottle", 0.5, 3, 8], ["minecraft:torch", 0.5, 6, 16]]) if (Math.random() < c) add(id, irnd(a, b));
   return out;

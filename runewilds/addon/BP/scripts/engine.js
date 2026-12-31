@@ -6,8 +6,24 @@ import { V, rnd, irnd, pick, clamp, wrap, ok, quiet, later, fx, sfx, shake, near
 
 export const mobs = new Map();
 export const bolts = new Map();
-export const hooks = { death: [], boss: [] };
+export const hooks = { death: [], boss: [], lie: [] };
 let MOVES = {};
+/** the pets that are out right now: entity id -> their body in this loop */
+export const pets = new Map();
+const alive = (e) => ok(e) && (e.getComponent("minecraft:health")?.currentValue ?? 0) > 0;
+/** whom a creature may hurt. A wild one: players and their pets. A pet: monsters, never a player, a pet or an animal */
+export function isFoe(m, e) {
+  if (!ok(e)) return false;
+  if (!m?.pet) return e.typeId === "minecraft:player" || pets.has(e.id);
+  const k = mobs.get(e.id);
+  return e.typeId !== "minecraft:player" && !pets.has(e.id) && k?.dead === undefined && !k?.fallen && !k?.asleep && quiet(() => e.matches({ families: ["monster"], excludeFamilies: ["rw_pet"] })) === true;
+}
+export function foes(m, at, r) {
+  if (m?.pet) { try { return m.dim.getEntities({ location: at, maxDistance: r, families: ["monster"], excludeFamilies: ["rw_pet"] }).filter((e) => isFoe(m, e)); } catch { return []; } }
+  const out = near(m.dim, at, r);
+  for (const k of pets.values()) if (alive(k.e) && k.dim.id === m.dim.id && V.dist(pos(k), at) <= r) out.push(k.e);
+  return out;
+}
 export const setMoves = (m) => { MOVES = m; };
 
 const sid = (e) => (e.typeId.startsWith("rw:") ? e.typeId.slice(3) : "");
@@ -15,6 +31,7 @@ export function adopt(e) {
   if (!ok(e)) return;
   const id = sid(e), d = DATA[id];
   if (!d || mobs.has(e.id)) return mobs.get(e.id);
+  if (d.boss && quiet(() => e.getDynamicProperty("rw:fallen"))) { quiet(() => e.remove()); return; } // beaten before the world was closed: it has given what it had
   const m = { e, id, d, dim: e.dimension, act: "", t: 0, cd: {}, gcd: irnd(10, 25), n: irnd(0, 19), tgt: undefined, home: { ...e.location }, seed: rnd(0, 100), hitby: new Map(), age: 0, shield: false };
   mobs.set(e.id, m);
   if (quiet(() => e.getDynamicProperty("rw:elite"))) crown(m);
@@ -82,7 +99,7 @@ export const reach = (m, p) => V.flat(pos(m), p.location) - m.d.w / 2 - 0.3;
 /** players in a cone in front */
 export function arc(m, range, deg, dmg, o = {}) {
   const f = facing(m), a = pos(m), out = [];
-  for (const p of near(m.dim, a, range + m.d.w + 3)) {
+  for (const p of foes(m, a, range + m.d.w + 3)) {
     const d = V.sub(p.location, a), dy = d.y;
     if (reach(m, p) > range || dy > m.d.h + 1 || dy < -(o.low ?? 2.5) - (m.d.hover || 0)) continue;
     if (deg < 360 && Math.abs(wrap(V.toYaw(d) - V.toYaw(f))) > deg / 2 && Math.hypot(d.x, d.z) > m.d.w * 0.6) continue;
@@ -93,13 +110,13 @@ export function arc(m, range, deg, dmg, o = {}) {
 }
 export function ring(m, at, r, dmg, o = {}) {
   const out = [];
-  for (const p of near(m.dim, at, r + 0.4)) if (Math.abs(p.location.y - at.y) < (o.h ?? 2.6) && hurt(m.e, p, dmg * m.d.dmg, { col: m.d.realm, dir: V.sub(p.location, at), ...o })) out.push(p);
+  for (const p of foes(m, at, r + 0.4)) if (Math.abs(p.location.y - at.y) < (o.h ?? 2.6) && hurt(m.e, p, dmg * m.d.dmg, { col: m.d.realm, dir: V.sub(p.location, at), ...o })) out.push(p);
   return out;
 }
 export function quake(m, at, r, col = m.d.realm) {
   fx(m.dim, "ring", V.up(at, 0.12), col, r); fx(m.dim, "dust", V.up(at, 0.2), col, r);
   sfx(m.dim, "mob.irongolem.throw", at, 1.4, 0.5); sfx(m.dim, "random.explode", at, m.d.boss ? 1 : 0.45, m.d.boss ? 0.8 : 1.3);
-  shake(m.dim, at, r * 3 + 6, m.d.boss ? 0.55 : 0.25, m.d.boss ? 0.4 : 0.2);
+  if (!m.pet) shake(m.dim, at, r * 3 + 6, m.d.boss ? 0.55 : 0.25, m.d.boss ? 0.4 : 0.2);
 }
 export const front = (m, k) => V.add(pos(m), V.mul(facing(m), k));
 /** where the target will be in t ticks */
@@ -108,7 +125,7 @@ export function dash(m, k, up = 0.3, to) {
   const d = to ?? (ok(m.tgt) ? V.sub(m.tgt.location, pos(m)) : facing(m)), l = Math.hypot(d.x, d.z) || 1;
   quiet(() => { m.e.clearVelocity(); m.e.applyImpulse({ x: (d.x / l) * k, y: up, z: (d.z / l) * k }); });
 }
-const GRAV = { ice: 0.03, thorn: 0.03, needle: 0.02, venom: 0.04, fire: 0.02, void: 0, star: 0, rock: 0.05, disc: 0, sonic: 0, lance: 0 };
+const GRAV = { ice: 0.03, thorn: 0.03, needle: 0.02, venom: 0.04, fire: 0.02, void: 0, star: 0, rock: 0.05, disc: 0, sonic: 0, lance: 0, orb: 0.04 };
 /** o: from, to | dir, speed, spread, dmg, eff, fire, kb, blast, home */
 export function shoot(m, kind, o = {}) {
   const from = o.from ?? V.add(eye(m), V.mul(facing(m), m.d.w * 0.5 + 0.4));
@@ -129,7 +146,7 @@ export function shoot(m, kind, o = {}) {
   sfx(m.dim, SHOT[kind] ?? "mob.blaze.shoot", from, 0.7, rnd(0.9, 1.15));
   return b;
 }
-const SHOT = { ice: "random.glass", thorn: "random.bow", needle: "random.bow", venom: "mob.llama.spit", fire: "mob.ghast.fireball", void: "mob.shulker.shoot", star: "block.enchanting_table.use", rock: "mob.irongolem.throw", disc: "item.trident.throw", sonic: "mob.warden.sonic_boom", lance: "item.trident.throw" };
+const SHOT = { ice: "random.glass", thorn: "random.bow", needle: "random.bow", venom: "mob.llama.spit", fire: "mob.ghast.fireball", void: "mob.shulker.shoot", star: "block.enchanting_table.use", rock: "mob.irongolem.throw", disc: "item.trident.throw", sonic: "mob.warden.sonic_boom", lance: "item.trident.throw", orb: "random.bow" };
 
 export const PLAYER_HIT = { fn: undefined };
 function land(k, at, victim) {
@@ -138,17 +155,18 @@ function land(k, at, victim) {
   fx(k.dim, "burst", at, k.col, o.blast ? 1.8 : 0.9);
   sfx(k.dim, o.blast ? "random.explode" : k.kind === "ice" ? "random.glass" : "random.pop", at, o.blast ? 0.6 : 0.5, o.blast ? 1.5 : 1);
   if (o.onLand) quiet(() => o.onLand(at, victim));
+  if (o.only) return;
   if (k.by) { PLAYER_HIT.fn?.(k, at, victim); return; }
   const hits = new Set();
-  if (victim && victim.typeId === "minecraft:player") hits.add(victim);
-  if (o.blast) for (const p of near(k.dim, at, o.blast)) hits.add(p);
+  if (victim && isFoe(k.m, victim)) hits.add(victim);
+  if (o.blast) for (const p of foes({ dim: k.dim, pet: k.m.pet }, at, o.blast)) hits.add(p);
   for (const p of hits) hurt(k.m.e, p, p === victim ? k.dmg : k.dmg * 0.7, { kb: 0.5, col: k.col, ...o, dir: V.sub(p.location, k.last) });
 }
 world.afterEvents.projectileHitEntity.subscribe((ev) => {
   const id = quiet(() => ev.projectile.id), k = bolts.get(id);
   if (!k) return;
   const v = quiet(() => ev.getEntityHit().entity);
-  if (v && ((k.by && v.id === k.by.id) || (!k.by && v.typeId.startsWith("rw:")))) return;
+  if (v && ((k.by && v.id === k.by.id) || (!k.by && v.typeId.startsWith("rw:") && !isFoe(k.m, v)))) return;
   bolts.delete(id); land(k, ev.location, v);
 });
 world.afterEvents.projectileHitBlock.subscribe((ev) => { const id = quiet(() => ev.projectile.id), k = bolts.get(id); if (k) { bolts.delete(id); land(k, ev.location); } });
@@ -165,7 +183,7 @@ export function hazard(m, kind, at, o = {}) {
     fx(m.dim, "burst", V.up(p, 0.6), o.col ?? m.d.realm, 1.2);
     sfx(m.dim, HZ[kind] ?? "random.explode", p, 0.6, rnd(0.8, 1.2));
     if (o.by) { o.by(p, r); return; }
-    for (const q of near(m.dim, p, r + 0.5)) if (Math.abs(q.location.y - y) < 2.6) hurt(ok(m.e) ? m.e : undefined, q, (o.dmg ?? 0.8) * m.d.dmg, { up: o.up ?? 0.42, kb: 0.15, eff: o.eff, fire: o.fire, col: o.col ?? m.d.realm, dir: V.sub(q.location, p) });
+    for (const q of foes(m, p, r + 0.5)) if (Math.abs(q.location.y - y) < 2.6) hurt(ok(m.e) ? m.e : undefined, q, (o.dmg ?? 0.8) * m.d.dmg, { up: o.up ?? 0.42, kb: 0.15, eff: o.eff, fire: o.fire, col: o.col ?? m.d.realm, dir: V.sub(q.location, p) });
   });
 }
 const HZ = { root: "dig.wood", ice: "random.glass", crystal: "break.amethyst_cluster", sand: "dig.sand", flame: "mob.ghast.fireball", sun: "random.explode", star: "random.explode" };
@@ -176,6 +194,7 @@ export function line(m, kind, dir, n, o = {}) {
 }
 export function circle(m, kind, at, r, n, o = {}) { const off = rnd(0, 360); for (let i = 0; i < n; i++) hazard(m, kind, V.add(at, V.mul(V.yaw(off + (i * 360) / n), r)), o); }
 export function summon(m, id, n, r = 4) {
+  if (m.pet) return;
   if (near(m.dim, pos(m), 40).length === 0 || [...mobs.values()].filter((x) => x.boss_of === m.e.id && ok(x.e)).length > 5) return;
   for (let i = 0; i < n; i++) {
     const p = V.add(pos(m), V.mul(V.yaw(rnd(0, 360)), r)), y = ground(m.dim, p, 5, 8);
@@ -200,6 +219,7 @@ export function blink(m, dist, behind) {
 
 // ---- the loop
 function findTarget(m) {
+  if (m.pet) return petTarget(m);
   const r = m.d.boss ? 48 : 24, a = pos(m);
   if (ok(m.tgt) && canHit(m.tgt) && m.tgt.dimension.id === m.dim.id && V.dist(m.tgt.location, a) < r * 1.4 && (m.tgt.getComponent("minecraft:health")?.currentValue ?? 0) > 0) return;
   m.tgt = undefined;
@@ -209,6 +229,16 @@ function findTarget(m) {
     const d = V.dist(p.location, a);
     if (d < best && (m.d.boss || d < 7 || sees(m.dim, eye(m), V.up(p.location, 1.4)))) { best = d; m.tgt = p; }
   }
+}
+/** a pet goes for what its owner is fighting, then for whatever comes too close to the owner */
+function petTarget(m) {
+  const o = m.owner; if (!ok(o)) return void (m.tgt = undefined);
+  const good = (e) => alive(e) && isFoe(m, e) && e.dimension.id === m.dim.id && V.dist(e.location, o.location) < 22;
+  if (good(m.want)) { m.tgt = m.want; return; } m.want = undefined;
+  if (good(m.tgt)) return;
+  const t = quiet(() => m.e.target); if (t && good(t)) { m.tgt = t; return; }
+  let best = 13; m.tgt = undefined;
+  for (const e of foes(m, o.location, 13)) { if (!good(e)) continue; const d = V.dist(e.location, pos(m)); if (d < best && sees(m.dim, eye(m), V.up(e.location, 1))) { best = d; m.tgt = e; } }
 }
 function choose(m) {
   const t = m.tgt;
@@ -243,6 +273,9 @@ function fly(m) {
     const r = d.keep + Math.sin(s * 0.7) * 1.2, h = d.hover + Math.sin(s * 1.3) * 0.45;
     want = V.add(t.location, V.add(V.mul(V.yaw(ang), r), { x: 0, y: h, z: 0 }));
     if (V.flat(a, t.location) > d.keep + 6) want = V.add(t.location, { x: 0, y: h + 1, z: 0 });
+  } else if (m.pet && ok(m.owner)) {
+    const o = m.owner.location, f = V.yaw(m.owner.getRotation().y), side = V.turn(f, 115); want = V.add(o, { x: side.x * 3 + Math.sin(s) * 0.4, y: 1.5 + Math.sin(s * 1.3) * 0.3, z: side.z * 3 + Math.cos(s * 0.8) * 0.4 });
+    const l = V.dist(want, a); sp = clamp(l * 0.12, 0.06, 0.75); if (l < 1.2) { const c = m.e.getRotation().y; m.e.setRotation({ x: 0, y: c + clamp(wrap(m.owner.getRotation().y - c), -5, 5) }); }
   } else {
     if (m.n % 100 === 0) m.home = V.add(m.home, { x: rnd(-6, 6), y: 0, z: rnd(-6, 6) });
     const g = m.n % 10 === 0 || m.gy === undefined ? (m.gy = ground(m.dim, a, 1, 24) ?? a.y - 2) : m.gy;
@@ -260,7 +293,8 @@ export const lunge = (m, ticks, sp, to) => { m.glide = { t: ticks, sp, to }; };
 function step(m) {
   const e = m.e;
   m.n++; m.age++;
-  if (m.dead !== undefined) { if (--m.dead <= 0) finish(m); else if (m.dead % 4 === 0) fx(m.dim, "wisp", V.up(pos(m), rnd(0.2, m.d.h)), m.d.realm, m.d.w); return; }
+  if (m.fallen) return lie(m);
+  if (m.dead !== undefined) { if (m.d.lie) settle(m); if (--m.dead <= 0) finish(m); else if (m.dead % 4 === 0) fx(m.dim, "wisp", V.up(pos(m), rnd(0.2, m.d.h)), m.d.realm, m.d.w); return; }
   if (m.n % 10 === 0) { m.dim = e.dimension; m.awake = near(m.dim, pos(m), m.d.boss ? 64 : 40).length > 0; if (m.awake && !m.asleep) findTarget(m); }
   if (m.awake === undefined) m.awake = true;
   if (!m.awake) return;
@@ -297,7 +331,7 @@ system.runInterval(() => {
       k.off = (k.off ?? 0) + 1;
       if (k.off < 4) continue;
       bolts.delete(id);
-      quiet(() => { const at = V.add(k.last, k.vel ?? { x: 0, y: 0, z: 0 }); land(k, at, k.by ? k.dim.getEntities({ location: at, maxDistance: 1.8, families: ["monster"] })[0] : near(k.dim, V.up(at, -1), 1.7)[0]); });
+      quiet(() => { const at = V.add(k.last, k.vel ?? { x: 0, y: 0, z: 0 }); land(k, at, k.by ? k.dim.getEntities({ location: at, maxDistance: 1.8, families: ["monster"] })[0] : foes({ dim: k.dim, pet: k.m.pet }, V.up(at, -1), 1.7)[0]); });
       continue;
     }
     if (k.t > (k.o.life ?? 70)) { bolts.delete(id); quiet(() => { fx(k.dim, "burst", k.b.location, k.col, 0.6); k.b.remove(); }); continue; }
@@ -310,9 +344,20 @@ system.runInterval(() => {
   }
 }, 1);
 
+/** floaters come down to the ground */
+function settle(m) { const a = pos(m), g = m.n % 5 === 0 || m.gy === undefined ? (m.gy = ground(m.dim, a, 2, 30) ?? a.y - m.d.lie) : m.gy, v = m.e.getVelocity(); m.e.applyImpulse({ x: -v.x * 0.3, y: clamp((g + m.d.lie - a.y) * 0.2, -0.45, 0.45) - v.y, z: -v.z * 0.3 }); }
+export const LIE = 2400; // two minutes on the ground
+function lie(m) {
+  if (m.d.lie) settle(m);
+  if (m.n % 12 === 0) { const a = V.up(pos(m), 0.15); fx(m.dim, "ring", a, m.d.realm, m.d.w * 1.2); fx(m.dim, "wisp", V.up(a, rnd(0.4, 2)), "gold", m.d.w * 1.4); }
+  if (m.n % 40 === 0) for (const f of hooks.lie) quiet(() => f(m));
+  if (--m.fallen <= 0) vanish(m);
+}
+export function vanish(m) { mobs.delete(m.e.id); fx(m.dim, "burst", V.up(pos(m), 0.6), m.d.realm, 5); sfx(m.dim, "random.fizz", pos(m), 0.7, 1.2); quiet(() => m.e.remove()); }
 // ---- death: the body plays its own ending, then leaves loot
 function die(m) {
-  if (m.dead !== undefined) return;
+  if (m.pet) { hooks.faint?.(m); return; }
+  if (m.dead !== undefined || m.fallen) return;
   if (m.act) { m.act = ""; }
   m.dead = (m.d.clips.death?.[1] ?? 20) + (m.d.boss ? 14 : 6);
   m.e.setProperty("rw:act", 1); quiet(() => m.e.clearVelocity());
@@ -322,6 +367,10 @@ function die(m) {
   for (const f of hooks.death) quiet(() => f(m, last));
 }
 function finish(m) {
+  if (m.d.boss) { // the spoils now; the body stays, so it can be bound
+    m.fallen = LIE; quiet(() => m.e.setDynamicProperty("rw:fallen", true)); const at = { ...pos(m) }; if (m.d.lie) at.y -= m.d.lie - 0.4;
+    fx(m.dim, "ring", V.up(at, 0.2), m.d.realm, 6); for (const f of hooks.boss) quiet(() => f(m, at)); return;
+  }
   mobs.delete(m.e.id);
   const a = { ...pos(m) };
   fx(m.dim, "burst", V.up(a, 0.6), m.d.realm, m.d.boss ? 5 : 1.6 + m.d.w * 0.5); sfx(m.dim, "random.fizz", a, 0.5, 1.4);
@@ -335,6 +384,7 @@ world.afterEvents.entityHurt.subscribe((ev) => {
   const s = ev.damageSource.damagingEntity;
   if (m.n % 2 === 0) voice(m, "hurt");
   fx(m.dim, "burst", V.up(pos(m), m.d.h * 0.5), m.d.realm, 0.7);
+  if (ok(s) && pets.has(s.id) && !m.pet) { const o = pets.get(s.id).owner; if (ok(o)) m.killer = o; if (Math.random() < 0.3) m.tgt = s; }
   if (ok(s) && s.typeId === "minecraft:player") { m.killer = s; if (canHit(s)) m.tgt = s; if (m.asleep) hooks.wake?.(m); }
   // a hard hit during the wind-up of a small creature breaks its move
   if (m.act && !m.d.boss && !m.mv?.shield && m.t < m.hit1 - 3 && ev.damage >= Math.max(8, m.d.hp * 0.28) && m.act !== "wake") { stop(m); fx(m.dim, "glint", eye(m), "white", 1.6); sfx(m.dim, "random.anvil_land", pos(m), 0.4, 1.8); }

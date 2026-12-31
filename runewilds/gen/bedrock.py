@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core import ASSETS
-from spec import S, MOBS, BOSSES
+from spec import S, MOBS, BOSSES, PET
 HERE = os.path.dirname(os.path.abspath(__file__)); RP = os.path.join(HERE, "..", "addon", "RP"); BP = os.path.join(HERE, "..", "addon", "BP")
 BAKED = json.load(open("/tmp/baked.json"))
 
@@ -196,11 +196,11 @@ def creature(id):
         brain.update({"minecraft:behavior.float": dict(priority=0)}); chase.update({"minecraft:behavior.melee_attack": dict(priority=3, speed_multiplier=1.0, track_target=True, reach_multiplier=0.0), "minecraft:behavior.random_stroll": dict(priority=6, speed_multiplier=.7), "minecraft:behavior.look_at_player": dict(priority=7, look_distance=12, probability=.05), "minecraft:behavior.random_look_around": dict(priority=8)})
     else: comp.update({"minecraft:movement.basic": {}, "minecraft:navigation.walk": {}})
     brain.update({"minecraft:behavior.nearest_attackable_target": dict(priority=2, must_see=not boss, reselect_targets=True, within_radius=48 if boss else 24, entity_types=[dict(filters=dict(test="is_family", subject="other", value="player"), max_dist=48 if boss else 24)]), "minecraft:behavior.hurt_by_target": dict(priority=1)})
-    if boss: comp["minecraft:boss"] = dict(should_darken_sky=True, hud_range=56, name=f"entity.rw:{id}.name"); comp["minecraft:persistent"] = {}
-    groups = {"rw:brain": brain, "rw:chase": chase, "rw:move": {"minecraft:movement": comp["minecraft:movement"]}, "rw:mortal": {"minecraft:damage_sensor": comp["minecraft:damage_sensor"]}, "rw:hold": {"minecraft:movement": dict(value=0)}, "rw:dying": {"minecraft:movement": dict(value=0), "minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)]), "minecraft:knockback_resistance": dict(value=1), "minecraft:pushable": dict(is_pushable=False, is_pushable_by_piston=False), "minecraft:body_rotation_blocked": {}},
+    if boss: comp["minecraft:persistent"] = {}
+    groups = {**({"rw:bar": {"minecraft:boss": dict(should_darken_sky=True, hud_range=56, name=f"entity.rw:{id}.name")}} if boss else {}), "rw:brain": brain, "rw:chase": chase, "rw:move": {"minecraft:movement": comp["minecraft:movement"]}, "rw:mortal": {"minecraft:damage_sensor": comp["minecraft:damage_sensor"]}, "rw:hold": {"minecraft:movement": dict(value=0)}, "rw:dying": {"minecraft:movement": dict(value=0), "minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)]), "minecraft:knockback_resistance": dict(value=1), "minecraft:pushable": dict(is_pushable=False, is_pushable_by_piston=False), "minecraft:body_rotation_blocked": {}},
               "rw:wild": {"minecraft:despawn": dict(despawn_from_distance={})}, "rw:shield": {"minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)])}}
-    ev = {"minecraft:entity_spawned": dict(add=dict(component_groups=["rw:brain", "rw:chase"] + ([] if boss or id == "mimic" else ["rw:wild"]))), "rw:hold": dict(remove=dict(component_groups=["rw:move", "rw:chase"]), add=dict(component_groups=["rw:hold"])), "rw:free": dict(remove=dict(component_groups=["rw:hold"]), add=dict(component_groups=["rw:move", "rw:chase"])), "rw:shield_on": dict(remove=dict(component_groups=["rw:mortal"]), add=dict(component_groups=["rw:shield"])), "rw:shield_off": dict(remove=dict(component_groups=["rw:shield"]), add=dict(component_groups=["rw:mortal"])),
-          "rw:sleep": dict(remove=dict(component_groups=["rw:brain", "rw:chase", "rw:wild"])), "rw:wake": dict(add=dict(component_groups=["rw:brain", "rw:chase"])), "rw:stay": dict(remove=dict(component_groups=["rw:wild"])), "rw:dying": dict(remove=dict(component_groups=["rw:brain", "rw:chase", "rw:hold", "rw:wild", "rw:shield", "rw:move", "rw:mortal"]), add=dict(component_groups=["rw:dying"]))}
+    ev = {"minecraft:entity_spawned": dict(add=dict(component_groups=["rw:brain", "rw:chase"] + (["rw:bar"] if boss or id == "mimic" else ["rw:wild"]))), "rw:hold": dict(remove=dict(component_groups=["rw:move", "rw:chase"]), add=dict(component_groups=["rw:hold"])), "rw:free": dict(remove=dict(component_groups=["rw:hold"]), add=dict(component_groups=["rw:move", "rw:chase"])), "rw:shield_on": dict(remove=dict(component_groups=["rw:mortal"]), add=dict(component_groups=["rw:shield"])), "rw:shield_off": dict(remove=dict(component_groups=["rw:shield"]), add=dict(component_groups=["rw:mortal"])),
+          "rw:sleep": dict(remove=dict(component_groups=["rw:brain", "rw:chase", "rw:wild"])), "rw:wake": dict(add=dict(component_groups=["rw:brain", "rw:chase"])), "rw:stay": dict(remove=dict(component_groups=["rw:wild"])), "rw:dying": dict(remove=dict(component_groups=(["rw:bar"] if boss else []) + ["rw:brain", "rw:chase", "rw:hold", "rw:wild", "rw:shield", "rw:move", "rw:mortal"]), add=dict(component_groups=["rw:dying"]))}
     props = {"rw:act": dict(type="int", range=[0, 20], default=0, client_sync=True), "rw:asleep": dict(type="bool", default=False, client_sync=True)}
     w(f"{BP}/entities/{id}.json", {"format_version": "1.20.80", "minecraft:entity": dict(description=dict(identifier=f"rw:{id}", is_spawnable=True, is_summonable=True, is_experimental=False, properties=props), component_groups=groups, components=comp, events=ev)})
     return cl
@@ -259,10 +259,33 @@ def pets():
         w(f"{BP}/entities/pet_{id}.json", {"format_version": "1.20.80", "minecraft:entity": dict(description=dict(identifier=f"rw:pet_{id}", is_spawnable=False, is_summonable=True, is_experimental=False, properties={"rw:act": dict(type="int", range=[0, 20], default=0, client_sync=True), "rw:asleep": dict(type="bool", default=False, client_sync=True)}), components=comp)})
 
 
+def tame():
+    """beaten bosses and dragons that follow you: the same body, smaller, on your side"""
+    for id, k in PET.items():
+        c = json.load(open(f"{RP}/entity/rw/{id}.entity.json")); d = c["minecraft:client_entity"]["description"]; d["identifier"] = f"rw:pet_{id}"; d.pop("spawn_egg"); d["scripts"]["scale"] = f(k); w(f"{RP}/entity/rw/pet_{id}.entity.json", c)
+        b = json.load(open(f"{BP}/entities/{id}.json")); e = b["minecraft:entity"]; e["description"].update(identifier=f"rw:pet_{id}", is_spawnable=False); s = S[id]; C = e["components"]; G = e["component_groups"]; walk = s["body"] == "walk"; hp = round(s["hp"] * .4)
+        safe = [dict(on_damage=dict(filters=dict(test="is_family", subject="other", value="player")), deals_damage=False), dict(cause="fall", deals_damage=False), dict(cause="suffocation", deals_damage=False), dict(cause="drowning", deals_damage=False), dict(cause="contact", deals_damage=False)]
+        fatal = dict(on_damage=dict(filters=dict(test="has_damage", value="fatal"), event="rw:dying", target="self"), deals_damage=False)
+        C.update({"minecraft:type_family": dict(family=["rw_pet", "mob"]), "minecraft:collision_box": dict(width=round(s["w"] * k, 2), height=round(s["h"] * k, 2)), "minecraft:health": dict(value=hp, max=hp), "minecraft:movement": dict(value=.3 if walk else .05), "minecraft:pushable": dict(is_pushable=True, is_pushable_by_piston=True), "minecraft:damage_sensor": dict(triggers=safe + [fatal]),
+                  "minecraft:knockback_resistance": dict(value=.7), "minecraft:follow_range": dict(value=20, max=20), "minecraft:fire_immune": {}, "minecraft:tameable": dict(probability=0.0, tame_items="rw:bond_flute", tame_event=dict(event="rw:tamed", target="self"))})
+        foes = [dict(filters=dict(all_of=[dict(test="is_family", subject="other", value="monster"), dict(test="is_family", subject="other", operator="!=", value="rw_pet")]), max_dist=16)]
+        G.pop("rw:bar"); G["rw:move"] = {"minecraft:movement": C["minecraft:movement"]}; G["rw:mortal"] = {"minecraft:damage_sensor": C["minecraft:damage_sensor"]}
+        G["rw:brain"] = {**({"minecraft:behavior.float": dict(priority=0)} if walk else {}), "minecraft:behavior.nearest_attackable_target": dict(priority=2, must_see=True, reselect_targets=True, within_radius=16, entity_types=foes)}
+        G["rw:mine"] = {"minecraft:is_tamed": {}, **({"minecraft:behavior.follow_owner": dict(priority=4, speed_multiplier=1.25, start_distance=7, stop_distance=3)} if walk else {})}
+        if walk: G["rw:chase"]["minecraft:behavior.random_stroll"] = dict(priority=6, speed_multiplier=.6, interval=160)
+        E = e["events"]; E["minecraft:entity_spawned"] = dict(add=dict(component_groups=["rw:brain", "rw:chase"])); E["rw:tamed"] = dict(add=dict(component_groups=["rw:mine"])); E["rw:dying"] = dict(remove=dict(component_groups=["rw:mortal"]), add=dict(component_groups=["rw:shield"]))
+        w(f"{BP}/entities/pet_{id}.json", b)
+    # the rune orb in flight
+    id = "bolt_orb"; r = prop(id); r["size"] = [1.5, 1.5]; w(f"{RP}/models/entity/rw/{id}.geo.json", {"format_version": "1.12.0", "minecraft:geometry": [geometry(r)]})
+    w(f"{RP}/animations/rw/{id}.animation.json", {"format_version": "1.8.0", "animations": {f"animation.rw.{id}": dict(loop=True, bones=dict(body=dict(rotation=["math.mod(q.life_time * 420, 360)", "math.mod(q.life_time * 200, 360)", 0])))}})
+    w(f"{RP}/entity/rw/{id}.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": dict(identifier=f"rw:{id}", materials=dict(default="entity_emissive_alpha"), textures=dict(default=f"textures/entity/rw/{id}"), geometry=dict(default=f"geometry.rw.{id}"), animations=dict(fly=f"animation.rw.{id}"), scripts=dict(animate=["fly"]), render_controllers=["controller.render.rw"])}})
+    b = json.load(open(f"{BP}/entities/bolt_star.json")); b["minecraft:entity"]["description"]["identifier"] = "rw:bolt_orb"; b["minecraft:entity"]["components"]["minecraft:projectile"].update(gravity=.04, power=1.3); w(f"{BP}/entities/{id}.json", b)
+
+
 if __name__ == "__main__":
-    LIST = {i: creature(i) for i in S}; bolts(); hazards(); pets()
+    LIST = {i: creature(i) for i in S}; bolts(); hazards(); pets(); tame()
     w(f"{RP}/render_controllers/rw.json", {"format_version": "1.8.0", "render_controllers": {"controller.render.rw": dict(geometry="Geometry.default", materials=[{"*": "Material.default"}], textures=["Texture.default"])}})
     # what the scripts need to know: clip order, lengths and hit frames, and the creatures' numbers
-    data = {i: dict(clips={c: [n + 1, round(BAKED[i][c]["clen"] * 20), [max(1, round(h * 20)) for h in BAKED[i][c]["hits"]]] for n, c in enumerate(LIST[i])}, **{k: S[i][k] for k in ("realm", "w", "h", "hp", "dmg", "speed", "xp", "voice", "pitch", "body") if k in S[i]}, keep=S[i].get("keep", 0), hover=S[i].get("hover", 0), boss=bool(S[i].get("boss"))) for i in S}
+    data = {i: dict(clips={c: [n + 1, round(BAKED[i][c]["clen"] * 20), [max(1, round(h * 20)) for h in BAKED[i][c]["hits"]]] for n, c in enumerate(LIST[i])}, **{k: S[i][k] for k in ("realm", "w", "h", "hp", "dmg", "speed", "xp", "voice", "pitch", "body") if k in S[i]}, keep=S[i].get("keep", 0), hover=S[i].get("hover", 0), boss=bool(S[i].get("boss")), **({"lie": S[i]["lie"]} if "lie" in S[i] else {}), **({"pet": PET[i]} if i in PET else {}), **({"dragon": True} if S[i].get("dragon") else {})) for i in S}
     os.makedirs(f"{BP}/scripts", exist_ok=True); open(f"{BP}/scripts/data.js", "w").write("// made by gen/bedrock.py\nexport const DATA = " + json.dumps(data, separators=(",", ":")) + ";\n")
     print("creatures", len(LIST))

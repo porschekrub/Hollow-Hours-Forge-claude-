@@ -47,6 +47,7 @@ const LAST = new Map();
 const HARD = { [Difficulty.Peaceful]: 0, [Difficulty.Easy]: 0.6, [Difficulty.Normal]: 0.85, [Difficulty.Hard]: 1.25 };
 /** hurt a player: scaled by difficulty, dodgeable */
 export function hurt(src, p, dmg, o = {}) {
+  if (ok(p) && p.typeId !== "minecraft:player") return hurtOther(src, p, dmg, o);
   if (!ok(p) || !canHit(p)) return false;
   const now = system.currentTick;
   if ((DODGE.get(p.id) ?? 0) > now) {
@@ -65,6 +66,16 @@ export function hurt(src, p, dmg, o = {}) {
   if (o.eff) for (const [id, secs, amp] of o.eff) quiet(() => p.addEffect(id, secs * 20, { amplifier: amp ?? 0 }));
   if (o.fire) quiet(() => p.setOnFire(o.fire));
   fx(p.dimension, "burst", V.up(p.location, 1.1), o.col ?? "red", 0.6);
+  return done;
+}
+/** a pet's blow on a monster, or a monster's on a pet */
+function hurtOther(src, e, dmg, o) {
+  const opt = { cause: o.cause ?? EntityDamageCause.entityAttack }; if (ok(src)) opt.damagingEntity = src;
+  const done = quiet(() => e.applyDamage(Math.max(1, dmg), opt)); if (!ok(e)) return done;
+  if (o.kb || o.up) { const d = o.dir ?? (ok(src) ? V.sub(e.location, src.location) : { x: 0, z: 0 }), l = Math.hypot(d.x, d.z) || 1; quiet(() => e.applyKnockback({ x: (d.x / l) * (o.kb ?? 0) * 0.6, z: (d.z / l) * (o.kb ?? 0) * 0.6 }, Math.min(0.4, o.up ?? 0.2))); }
+  if (o.eff) for (const [id, secs, amp] of o.eff) quiet(() => e.addEffect(id, secs * 20, { amplifier: amp ?? 0 }));
+  if (o.fire) quiet(() => e.setOnFire(o.fire));
+  fx(e.dimension, "burst", V.up(e.location, 0.8), o.col ?? "red", 0.6);
   return done;
 }
 /** y of the ground at x,z looking down from y+5, or undefined */
