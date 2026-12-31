@@ -246,7 +246,7 @@ system.runInterval(() => {
     const L = LIFT[s.kind], dx = a.x - s.x - L.x - 0.5, dz = a.z - s.z - L.z - 0.5, d = Math.hypot(dx, dz), top = s.y + L.top + 1; if (d > 48) return;
     const c = { x: s.x + L.x + 0.5, y: s.y, z: s.z + L.z + 0.5 }; if (system.currentTick % 12 === 0) for (let k = 0; k < 3; k++) fx(p.dimension, "wisp", V.up(c, rnd(0, L.top)), "frost", 1.8);
     if (d < 2.6 && a.y < top + 1.6 && a.y > s.y - 8 && !p.isSneaking && !p.isFlying) {
-      if (a.y > top + 0.4) { p.removeEffect("levitation"); p.addEffect("slow_falling", 40, { showParticles: false }); p.applyKnockback({ x: 0, z: -1.1 }, 0.35); p.onScreenDisplay.setActionBar({ translate: "rw.lift.down" }); }
+      if (a.y > top + 0.4) { p.removeEffect("levitation"); p.teleport({ x: c.x, y: top + 0.1, z: c.z - 4 }); fx(p.dimension, "ring", p.location, "frost", 2); p.onScreenDisplay.setActionBar({ translate: "rw.lift.down" }); }
       else { p.addEffect("levitation", 9, { amplifier: a.y > top - 5 ? 5 : 13, showParticles: false }); fx(p.dimension, "ring", a, "frost", 1.4); if (system.currentTick % 16 === 0) sfx(p.dimension, "mob.phantom.swoop", a, 0.5, 1.6); }
     } else if (p.getVelocity().y < -0.7 && a.y > s.y + 3) { const g = p.dimension.getBlockBelow(a, { maxDistance: 20 }); if (g) p.addEffect("slow_falling", 50, { showParticles: false }); } // nobody falls to their death from an island
   });
