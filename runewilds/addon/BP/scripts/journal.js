@@ -17,7 +17,7 @@ const next = (p) => { const b = book(p); return REALMS.find((r) => !b[BOSS_OF[r]
 export async function openJournal(p) {
   const b = book(p), n = Object.keys(DATA).filter((k) => b[k]).length, realm = next(p);
   const f = new ActionFormData().title(tr("item.rw:journal")).body(mix(tr("rw.j.goal"), " ", tr(`rw.goal.${b.astraeon ? "done" : realm}`), "\n\n", tr("rw.j.found", [String(n), String(Object.keys(DATA).length)])))
-    .button(tr("rw.j.how"), "textures/items/rw/wayfinder").button(tr("rw.j.weapons"), "textures/items/rw/starfall").button(tr("rw.j.bosses"), "textures/items/rw/sigil_star").button(tr("rw.j.mounts"), "textures/items/rw/wyvern_whistle").button(tr("rw.j.places"), "textures/items/rw/rift_key").button(tr("rw.j.dragons"), "textures/items/rw/storm_pearl").button(tr("rw.j.pets"), "textures/items/rw/soul_orb");
+    .button(tr("rw.j.how"), "textures/items/rw/wayfinder").button(tr("rw.j.weapons"), "textures/items/rw/starfall").button(tr("rw.j.bosses"), "textures/items/rw/sigil_star").button(tr("rw.j.mounts"), "textures/items/rw/wyvern_whistle").button(tr("rw.j.places"), "textures/items/rw/rift_key").button(tr("rw.j.dragons"), "textures/items/rw/dragon_egg_vythra").button(tr("rw.j.pets"), "textures/items/rw/soul_orb");
   for (const r of [...REALMS, "star", "none"]) f.button(tr(`rw.realm.${r}`), r === "none" ? "textures/items/rw/egg_mimic" : `textures/items/rw/essence_${r}`);
   const r = await show(p, f);
   if (r.canceled) return;

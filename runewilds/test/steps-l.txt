@@ -7,5 +7,9 @@ gamerule keepinventory true
 scriptevent hhtest:spawn Steve 0.5 -60 0.5
 expect 20 \[hhtest\] spawned Steve
 wait 4
+scriptevent rw:test court
+expect 250 \[test\] (PASS|FAIL) court
+scriptevent hhtest:respawn Steve
+wait 1
 scriptevent rw:test calls
 expect 200 \[test\] (PASS|FAIL) calls

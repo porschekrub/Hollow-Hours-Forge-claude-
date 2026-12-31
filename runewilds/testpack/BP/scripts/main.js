@@ -31,6 +31,7 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
     else if (op === "jump") p.jump();
     else if (op === "respawn") p.respawn();
     else if (op === "break") p.breakBlock({ x: num(1, 0), y: num(2, 0), z: num(3, 0) });
+    else if (op === "touch") { const e = p.dimension.getEntities({ type: a[1], location: p.location, closest: 1 })[0]; if (e) { p.lookAtEntity(e); log("touched " + p.interactWithEntity(e)); } }
     else if (op === "stopuse") p.stopUsingItem();
     else if (op === "tp") p.teleport({ x: num(1, 0), y: num(2, 0), z: num(3, 0) });
     else if (op === "where") log(name + " at " + JSON.stringify(p.location) + " hp=" + p.getComponent("health")?.currentValue);

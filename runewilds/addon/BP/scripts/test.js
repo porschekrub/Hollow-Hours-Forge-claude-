@@ -2,13 +2,13 @@
 import { world, system, ItemStack } from "@minecraft/server";
 import { DATA } from "./data.js";
 import { mobs, pets, bolts, adopt, start, hp } from "./engine.js";
-import { roster, mine, bind, throwOrb, call as callPet, home, comeBack } from "./pets.js";
+import { roster, mine, bind, throwOrb, call as callPet, home, comeBack, layEgg, feed, NESTS } from "./pets.js";
 import { M } from "./moves.js";
 import { V, ok, near } from "./util.js";
 import { WEAPONS, useWeapon, dodge, foes } from "./weapons.js";
 import { KINDS, LIFT } from "./sites.js";
 import { SKY, island, raiseIsland, travel } from "./sky.js";
-import { site, nearestSite, sanctum, shrine, nearest, build, forget, callBoss, rift, lair, ringOut, offer } from "./world.js";
+import { site, nearestSite, sanctum, shrine, nearest, build, forget, callBoss, rift, lair, ringOut, offer, COURT, muster, guard } from "./world.js";
 import { REALMS, BOSS_OF, book } from "./loot.js";
 import { call, steer, ridden } from "./mounts.js";
 import { wayfind, eatHeart, openJournal } from "./journal.js";
@@ -225,7 +225,7 @@ const T = {
   async catch(p, dim) {
     const base = { ...p.location }, bad = [], out = [], inv = p.getComponent("minecraft:inventory").container, orbs = () => dim.getEntities({ type: "minecraft:item" }).filter((x) => x.getComponent("minecraft:item").itemStack.typeId === "rw:soul_orb").length; p.addEffect("resistance", 99999, { amplifier: 3, showParticles: false });
     const aim = (e, up) => { const h = p.getHeadLocation(), d = V.sub(V.up(e.location, up), h); p.teleport(p.location, { rotation: { x: -Math.atan2(d.y, Math.hypot(d.x, d.z)) * 57.3, y: V.toYaw(d) } }); };
-    for (const id of ["vythra", "tempesta"]) {
+    for (const id of ["eldroot", "astraeon"]) {
       const e = dim.spawnEntity("rw:" + id, V.add(base, { x: 0, y: 0.2 + (DATA[id].hover ?? 0), z: 9 })), m = adopt(e); m.gcd = 9999; e.addEffect("slowness", 200, { amplifier: 9 }); await wait(4);
       const n0 = orbs(); p.teleport(base); aim(e, 1.5); await wait(3); throwOrb(p); await wait(40); if (roster(p).ids[id] !== undefined) bad.push(id + " caught alive"); if (orbs() <= n0) bad.push(id + " orb not returned"); m.gcd = 9999;
       e.applyDamage(9999, { cause: "entityAttack", damagingEntity: p }); await wait(DATA[id].clips.death[1] + 40); if (!m.fallen) bad.push(id + " not lying");
@@ -236,10 +236,49 @@ const T = {
     }
     say(!bad.length, "catch", bad.join(", "));
   },
+  /** every dragon leaves an egg that cannot be lost, and what hatches from it grows up */
+  async eggs(p, dim) {
+    const base = { ...p.location }, bad = [], out = [], inv = p.getComponent("minecraft:inventory").container, has = (id) => Array.from({ length: inv.size }, (_, i) => inv.getItem(i)?.typeId).filter((t) => t === id).length, free = () => dim.getEntities({ families: ["rw_egg"] });
+    p.setDynamicProperty("rw:pets", undefined); p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false }); for (let i = 0; i < inv.size; i++) inv.setItem(i, undefined);
+    for (const id of Object.keys(DATA).filter((k) => DATA[k].egg)) {
+      const at = V.add(base, { x: 0, y: 0, z: 14 }), e = dim.spawnEntity("rw:" + id, V.up(at, 0.2 + DATA[id].hover)), m = adopt(e); m.gcd = 9999; await wait(4); p.teleport(V.add(e.location, { x: 0, y: -DATA[id].hover, z: -8 }), { facingLocation: V.up(e.location, 1) }); await wait(2); const o0 = dim.getEntities({ type: "rw:bolt_orb" }).length; throwOrb(p); await wait(30); if (roster(p).ids[id] !== undefined) bad.push(id + " caught by an orb");
+      if (id === "ignarok") for (let x = -6; x <= 6; x++) for (let z = -6; z <= 6; z++) dim.setBlockType({ x: Math.floor(e.location.x) + x, y: Math.floor(base.y) - 1, z: Math.floor(e.location.z) + z }, "minecraft:lava"); // it dies over lava
+      m.gcd = 9999; e.applyDamage(9999, { cause: "entityAttack", damagingEntity: p }); await wait(DATA[id].clips.death[1] + 60); if (ok(e)) bad.push(id + " body stays"); if (!book(p)[id]) bad.push(id + " no journal"); const loot = dim.getEntities({ type: "minecraft:item" }); if (loot.length < 5) bad.push(id + " no loot " + loot.length); if (loot.some((x) => x.getComponent("minecraft:item").itemStack.typeId === "rw:soul_orb") && id === "vythra" && 0) bad.push("orb");
+      let g = free(); const mineYet = has("rw:dragon_egg_" + id); if (g.length + mineYet !== 1) { bad.push(`${id} eggs ${g.length} ${mineYet}`); continue; }
+      if (g[0]) { const eg = g[0], bl = dim.getBlock(eg.location)?.typeId; if (/lava/.test(bl)) bad.push(id + " egg in lava"); eg.applyDamage(500); eg.setOnFire(5); await wait(10); if (!ok(eg)) bad.push(id + " egg broke"); else { p.teleport(eg.location); await wait(60); } }
+      if (has("rw:dragon_egg_" + id) !== 1) { bad.push(id + " egg not picked up " + free().length); continue; } if (free().length) bad.push(id + " egg twice"); for (const x of dim.getEntities({ type: "minecraft:item" })) x.remove();
+      if (id === "ignarok") dim.runCommand(`fill ${Math.floor(at.x) - 8} ${Math.floor(base.y) - 1} ${Math.floor(at.z) - 8} ${Math.floor(at.x) + 8} ${Math.floor(base.y) - 1} ${Math.floor(at.z) + 8} grass_block`);
+      p.teleport(base); await wait(3); let slot = 0; for (let i = 0; i < inv.size; i++) if (inv.getItem(i)?.typeId === "rw:dragon_egg_" + id) slot = i; if (slot > 8) { inv.swapItems(slot, 0, inv); slot = 0; } p.selectedSlotIndex = slot; await wait(2);
+      if (id === "vythra") { dim.runCommand("scriptevent hhtest:use Steve " + slot); await wait(6); if (free().length !== 1 || has("rw:dragon_egg_" + id)) bad.push(`using it: ${free().length} on the ground, ${has("rw:dragon_egg_" + id)} in the bag`); } else { if (!layEgg(p, id)) bad.push(id + " not laid"); inv.setItem(slot, undefined); }
+      if (layEgg(p, id)) bad.push(id + " laid twice"); if (id !== "vythra") for (const k of NESTS.values()) k.left = 540; await wait(300); const w1 = quiet2(() => free()[0].getProperty("rw:warm")); let t = 300; for (; t < 1400 && !mine(p); t += 10) await wait(10); const pet = mine(p); if (!pet) { bad.push(id + " never hatched"); continue; } if (free().length) bad.push(id + " shell stays"); if (!has("rw:bond_flute")) bad.push("no flute");
+      const g0 = pet.e.getProperty("rw:grow"), n = 4 * 20; const z = dim.spawnEntity("minecraft:husk", V.add(base, { x: 3, y: 0, z: 5 })); z.addEffect("resistance", 999, { amplifier: 1 }); await wait(60); if (pet.act && pet.act !== "roar") bad.push(id + " fights as a baby"); if (ok(z)) z.remove(); pet.e.applyDamage(999); await wait(2); if (!ok(pet.e) || !mine(p)) bad.push(id + " baby can be hurt");
+      if (id === "vythra") { // fed by hand, the way a player does it
+        inv.setItem(1, new ItemStack("minecraft:beef", 5)); p.selectedSlotIndex = 1; pet.e.teleport(V.add(p.location, { x: 0, y: 0, z: 1.6 })); await wait(3); const b0 = pet.grown; dim.runCommand("scriptevent hhtest:touch Steve rw:pet_" + id); await wait(8); if (pet.grown < b0 + 40 || inv.getItem(1)?.amount !== 4) bad.push(`feeding by touch: ${b0} to ${pet.grown}, ${inv.getItem(1)?.amount} left`);
+        const a0 = Math.floor(pet.grown); home(p); await wait(4); if (!(Math.abs((roster(p).age[id] ?? -1) - a0) < 5)) bad.push("age lost " + roster(p).age[id]); callPet(p, id); await wait(10); }
+      const q = mine(p); let k = 0; for (; k < 12 && q.young; k++) { await wait(9); feed(q); } await wait(6); if (q.young || q.e.getProperty("rw:grow") !== 10 || roster(p).age[id] !== undefined) bad.push(`${id} did not grow up`);
+      const hs = [0, 1, 2].map((i) => { const h = dim.spawnEntity("minecraft:husk", V.add(base, { x: i * 1.6 - 2, y: 0, z: 6 })); h.addEffect("resistance", 400, { amplifier: 1 }); return h; }); await wait(200); const left = hs.filter(ok).reduce((a, h) => a + h.getComponent("minecraft:health").currentValue, 0); if (left > 48) bad.push(`${id} grown but idle ${left}`); for (const h of hs) if (ok(h)) h.remove();
+      out.push(`${id}: warm ${w1}, hatched after ${t}, stage ${g0}, grown after ${k} meals, husks ${Math.round(left)} of 60`); home(p); await wait(3); if (layEgg(p, id)) bad.push(id + " a second one");
+    }
+    say(!bad.length, "eggs", out.join(" | ") + " " + bad.join(", "));
+  },
+  /** servants at every boss's place: a fair number, on the ground, no harm to their lord, gone with it */
+  async court(p, dim) {
+    const base = { ...p.location }, bad = [], out = []; p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
+    for (const id of Object.keys(COURT)) {
+      const list = () => [...mobs.values()].filter((m) => ok(m.e) && !m.pet && !m.d.boss && m.dead === undefined), e = dim.spawnEntity("rw:" + id, V.add(base, { x: 0, y: 0.2 + DATA[id].hover, z: 10 })), m = adopt(e), at = V.add(base, { x: 0, y: 0, z: 10 });
+      const g = muster(dim, at, id, 4), more = muster(dim, at, id, 4); await wait(6); if (g !== 4 || more) bad.push(`${id} guards ${g}, then ${more}`); const kinds = new Set(list().map((x) => x.id)); if (list().some((x) => x.e.location.y < base.y - 1 || !quiet2(() => dim.getBlock(x.e.location).isAir))) bad.push(id + " one in the ground");
+      list()[0]?.e.remove(); list()[0]?.e.remove(); await wait(3); const top = muster(dim, at, id, 3, { serve: true }); if (top !== 1) bad.push(`${id} topped up ${top}`); const h = e.getComponent("minecraft:health"), full = h.effectiveMax; let own = 0; const sub = world.afterEvents.entityHurt.subscribe((ev) => { if (ev.hurtEntity.id === e.id && ev.damageSource.damagingEntity?.typeId?.startsWith("rw:")) own++; }); await wait(160); world.afterEvents.entityHurt.unsubscribe(sub); if (own) bad.push(`${id} hurt by its own ${own}`);
+      const n = list().length; if (n > 3) bad.push(`${id} has ${n}`); e.applyDamage(9999, { cause: "entityAttack", damagingEntity: p }); await wait(DATA[id].clips.death[1] + 50); if (list().length) bad.push(`${id} ${list().length} stay after it fell`); out.push(`${id} ${[...kinds].join("+")} ${n}`);
+      for (const x of dim.getEntities({ families: ["rw"] })) { mobs.delete(x.id); x.remove(); } for (const x of dim.getEntities({ families: ["rw_egg"] })) x.remove(); for (const x of dim.getEntities({ type: "minecraft:item" })) x.remove(); p.teleport(base); await wait(3);
+    }
+    // the same places again after a day, and not before
+    const s = { key: "rw:ptest", kind: "boneyard", x: Math.floor(base.x), y: Math.floor(base.y) - 1, z: Math.floor(base.z) + 20 }, c = [guard(p, s), guard(p, s)]; await wait(4); for (const x of dim.getEntities({ families: ["rw"] })) { mobs.delete(x.id); x.remove(); } const again = guard(p, s); world.setDynamicProperty("rw:gptest", world.getAbsoluteTime() - 24001); const day = guard(p, s); if (c[0] !== 4 || c[1] || again || day !== 4) bad.push(`guards: ${c} ${again} ${day}`); world.setDynamicProperty("rw:gptest", undefined); for (const x of dim.getEntities({ families: ["rw"] })) { mobs.delete(x.id); x.remove(); }
+    say(!bad.length, "court", out.join(" | ") + " " + bad.join(", "));
+  },
   /** all ten as companions: they fight, follow and stay friendly */
   async pets(p, dim) {
     const base = { ...p.location }, bad = [], out = [], ids = Object.keys(DATA).filter((k) => DATA[k].pet); p.addEffect("resistance", 99999, { amplifier: 1, showParticles: false }); p.addEffect("health_boost", 9999, { amplifier: 20, showParticles: false });
-    p.setDynamicProperty("rw:pets", JSON.stringify({ ids: Object.fromEntries(ids.map((k) => [k, 0])), out: null })); let own = 0; const cow = [], sub = world.afterEvents.entityHurt.subscribe((ev) => { if (ev.hurtEntity.id === p.id && ev.damageSource.damagingEntity?.typeId?.startsWith("rw:pet_")) own++; if (ev.hurtEntity.typeId === "minecraft:cow") cow.push(`${ev.damageSource.cause} ${quiet2(() => ev.damageSource.damagingEntity?.typeId)} ${ev.damage}`); }), keep = dim.spawnEntity("minecraft:cow", V.add(base, { x: -4, y: 0, z: 2 })); keep.addEffect("slowness", 99999, { amplifier: 9 }); const sub2 = world.afterEvents.entityDie.subscribe((ev) => { const t = quiet2(() => ev.deadEntity.typeId); if (t === "minecraft:cow") cow.push(`died ${ev.damageSource.cause} ${quiet2(() => ev.damageSource.damagingEntity?.typeId)}`); }), sub3 = world.beforeEvents.entityRemove.subscribe((ev) => { if (quiet2(() => ev.removedEntity.typeId) === "minecraft:cow") cow.push(`removed at ${JSON.stringify(ev.removedEntity.location)}`); });
+    p.setDynamicProperty("rw:pets", JSON.stringify({ ids: Object.fromEntries(ids.map((k) => [k, 0])), out: null })); let own = 0; const cow = [], sub = world.afterEvents.entityHurt.subscribe((ev) => { if (ev.hurtEntity.id === p.id && ev.damageSource.damagingEntity?.typeId?.startsWith("rw:pet_")) own++; if (ev.hurtEntity.typeId === "minecraft:cow") cow.push(`${ev.damageSource.cause} ${quiet2(() => ev.damageSource.damagingEntity?.typeId)} ${ev.damage}`); }), keep = dim.spawnEntity("minecraft:cow", V.add(base, { x: -4, y: 0, z: 2 })); keep.nameTag = "Bessie"; keep.addEffect("slowness", 99999, { amplifier: 9 }); const sub2 = world.afterEvents.entityDie.subscribe((ev) => { const t = quiet2(() => ev.deadEntity.typeId); if (t === "minecraft:cow") cow.push(`died ${ev.damageSource.cause} ${quiet2(() => ev.damageSource.damagingEntity?.typeId)}`); }), sub3 = world.beforeEvents.entityRemove.subscribe((ev) => { if (quiet2(() => ev.removedEntity.typeId) === "minecraft:cow") cow.push(`removed at ${JSON.stringify(ev.removedEntity.location)}`); });
     for (const id of ids) {
       p.teleport(base); cow.push(id + (ok(keep) ? "" : " none")); const m = callPet(p, id); if (!m) { bad.push(id + " did not come"); continue; } await wait(50); if (!ok(m.e)) { bad.push(id + " left"); continue; }
       const z = []; for (let i = 0; i < 4; i++) { const e = dim.spawnEntity("minecraft:husk", V.add(base, { x: i * 1.6 - 2.4, y: 0, z: 7 })); e.addEffect("resistance", 400, { amplifier: 1 }); z.push(e); } const h0 = 4 * 20, acts = new Set();

@@ -44,3 +44,46 @@ hazard("hz_root", cluster(Mat("bark", "bark", top=Mat("leaf", "moss"), topd=4), 
 hazard("hz_flame", lambda m: [m.r("body", 0, 0, 0, 26, 44, 0, plane(p_flame, "lava", "lava"), (180, k * 45, 0), piv=(0, 0, 0), name=f"f{k}") for k in range(4)])
 def pillar(mat, mat2): return lambda m: (m.b("body", 0, 0, 0, 12, 90, 12, mat), m.r("body", 0, 0, 0, 16, 90, 16, mat2, (0, 45, 0)))
 hazard("hz_sun", pillar(Mat("glow", "gold", "gold"), Mat("ice", "gold", "gold", gi=.9)), 1.6, 5); hazard("hz_star", pillar(Mat("glow", "star", "white"), Mat("ice", "purple", "pink", gi=.9)), 1.6, 5)
+
+
+# ---- dragon eggs: one per dragon, each with something of its mother on it. k1..k3 are the cracks, hidden until it is about to hatch
+def egg(id, shell, glow, extra):
+    def g():
+        m = M("egg_" + id, (.9, 1.1)); m.bone("body", "root", (0, 0, 0))
+        for y, w_, h in ((0, 6.6, 2), (1.4, 9.8, 3.4), (4, 12, 7), (10.6, 10.4, 3.6), (13.8, 8.2, 3), (16.4, 5.2, 2)): m.b("body", 0, y, 0, w_, h, w_, shell)
+        for y, w_, h in ((2, 9.4, 10), (11.4, 8, 4)): m.r("body", 0, y, 0, w_, h, w_, shell.but(lift=.05), (0, 45, 0), piv=(0, 0, 0))
+        extra(m); gl = Mat("glow", *glow)
+        for k, (a, y) in enumerate(((0, 5.4), (130, 7), (235, 4.8))):
+            b = f"k{k + 1}"; m.bone(b, "body", (0, 7, 0), (0, a, 0))
+            for x, yy, l, t in ((-2, 0, 4.4, 40), (.6, 2.2, 4.4, -44), (-1, 4.4, 3.6, 30), (2.8, 1, 2.4, 60)): m.r(b, x, y + yy, -5.9, .8, l, .6, gl, (0, 0, t), piv=(x, y + yy, -5.9))
+        m.roles = {}; m.save()
+    g.__name__ = "egg_" + id; ALL.append(g)
+
+
+def ex_vythra(m):
+    fin = plane(p_fin, "purple", "violet")
+    for a in (0, 120, 240): m.r("body", 0, 5, 5, 0, 13, 6, fin, (0, a, 0), piv=(0, 0, 0))
+    for x, y, z in ((2.8, 12, -4), (-4.4, 6, -4.6), (4.4, 4, 4)): m.b("body", x, y, z, 3, 3, 3, Mat("glow", "green", "lime"))
+    m.b("body", 0, 0, 0, 12, 1.2, 12, Mat("leaf", "moss"))
+def ex_ossuron(m):
+    bn = Mat("bone", "bone", lift=.12)
+    for y, w_ in ((3.6, 12.6), (7.4, 13.6), (11.4, 12)):
+        for s in (-1, 1): m.r("body", s * w_ * .27, y, 0, w_ * .4, 1.5, w_, bn, (0, 0, s * 9))
+    m.b("body", 0, 3, 5.4, 2.6, 13, 2.6, bn); m.b("body", 0, 7.4, -5.6, 3.4, 3.4, 2.4, Mat("crystal", "cyan", "cyan", gi=.9)); m.r("body", 0, 7.6, -5.8, 3, 3, 2, Mat("glow", "cyan", "cyan"), (0, 0, 45), piv=(0, 9.1, -5.8))
+    for s in (-1, 1): m.r("body", s * 2.6, 15, 0, 1.8, 6, 1.8, Mat("bone", "basalt", lift=.2), (0, 0, -s * 24), piv=(s * 2.6, 15, 0))
+def ex_tempesta(m):
+    gd = Mat("metal", "gold", lift=.06)
+    for y, w_, a in ((3.4, 11.6, 9), (7.6, 13, 9), (12, 11.4, 9)): m.r("body", 0, y, 0, w_, 1.1, w_, gd, (0, 0, a), piv=(0, y, 0))
+    m.b("body", 0, 17.6, 0, 3.6, 3.6, 3.6, Mat("glow", "star", "white")); m.r("body", 0, 17.7, 0, 3.4, 3.4, 3.4, Mat("glow", "cyan", "cyan"), (45, 45, 0), piv=(0, 19.4, 0))
+    for a in (60, 180, 300): m.r("body", 0, 4, 5.6, 0, 11, 6, plane(p_flame, "cyan", "blue"), (0, a, 0), piv=(0, 0, 0))
+def ex_aurelwyn(m):
+    gd = Mat("metal", "gold", lift=.08); q = plane(p_feather, "star"); q2 = plane(p_feather, "pink")
+    m.b("body", 0, 7, 0, 12.8, 1.4, 12.8, gd); m.b("body", 0, 13.4, 0, 9.4, 1, 9.4, gd); m.b("body", 0, 6.3, -6.4, 3, 2.8, 1.2, Mat("glow", "gold", "gold"))
+    for k in range(6): m.r("body", 5.4 * math.sin(k * 1.0472 + .52), 1, 5.4 * math.cos(k * 1.0472 + .52), 5.4, 10, 0, q if k % 2 else q2, (-34, k * 60 + 30, 0), piv=(5.4 * math.sin(k * 1.0472 + .52), 1, 5.4 * math.cos(k * 1.0472 + .52)))
+def ex_ignarok(m):
+    m.r("body", 0, 3, 0, 9.6, 8, 9.6, Mat("glow", "lava", "lava"), (0, 22, 0), piv=(0, 0, 0))
+    for k, (x, y, z, rx, rz) in enumerate(((5, 7, 0, 0, 58), (-5, 7, 0, 0, -58), (0, 7, 5, -58, 0), (3.4, 12.6, -1, 10, 34), (-3.4, 12.6, -1, 10, -34), (0, 16.4, 0, 0, 0))): m.r("body", x, y, z, 2.6, 5.4, 2.6, Mat("bone", "basalt", lift=.1), (rx, 0, rz), piv=(x, y, z))
+
+
+egg("vythra", Mat("scale", "moss", s=4, lift=.05), ("green", "lime"), ex_vythra); egg("ossuron", Mat("bone", "basalt", lift=.25), ("cyan", "cyan"), ex_ossuron); egg("tempesta", Mat("scale", "deep", s=4, lift=.12), ("star", "white"), ex_tempesta)
+egg("aurelwyn", Mat("scale", "snow", s=4, lift=.1), ("gold", "gold"), ex_aurelwyn); egg("ignarok", Mat("magma", "basalt", "lava", wide=1), ("lava", "lava"), ex_ignarok)

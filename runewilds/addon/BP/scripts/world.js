@@ -4,7 +4,7 @@ import { world, system, BlockVolume, BlockPermutation, ItemStack } from "@minecr
 import { DATA } from "./data.js";
 import { MOBS_OF } from "./realms.js";
 import { V, rnd, irnd, pick, clamp, ok, quiet, later, fx, sfx, near, shake, canHit } from "./util.js";
-import { mobs, adopt, crown, start, pos } from "./engine.js";
+import { mobs, hooks, adopt, crown, start, pos } from "./engine.js";
 import { putToSleep } from "./moves.js";
 import { KINDS, SANCTA, shrineAt, LIFT } from "./sites.js";
 import { REALMS, BOSS_OF, treasure, fill, book } from "./loot.js";
@@ -55,7 +55,7 @@ const SOFT = /air|leaves|log$|_log|wood$|snow_layer|grass$|short_grass|tall|flow
 export function surface(dim, x, z) {
   let b = dim.getTopmostBlock({ x, z }), k = 0;
   while (b && k++ < 40 && SOFT.test(b.typeId) && !MADE.test(b.typeId)) b = b.below();
-  for (k = 0; b && k < 70; k++) { const u = b.above(); if (!u?.isLiquid) break; b = u; } // the sea counts from its surface
+  for (k = 0; b && k < 70; k++) { const u = b.above(); if (!u || !(u.isLiquid || /kelp|seagrass|coral|sea_pickle/.test(u.typeId))) break; b = u; } // the sea counts from its surface
   return b;
 }
 /** checks the ground; returns the floor height, or undefined when someone lives here or it is too steep */
@@ -168,14 +168,14 @@ export function scout(p) {
   const cx = Math.floor(a.x / CELL), cz = Math.floor(a.z / CELL);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     const s = sanctum(cx + i, cz + j), d = Math.hypot(s.x - a.x, s.z - a.z);
-    if (s.done) { if (s.y !== -999 && d < 40) for (let k = 0; k < 3; k++) later(k * 10, () => fx(dim, "wisp", { x: s.x + 0.5, y: s.y + 4.2, z: s.z + 0.5 }, s.realm, 1.6)); if (d < 20 && s.y !== -999) hello(p, s, `rw.realm.${s.realm}`, "rw.sanctum"); continue; }
+    if (s.done) { if (s.y !== -999 && d < 40) for (let k = 0; k < 3; k++) later(k * 10, () => fx(dim, "wisp", { x: s.x + 0.5, y: s.y + 4.2, z: s.z + 0.5 }, s.realm, 1.6)); if (d < 20 && s.y !== -999) hello(p, s, `rw.realm.${s.realm}`, "rw.sanctum"); if (d < 42 && s.y !== -999) guard(p, s); continue; }
     if (d < 120 && d > 20 && Math.hypot(s.x - home.x, s.z - home.z) > 60 && go(s, 56)) return;
   }
   const px = Math.floor(a.x / SITE), pz = Math.floor(a.z / SITE);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     const s = site(px + i, pz + j); if (!s) continue;
     const d = Math.hypot(s.x - a.x, s.z - a.z);
-    if (s.done) { if (d < s.r + 5 && s.y !== -999) hello(p, s, `rw.place.${s.kind}`, `rw.placeof.${s.kind}`); if (d < 40 && s.fresh && s.y !== -999 && KINDS[s.kind].lair) lair(p, s); continue; }
+    if (s.done) { if (d < s.r + 5 && s.y !== -999) hello(p, s, `rw.place.${s.kind}`, `rw.placeof.${s.kind}`); if (d < 42 && s.y !== -999 && PLACES[s.kind]) guard(p, s); if (d < 40 && s.fresh && s.y !== -999 && KINDS[s.kind].lair) lair(p, s); continue; }
     if (d > 130 || d < s.r + 6 || Math.hypot(s.x - home.x, s.z - home.z) < 60) continue;
     if (nearest({ x: s.x, z: s.z }).dist < s.r + 24) { flag(s.key, `${s.x},-999,${s.z},${s.kind}`); continue; }
     if (go(s, s.r > 20 ? 71 : s.r + 40)) return;
@@ -192,6 +192,31 @@ system.runInterval(() => { for (const p of world.getAllPlayers()) quiet(() => sc
 
 // ---- bosses: an altar and a sigil, an item that calls one from anywhere, or a lair whose owner comes by itself
 const fighting = (dim, at) => dim.getEntities({ location: at, maxDistance: 60, families: ["rw_boss"] }).some((e) => !mobs.get(e.id)?.fallen); // one that lies beaten is not in the way
+/** who serves whom. Small and quick ones, so a lone player can deal with them */
+export const COURT = { eldroot: ["thornling", "briarstalker", "sporecap"], skarn: ["frostfang", "hoarram", "frostfang"], khepra: ["bombscarab", "tombjackal", "sandserpent"], umbrath: ["ribcrawler", "screech", "ribcrawler"], ignarok: ["cinderimp", "cinderknight", "cinderimp"], astraeon: ["starjelly", "riftweaver", "starjelly"], vythra: ["sporecap", "thornling", "thornling"], ossuron: ["ribcrawler", "gazer", "ribcrawler"], tempesta: ["iciclewraith", "frostfang", "rimeharpy"], aurelwyn: ["starjelly", "gloamwing", "starjelly"] };
+const PLACES = { arena: "khepra", boneyard: "ossuron", stormgate: "tempesta", den: "vythra", roost: "aurelwyn" };
+const around = (dim, at, r) => { const out = []; for (const m of mobs.values()) if (!m.pet && !m.d.boss && !m.asleep && m.id !== "mimic" && m.dead === undefined && ok(m.e) && m.dim.id === dim.id && Math.abs(pos(m).y - at.y) < 14 && V.flat(pos(m), at) < r) out.push(m); return out; };
+/** brings the number of servants near a boss's place up to n, on real ground, never right beside a player. Returns how many came */
+export function muster(dim, at, boss, n, o = {}) {
+  const have = around(dim, at, 26), kinds = COURT[boss]; let made = 0; if (!kinds) return 0;
+  if (o.serve) for (const m of have) m.lord = boss;
+  for (let i = 0, k = 0; have.length + made < n && i < 24; i++) {
+    const a = rnd(0, 6.28), r = rnd(o.r ?? 6, (o.r ?? 6) + 5), q = { x: at.x + Math.cos(a) * r, y: at.y, z: at.z + Math.sin(a) * r }, b = quiet(() => dim.getBlockBelow({ x: q.x, y: at.y + 5, z: q.z }, { maxDistance: 11, includePassableBlocks: false, includeLiquidBlocks: true })); if (!b || b.isLiquid) continue;
+    q.y = b.location.y + 1.05; if (near(dim, q, 5).length || !quiet(() => dim.getBlock(q).isAir && dim.getBlock(V.up(q, 1)).isAir)) continue;
+    const id = kinds[k++ % kinds.length], e = quiet(() => dim.spawnEntity("rw:" + id, V.up(q, DATA[id].hover ?? 0))); if (!e) continue;
+    made++; quiet(() => e.triggerEvent("rw:stay")); const m = adopt(e); if (m && o.serve) m.lord = boss; fx(dim, "burst", V.up(q, 0.8), DATA[boss].realm, 2.2); fx(dim, "ring", V.up(q, 0.2), DATA[boss].realm, 1.6);
+  }
+  return made;
+}
+/** a boss place that has lost its guards gets them back once a day */
+export function guard(p, s) {
+  const boss = s.kind ? PLACES[s.kind] : BOSS_OF[s.realm], L = s.kind && KINDS[s.kind].lair?.at; if (!boss) return;
+  const at = { x: s.x + (L?.[0] ?? 0) + 0.5, y: s.y + (L?.[1] ?? 1), z: s.z + (L?.[2] ?? 0) + 0.5 }, key = "rw:g" + s.key.slice(3), now = world.getAbsoluteTime(), last = flag(key);
+  if (V.dist(p.location, at) > 42 || V.dist(p.location, at) < 12 || !canHit(p) || (last !== undefined && now - last < DAY && now >= last) || fighting(p.dimension, at) || !quiet(() => p.dimension.getBlock(at))) return;
+  flag(key, now); return muster(p.dimension, at, boss, 4);
+}
+// with their lord gone they fade, so nothing bothers whoever goes to the body
+hooks.death.push((b) => { if (!b.d.boss || b.pet) return; for (const m of around(b.dim, pos(b), 40)) if (m.lord === b.id) { fx(m.dim, "burst", V.up(pos(m), 0.8), m.d.realm, 2.4); mobs.delete(m.e.id); quiet(() => m.e.remove()); } });
 let lastCall = new Map();
 export const CALLS = { "rw:grave_bell": "ossuron", "rw:storm_pearl": "tempesta" };
 /** a sign first, then the boss. o: at the exact spot, or `gap` blocks away on the player's side */
@@ -209,7 +234,7 @@ export function callBoss(dim, at, who, p, o = {}) {
     const g = quiet(() => dim.getBlockBelow({ x: q.x, y: at.y + (o.here ? 2 : 6), z: q.z }, { maxDistance: 14, includePassableBlocks: false }));
     q.y = g ? g.location.y + 1 : at.y;
     const e = dim.spawnEntity("rw:" + id, q), m = adopt(e);
-    e.setRotation({ x: 0, y: V.toYaw(f) }); m.tgt = p; start(m, "rise");
+    e.setRotation({ x: 0, y: V.toYaw(f) }); m.tgt = p; start(m, "rise"); later(44, () => ok(e) && m.dead === undefined && muster(dim, q, id, 3, { serve: true, r: 7 }));
     fx(dim, "ring", V.up(q, 0.2), realm, 8); sfx(dim, "ambient.weather.thunder", q, 2, 0.8);
     for (const u of near(dim, q, 64)) quiet(() => u.onScreenDisplay.setTitle({ translate: `entity.rw:${id}.name` }, { subtitle: { translate: `rw.boss.${id}` }, fadeInDuration: 10, stayDuration: 60, fadeOutDuration: 20 }));
   });
@@ -245,10 +270,10 @@ system.runInterval(() => {
     if (p.dimension.id !== "minecraft:overworld") return; const a = p.location, px = Math.floor(a.x / SITE), pz = Math.floor(a.z / SITE), s = site(px, pz); if (!s?.fresh || s.y === -999 || !LIFT[s.kind]) return;
     const L = LIFT[s.kind], dx = a.x - s.x - L.x - 0.5, dz = a.z - s.z - L.z - 0.5, d = Math.hypot(dx, dz), top = s.y + L.top + 1; if (d > 48) return;
     const c = { x: s.x + L.x + 0.5, y: s.y, z: s.z + L.z + 0.5 }; if (system.currentTick % 12 === 0) for (let k = 0; k < 3; k++) fx(p.dimension, "wisp", V.up(c, rnd(0, L.top)), "frost", 1.8);
-    if (d < 2.6 && a.y < top + 1.6 && a.y > s.y - 8 && !p.isSneaking && !p.isFlying) {
+    if (d < 2.6 && a.y < top + 1.6 && a.y > s.y - 45 && !p.isSneaking && !p.isFlying) {
       if (a.y > top + 0.4) { p.removeEffect("levitation"); p.teleport({ x: c.x, y: top + 0.1, z: c.z - 4 }); fx(p.dimension, "ring", p.location, "frost", 2); p.onScreenDisplay.setActionBar({ translate: "rw.lift.down" }); }
       else { p.addEffect("levitation", 9, { amplifier: a.y > top - 5 ? 5 : 13, showParticles: false }); fx(p.dimension, "ring", a, "frost", 1.4); if (system.currentTick % 16 === 0) sfx(p.dimension, "mob.phantom.swoop", a, 0.5, 1.6); }
-    } else if (p.getVelocity().y < -0.7 && a.y > s.y + 3) { const g = p.dimension.getBlockBelow(a, { maxDistance: 20 }); if (g) p.addEffect("slow_falling", 50, { showParticles: false }); } // nobody falls to their death from an island
+    } else if (p.getVelocity().y < -0.7 && a.y > s.y - 45) { const g = p.dimension.getBlockBelow(a, { maxDistance: 26 }); if (g) p.addEffect("slow_falling", 50, { showParticles: false }); } // nobody falls to their death from an island
   });
 }, 4);
 system.beforeEvents.startup.subscribe((ev) => { ev.blockComponentRegistry.registerCustomComponent("rw:altar", { onPlayerInteract: (e) => { if (e.player) quiet(() => offer(e.player, e.block)); } }); });

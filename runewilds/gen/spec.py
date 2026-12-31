@@ -48,4 +48,5 @@ add("tempesta", F, 2.2, 2.8, 560, 14, .34, 1, 800, "elder_guardian", .6, "float"
 add("aurelwyn", T, 2.4, 3.0, 620, 15, .34, 1, 900, "phantom", .5, "float", keep=6, hover=1.8, boss=1, dragon=1, fire=1)
 for k, v in dict(umbrath=1.7, astraeon=1.9, tempesta=1.38, aurelwyn=1.38).items(): S[k]["lie"] = v  # how high a floater must hover for its fallen pose to rest on the ground
 PET = dict(eldroot=.4, skarn=.42, khepra=.44, umbrath=.48, ignarok=.42, astraeon=.48, vythra=.44, ossuron=.44, tempesta=.46, aurelwyn=.46)  # how big a tamed one is
+EGGS = ["vythra", "ossuron", "tempesta", "aurelwyn", "ignarok"]  # every dragon leaves an egg; the other five are bound where they fall
 MOBS = [k for k, v in S.items() if not v.get("boss")]; BOSSES = [k for k, v in S.items() if v.get("boss")]

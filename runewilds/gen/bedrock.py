@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core import ASSETS
-from spec import S, MOBS, BOSSES, PET
+from spec import S, MOBS, BOSSES, PET, EGGS
 HERE = os.path.dirname(os.path.abspath(__file__)); RP = os.path.join(HERE, "..", "addon", "RP"); BP = os.path.join(HERE, "..", "addon", "BP")
 BAKED = json.load(open("/tmp/baked.json"))
 
@@ -259,21 +259,52 @@ def pets():
         w(f"{BP}/entities/pet_{id}.json", {"format_version": "1.20.80", "minecraft:entity": dict(description=dict(identifier=f"rw:pet_{id}", is_spawnable=False, is_summonable=True, is_experimental=False, properties={"rw:act": dict(type="int", range=[0, 20], default=0, client_sync=True), "rw:asleep": dict(type="bool", default=False, client_sync=True)}), components=comp)})
 
 
+FOOD = [m + c for m in ("beef", "porkchop", "chicken", "mutton", "rabbit", "cod", "salmon") for c in ("", "_c")]
+
+
+def young(id, k, d, C, G, walk):
+    """raised from an egg: small, big-headed and harmless until it is grown. rw:grow runs from 0 to 10 and the body follows it smoothly"""
+    sc = d["scripts"]; sc["scale"] = "v.g"; sc["initialize"] = sc["initialize"] + ["v.g = 0;"]; sc["pre_animation"] = sc["pre_animation"] + [f"v.gt = {f(k)} * (0.44 + 0.056 * q.property('rw:grow'));", "v.g = v.g < 0.01 ? v.gt : v.g + (v.gt - v.g) * math.min(1, v.d * 2);"]
+    heads = [b["name"] for b in json.load(open(f"{RP}/models/entity/rw/{id}.geo.json"))["minecraft:geometry"][0]["bones"] if b["name"] in ("head", "h0", "h1", "h2")]
+    w(f"{RP}/animations/rw/young_{id}.animation.json", {"format_version": "1.8.0", "animations": {f"animation.rw.{id}.young": dict(loop=True, bones={b: dict(scale="1.42 - 0.042 * q.property('rw:grow')") for b in heads})}})
+    d["animations"]["young"] = f"animation.rw.{id}.young"; sc["animate"] = sc["animate"] + ["young"]
+    box = lambda q: dict(width=round(S[id]["w"] * k * q, 2), height=round(S[id]["h"] * k * q, 2)); G["rw:big"] = {"minecraft:collision_box": box(1)}
+    held = dict(any_of=[dict(test="has_equipment", domain="hand", subject="other", value=("cooked_" + m[:-2]) if m.endswith("_c") else m) for m in FOOD])
+    G["rw:baby"] = {"minecraft:collision_box": box(.55), "minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)]), **({"minecraft:behavior.float": dict(priority=0), "minecraft:behavior.random_stroll": dict(priority=6, speed_multiplier=.7, interval=80), "minecraft:behavior.look_at_player": dict(priority=7, look_distance=8, probability=.1)} if walk else {}),
+                    "minecraft:interact": dict(interactions=[dict(on_interact=dict(filters=dict(all_of=[dict(test="is_family", subject="other", value="player"), held]), event="rw:fed", target="self"), use_item=True, swing=True, play_sounds="eat", interact_text="action.interact.feed", cooldown=.5)])}
+
+
+def eggs():
+    """an egg on the ground: it cannot burn, break or vanish. rw:warm 0 lies free, 1 to 3 is being hatched"""
+    for id in EGGS:
+        n = "egg_" + id; r = prop(n); w(f"{RP}/models/entity/rw/{n}.geo.json", {"format_version": "1.12.0", "minecraft:geometry": [geometry(r)]})
+        wob = "math.max(0, math.sin(v.t * (90 + 50 * v.s))) * v.s"; b = dict(root=dict(position=[0, "v.s < 0.5 ? 5 + math.sin(q.life_time * 110) * 1.6 : 0", 0], rotation=[0, "v.s < 0.5 ? q.life_time * 40 : 0", 0]), body=dict(rotation=[f"{wob} * 2.2 * math.sin(v.t * 900)", 0, f"{wob} * 4.4 * math.cos(v.t * 760)"], scale=["v.p * (1 + math.sin(v.t * 140) * 0.012)", "v.p * (1 - math.sin(v.t * 140) * 0.012)", "v.p * (1 + math.sin(v.t * 140) * 0.012)"]))
+        for i in (1, 2, 3): b[f"k{i}"] = dict(scale=f"v.s > {i - .5 if i > 1 else 1.5 if 0 else .9} ? 1 : 0" if i == 1 else f"v.s > {i - .1:.1f} ? 1 : 0")
+        w(f"{RP}/animations/rw/{n}.animation.json", {"format_version": "1.8.0", "animations": {f"animation.rw.{n}": dict(loop=True, bones=b)}})
+        w(f"{RP}/entity/rw/{n}.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": dict(identifier=f"rw:{n}", materials=dict(default="entity_emissive_alpha"), textures=dict(default=f"textures/entity/rw/{n}"), geometry=dict(default=f"geometry.rw.{n}"), animations=dict(go=f"animation.rw.{n}"), scripts=dict(initialize=["v.t = 0;", "v.s = 0;", "v.p = 0.3;"], pre_animation=["v.t = q.life_time;", "v.s = q.property('rw:warm');", "v.p = math.min(1, 0.3 + q.life_time * 2.5);"], animate=["go"]), render_controllers=["controller.render.rw"])}})
+        w(f"{BP}/entities/{n}.json", {"format_version": "1.20.80", "minecraft:entity": dict(description=dict(identifier=f"rw:{n}", is_spawnable=False, is_summonable=True, is_experimental=False, properties={"rw:warm": dict(type="int", range=[0, 3], default=0, client_sync=True)}), components={"minecraft:collision_box": dict(width=.8, height=1), "minecraft:physics": {}, "minecraft:persistent": {}, "minecraft:fire_immune": {}, "minecraft:pushable": dict(is_pushable=False, is_pushable_by_piston=False), "minecraft:knockback_resistance": dict(value=1), "minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)]), "minecraft:type_family": dict(family=["rw_egg", "inanimate"]), "minecraft:breathable": dict(breathes_water=True, breathes_lava=True, suffocate_time=0, total_supply=15), "minecraft:health": dict(value=20, max=20)})})
+
+
 def tame():
     """beaten bosses and dragons that follow you: the same body, smaller, on your side"""
     for id, k in PET.items():
-        c = json.load(open(f"{RP}/entity/rw/{id}.entity.json")); d = c["minecraft:client_entity"]["description"]; d["identifier"] = f"rw:pet_{id}"; d.pop("spawn_egg"); d["scripts"]["scale"] = f(k); w(f"{RP}/entity/rw/pet_{id}.entity.json", c)
+        c = json.load(open(f"{RP}/entity/rw/{id}.entity.json")); d = c["minecraft:client_entity"]["description"]; d["identifier"] = f"rw:pet_{id}"; d.pop("spawn_egg"); d["scripts"]["scale"] = f(k)
         b = json.load(open(f"{BP}/entities/{id}.json")); e = b["minecraft:entity"]; e["description"].update(identifier=f"rw:pet_{id}", is_spawnable=False); s = S[id]; C = e["components"]; G = e["component_groups"]; walk = s["body"] == "walk"; hp = round(s["hp"] * .4)
         safe = [dict(on_damage=dict(filters=dict(test="is_family", subject="other", value="player")), deals_damage=False), dict(cause="fall", deals_damage=False), dict(cause="suffocation", deals_damage=False), dict(cause="drowning", deals_damage=False), dict(cause="contact", deals_damage=False)]
         fatal = dict(on_damage=dict(filters=dict(test="has_damage", value="fatal"), event="rw:dying", target="self"), deals_damage=False)
         C.update({"minecraft:type_family": dict(family=["rw_pet", "mob"]), "minecraft:collision_box": dict(width=round(s["w"] * k, 2), height=round(s["h"] * k, 2)), "minecraft:health": dict(value=hp, max=hp), "minecraft:movement": dict(value=.3 if walk else .05), "minecraft:pushable": dict(is_pushable=True, is_pushable_by_piston=True), "minecraft:damage_sensor": dict(triggers=safe + [fatal]),
                   "minecraft:knockback_resistance": dict(value=.7), "minecraft:follow_range": dict(value=20, max=20), "minecraft:fire_immune": {}, "minecraft:tameable": dict(probability=0.0, tame_items="rw:bond_flute", tame_event=dict(event="rw:tamed", target="self"))})
         foes = [dict(filters=dict(all_of=[dict(test="is_family", subject="other", value="monster"), dict(test="is_family", subject="other", operator="!=", value="rw_pet")]), max_dist=16)]
+        if id in EGGS: young(id, k, d, C, G, walk)
+        w(f"{RP}/entity/rw/pet_{id}.entity.json", c)
         G.pop("rw:bar"); G["rw:move"] = {"minecraft:movement": C["minecraft:movement"]}; G["rw:mortal"] = {"minecraft:damage_sensor": C["minecraft:damage_sensor"]}
         G["rw:brain"] = {**({"minecraft:behavior.float": dict(priority=0)} if walk else {}), "minecraft:behavior.nearest_attackable_target": dict(priority=2, must_see=True, reselect_targets=True, within_radius=16, entity_types=foes)}
         G["rw:mine"] = {"minecraft:is_tamed": {}, **({"minecraft:behavior.follow_owner": dict(priority=4, speed_multiplier=1.25, start_distance=7, stop_distance=3)} if walk else {})}
         if walk: G["rw:chase"]["minecraft:behavior.random_stroll"] = dict(priority=6, speed_multiplier=.6, interval=160)
         E = e["events"]; E["minecraft:entity_spawned"] = dict(add=dict(component_groups=["rw:brain", "rw:chase"])); E["rw:tamed"] = dict(add=dict(component_groups=["rw:mine"])); E["rw:dying"] = dict(remove=dict(component_groups=["rw:mortal"]), add=dict(component_groups=["rw:shield"]))
+        if id in EGGS:
+            e["description"]["properties"]["rw:grow"] = dict(type="int", range=[0, 10], default=10, client_sync=True)
+            E["rw:young"] = dict(remove=dict(component_groups=["rw:brain", "rw:chase", "rw:mortal"]), add=dict(component_groups=["rw:baby"])); E["rw:grown"] = dict(remove=dict(component_groups=["rw:baby"]), add=dict(component_groups=["rw:big", "rw:mortal", "rw:brain", "rw:chase"])); E["rw:fed"] = {}
         w(f"{BP}/entities/pet_{id}.json", b)
     # the rune orb in flight
     id = "bolt_orb"; r = prop(id); r["size"] = [1.5, 1.5]; w(f"{RP}/models/entity/rw/{id}.geo.json", {"format_version": "1.12.0", "minecraft:geometry": [geometry(r)]})
@@ -283,9 +314,9 @@ def tame():
 
 
 if __name__ == "__main__":
-    LIST = {i: creature(i) for i in S}; bolts(); hazards(); pets(); tame()
+    LIST = {i: creature(i) for i in S}; bolts(); hazards(); pets(); tame(); eggs()
     w(f"{RP}/render_controllers/rw.json", {"format_version": "1.8.0", "render_controllers": {"controller.render.rw": dict(geometry="Geometry.default", materials=[{"*": "Material.default"}], textures=["Texture.default"])}})
     # what the scripts need to know: clip order, lengths and hit frames, and the creatures' numbers
-    data = {i: dict(clips={c: [n + 1, round(BAKED[i][c]["clen"] * 20), [max(1, round(h * 20)) for h in BAKED[i][c]["hits"]]] for n, c in enumerate(LIST[i])}, **{k: S[i][k] for k in ("realm", "w", "h", "hp", "dmg", "speed", "xp", "voice", "pitch", "body") if k in S[i]}, keep=S[i].get("keep", 0), hover=S[i].get("hover", 0), boss=bool(S[i].get("boss")), **({"lie": S[i]["lie"]} if "lie" in S[i] else {}), **({"pet": PET[i]} if i in PET else {}), **({"dragon": True} if S[i].get("dragon") else {})) for i in S}
+    data = {i: dict(clips={c: [n + 1, round(BAKED[i][c]["clen"] * 20), [max(1, round(h * 20)) for h in BAKED[i][c]["hits"]]] for n, c in enumerate(LIST[i])}, **{k: S[i][k] for k in ("realm", "w", "h", "hp", "dmg", "speed", "xp", "voice", "pitch", "body") if k in S[i]}, keep=S[i].get("keep", 0), hover=S[i].get("hover", 0), boss=bool(S[i].get("boss")), **({"lie": S[i]["lie"]} if "lie" in S[i] else {}), **({"pet": PET[i]} if i in PET else {}), **({"dragon": True} if S[i].get("dragon") else {}), **({"egg": True} if i in EGGS else {})) for i in S}
     os.makedirs(f"{BP}/scripts", exist_ok=True); open(f"{BP}/scripts/data.js", "w").write("// made by gen/bedrock.py\nexport const DATA = " + json.dumps(data, separators=(",", ":")) + ";\n")
     print("creatures", len(LIST))

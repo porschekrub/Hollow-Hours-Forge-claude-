@@ -14,14 +14,14 @@ const alive = (e) => ok(e) && (e.getComponent("minecraft:health")?.currentValue 
 /** whom a creature may hurt. A wild one: players and their pets. A pet: monsters, never a player, a pet or an animal */
 export function isFoe(m, e) {
   if (!ok(e)) return false;
-  if (!m?.pet) return e.typeId === "minecraft:player" || pets.has(e.id);
+  if (!m?.pet) return e.typeId === "minecraft:player" || (pets.has(e.id) && !pets.get(e.id).young);
   const k = mobs.get(e.id);
   return e.typeId !== "minecraft:player" && !pets.has(e.id) && k?.dead === undefined && !k?.fallen && !k?.asleep && quiet(() => e.matches({ families: ["monster"], excludeFamilies: ["rw_pet"] })) === true;
 }
 export function foes(m, at, r) {
   if (m?.pet) { try { return m.dim.getEntities({ location: at, maxDistance: r, families: ["monster"], excludeFamilies: ["rw_pet"] }).filter((e) => isFoe(m, e)); } catch { return []; } }
   const out = near(m.dim, at, r);
-  for (const k of pets.values()) if (alive(k.e) && k.dim.id === m.dim.id && V.dist(pos(k), at) <= r) out.push(k.e);
+  for (const k of pets.values()) if (!k.young && alive(k.e) && k.dim.id === m.dim.id && V.dist(pos(k), at) <= r) out.push(k.e);
   return out;
 }
 export const setMoves = (m) => { MOVES = m; };
@@ -232,7 +232,7 @@ function findTarget(m) {
 }
 /** a pet goes for what its owner is fighting, then for whatever comes too close to the owner */
 function petTarget(m) {
-  const o = m.owner; if (!ok(o)) return void (m.tgt = undefined);
+  const o = m.owner; if (!ok(o) || m.young) return void (m.tgt = undefined);
   const good = (e) => alive(e) && isFoe(m, e) && e.dimension.id === m.dim.id && V.dist(e.location, o.location) < 22;
   if (good(m.want)) { m.tgt = m.want; return; } m.want = undefined;
   if (good(m.tgt)) return;
@@ -367,7 +367,7 @@ function die(m) {
   for (const f of hooks.death) quiet(() => f(m, last));
 }
 function finish(m) {
-  if (m.d.boss) { // the spoils now; the body stays, so it can be bound
+  if (m.d.boss && !m.d.egg) { // the spoils now; the body stays, so it can be bound
     m.fallen = LIE; quiet(() => m.e.setDynamicProperty("rw:fallen", true)); const at = { ...pos(m) }; if (m.d.lie) at.y -= m.d.lie - 0.4;
     fx(m.dim, "ring", V.up(at, 0.2), m.d.realm, 6); for (const f of hooks.boss) quiet(() => f(m, at)); return;
   }

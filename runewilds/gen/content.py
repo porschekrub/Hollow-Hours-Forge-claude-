@@ -3,7 +3,7 @@ import json, math, os, subprocess, sys
 import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from spec import S, MOBS, BOSSES
+from spec import S, MOBS, BOSSES, EGGS
 import icons
 BP, RP = f"{HERE}/../addon/BP", f"{HERE}/../addon/RP"
 def w(p, o):
@@ -37,6 +37,7 @@ item("rift_horn", {"minecraft:max_stack_size": 16, "minecraft:rarity": "rare", *
 item("rift_key", {"minecraft:max_stack_size": 1, "minecraft:glint": True, "minecraft:rarity": "epic", **use}, "equipment")
 item("soul_orb", {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "rare", **use}); item("bond_flute", {"minecraft:max_stack_size": 1, "minecraft:rarity": "rare", **use}, "equipment")
 for i in ("grave_bell", "storm_pearl"): item(i, {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "epic", **use})
+for i in EGGS: item("dragon_egg_" + i, {"minecraft:max_stack_size": 1, "minecraft:glint": False, "minecraft:rarity": "epic", "minecraft:should_despawn": False, "minecraft:fire_resistant": True, **use})
 for i in ("stag_charm", "wyvern_whistle"): item(i, {"minecraft:max_stack_size": 1, "minecraft:rarity": "epic" if i[0] == "w" else "rare", **use}, "equipment")
 for part, slot, prot, dur, es in (("helmet", "head", 3, 420, "armor_head"), ("chestplate", "chest", 8, 600, "armor_torso"), ("leggings", "legs", 6, 560, "armor_legs"), ("boots", "feet", 3, 480, "armor_feet")):
     item(f"runeguard_{part}", {"minecraft:max_stack_size": 1, "minecraft:wearable": {"slot": f"slot.armor.{slot}", "protection": prot}, "minecraft:durability": {"max_durability": dur}, "minecraft:enchantable": {"slot": es, "value": 15}, "minecraft:rarity": "rare", "minecraft:repairable": {"repair_items": [{"items": ["rw:essence_deep", "rw:essence_star"], "repair_amount": 120}]}}, "equipment")
