@@ -31,7 +31,7 @@ const T = {
         start(m, v.c); m.gcd = 9999;
         const len = m.clip[1] + 34;
         let info = "";
-        while (t++ < len && ok(e)) { if (m.act && (m.clip[2].includes(m.t + 1) || m.air === 5)) { const d = V.sub(p.location, e.location), a = Math.round(((V.toYaw(d) - e.getRotation().y + 540) % 360) - 180); info += ` t${m.t} far ${(Math.hypot(d.x, d.z) - m.d.w / 2 - 0.3).toFixed(1)} turn ${a} dy ${d.y.toFixed(1)}`; } await wait(1); m.gcd = 9999; h.setCurrentValue(h.effectiveMax); }
+        while (t++ < len && ok(e)) { if (m.act && (m.clip[2].includes(m.t + 1) || (m.leap && m.lt === 5))) { const d = V.sub(p.location, e.location), a = Math.round(((V.toYaw(d) - e.getRotation().y + 540) % 360) - 180); info += ` t${m.t} far ${(Math.hypot(d.x, d.z) - m.d.w / 2 - 0.3).toFixed(1)} turn ${a} dy ${d.y.toFixed(1)}`; } await wait(1); m.gcd = 9999; h.setCurrentValue(h.effectiveMax); }
         if (m.act) bad.push(id + ":" + v.c + " never ended");
         how.set(id + ":" + v.c, Math.round(hits)); if (!hits && !v.shield && !["howl", "sleep", "blink", "rift", "roar", "lure"].includes(v.c)) none.push(id + ":" + v.c + info);
         p.teleport(base); p.extinguishFire();

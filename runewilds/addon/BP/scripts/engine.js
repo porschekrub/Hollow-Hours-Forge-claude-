@@ -265,10 +265,11 @@ function step(m) {
   if (!m.awake) return;
   if (m.elite && m.n % 6 === 0) fx(m.dim, "wisp", V.up(pos(m), rnd(0.2, m.d.h)), m.n % 12 ? m.d.realm : "gold", m.d.w * 1.3);
   if (m.d.boss && m.n % 40 === 0) music(m);
+  if (m.leap && m.leap(m, ++m.lt)) m.leap = undefined;
   if (m.act) {
     m.t++;
     const c = m.clip, mv = m.mv;
-    if (m.t < m.hit1 - 2 && !mv.noface && m.d.body !== "fly" && m.d.body !== "float") face(m, mv.turn ?? 9);
+    if (m.t < m.hit1 - 2 && !mv.noface && m.d.body !== "fly" && m.d.body !== "float") face(m, mv.turn ?? 11);
     const i = c[2].indexOf(m.t);
     if (i >= 0 && mv.hit) mv.hit(m, i);
     if (mv.tick) mv.tick(m, m.t);

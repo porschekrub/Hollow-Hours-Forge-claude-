@@ -5,7 +5,15 @@ import { mobs, setMoves, start, stop, pos, eye, facing, arc, ring, quake, front,
 
 const T = (m) => m.tgt;
 const swing = (c, r, cd, deg, dmg, o = {}) => ({ c, r: [0, r], cd, hit: (m) => { const f = V.up(front(m, m.d.w * 0.5 + r * 0.5), m.d.h * 0.45); fx(m.dim, "slash", f, m.d.realm, r * 0.55, { a: m.e.getRotation().y }); return arc(m, r + 0.5, deg, dmg, o); }, ...o.x });
-const leap = (c, a, b, cd, k, up, dmg, o = {}) => ({ c, r: [a, b], cd, hit: (m) => { const d = ok(T(m)) ? V.flat(pos(m), T(m).location) : 4; dash(m, Math.min(k, d * 0.17), up); m.air = 14; }, tick: (m) => { if (m.air > 0) { m.air--; if (m.air < 11 && arc(m, 1.2, 160, dmg, { mute: true, ...o }).length) { m.air = 0; sfx(m.dim, "game.player.attack.strong", pos(m), 1, 0.9); if (o.boom) quake(m, pos(m), o.boom); } else if (o.boom && m.air < 9 && m.e.isOnGround) { m.air = 0; quake(m, pos(m), o.boom); ring(m, pos(m), o.boom, dmg * 0.7, { up: 0.5, kb: 0.6 }); } } } });
+/** jump at the target; it hurts whoever it touches on the way, and a heavy one shakes the ground where it lands */
+const leap = (c, a, b, cd, k, up, dmg, o = {}) => ({ c, r: [a, b], cd, hit: (m) => {
+  const d = ok(T(m)) ? V.flat(pos(m), T(m).location) : 4; dash(m, Math.min(k, d * 0.15 + 0.1), up); m.lt = 0; let hit = false;
+  m.leap = (m, t) => {
+    if (!hit && t > 1 && !(o.boom && t < 6) && arc(m, 0.9, 360, dmg, { mute: true, ...o }).length) { hit = true; sfx(m.dim, "game.player.attack.strong", pos(m), 1, 0.9); quiet(() => { const v = m.e.getVelocity(); m.e.applyImpulse({ x: -v.x * 0.7, y: 0, z: -v.z * 0.7 }); }); if (!o.boom) return true; }
+    if (t > 4 && m.e.isOnGround) { if (o.boom) { quake(m, pos(m), o.boom); if (!hit) ring(m, pos(m), o.boom, dmg * 0.75, { up: 0.5, kb: 0.6 }); } return true; }
+    return t > (o.boom ? 44 : 16);
+  };
+} });
 const slam = (c, r, cd, R, dmg, o = {}) => ({ c, r: [0, r], cd, hit: (m) => { const a = front(m, o.f ?? m.d.w * 0.5 + 0.8); quake(m, a, R); ring(m, a, R, dmg, { up: 0.55, kb: 0.7, ...o }); if (o.also) o.also(m, a); } });
 const cloud = (c, a, b, cd, R, dmg, eff, col) => ({ c, r: [a, b], cd, hit: (m) => { fx(m.dim, "cloud", V.up(pos(m), m.d.h * 0.5), col, R); sfx(m.dim, "random.fizz", pos(m), 0.8, 0.6); ring(m, pos(m), R, dmg, { eff, h: 5 }); } });
 const bolt = (c, a, b, cd, kind, o = {}) => ({ c, r: [a, b], cd, hit: (m) => { for (let i = 0; i < (o.n ?? 1); i++) shoot(m, kind, o); }, ...o.x });
