@@ -13,6 +13,7 @@ export function ride(p) { const m = mine(p), s = m && seat(m); if (!s || m.young
 hooks.ride = ride;
 world.afterEvents.dataDrivenEntityTrigger.subscribe((ev) => { if (ev.eventId !== "rw:up") return; const m = pets.get(ev.entity.id), p = m?.owner; if (m && !m.rider && ok(p) && !p.isSneaking && !ridden(p)) later(1, () => ok(p) && ok(m.e) && !ridden(p) && ride(p)); });
 
+const view = (p) => globalThis.RW_STEER?.f ?? p.getViewDirection(); // the tests look for a player that can't
 // ---- nobody falls to their death from a dragon
 const falling = new Map();
 export const soft = (p) => { if (ok(p)) falling.set(p.id, { p, t: 0 }); };
@@ -34,11 +35,12 @@ system.runInterval(() => {
     if (p && p.id !== m.pid) { quiet(() => seat(m).ejectRider(p)); bar(p, "rw.ride.mine"); soft(p); continue; }
     if (!p) { if (m.rider) land(m); continue; }
     if (!m.rider) mount(m, p);
-    quiet(() => { const o = globalThis.RW_STEER, mv = o ?? p.inputInfo.getMovementVector(); steer(m.e, p, mv, o ? !!o.climb : p.inputInfo.getButtonState(InputButton.Jump) === ButtonState.Pressed); });
+    quiet(() => { const o = globalThis.RW_STEER, mv = o ?? p.inputInfo.getMovementVector(); steer(m.e, p, mv, o ? !!o.climb : p.inputInfo.getButtonState(InputButton.Jump) === ButtonState.Pressed, view(p)); });
     if (system.currentTick % 6 === 0) fx(m.dim, "wisp", V.up(pos(m), 0.4), m.d.realm, 1.6);
   }
 }, 1);
 // sent home, worn out or left behind in mid-air
+hooks.off = land;
 world.afterEvents.entityRemove.subscribe((ev) => { for (const m of pets.values()) if (m.rider && !ok(m.e)) land(m); });
 
 // ---- breath
@@ -46,7 +48,7 @@ const BREATH = { vythra: ["venom", "venom", [["poison", 5, 1]]], ossuron: ["brea
 export function breath(m) {
   const p = m.rider, b = BREATH[m.id]; if (!p || !b || (m.blew ?? 0) > system.currentTick) return false;
   const c = DATA[m.id].clips[b[0]]; m.blew = system.currentTick + 60; quiet(() => m.e.setProperty("rw:act", c[0])); later(c[1], () => ok(m.e) && !m.act && m.e.setProperty("rw:act", 0)); voice(m, "big");
-  for (let i = 0; i < 3; i++) later(c[2][0] + i * 6, () => { if (m.rider !== p || !ok(p) || !ok(m.e)) return; const f = p.getViewDirection(); fx(m.dim, "glint", V.add(p.getHeadLocation(), V.mul(f, 3)), m.d.realm, 2); shoot({ e: p, d: undefined, dim: p.dimension, player: p }, b[1], { from: V.add(p.getHeadLocation(), V.mul(f, 3.4)), dir: f, speed: 1.9, dmg: 13, blast: 3, eff: b[2], fire: m.id === "ignarok" ? 5 : undefined, col: m.d.realm, life: 60 }); });
+  for (let i = 0; i < 3; i++) later(c[2][0] + i * 6, () => { if (m.rider !== p || !ok(p) || !ok(m.e)) return; const f = view(p); fx(m.dim, "glint", V.add(p.getHeadLocation(), V.mul(f, 3)), m.d.realm, 2); shoot({ e: p, d: undefined, dim: p.dimension, player: p }, b[1], { from: V.add(p.getHeadLocation(), V.mul(f, 3.4)), dir: f, speed: 1.9, dmg: 13, blast: 3, eff: b[2], fire: m.id === "ignarok" ? 5 : undefined, col: m.d.realm, life: 60 }); });
   sfx(m.dim, "mob.enderdragon.growl", pos(m), 0.8, 1.3); return true;
 }
 hooks.breath = breath;

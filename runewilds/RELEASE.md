@@ -1,4 +1,8 @@
-# Runewilds 1.2.2 (Minecraft Bedrock)
+# Runewilds 1.3.0 (Minecraft Bedrock)
+
+**ใหม่ใน 1.3.0:** ขี่มังกรที่เลี้ยงจนโตแล้วได้ทั้ง 5 ตัว รวมตัวที่เลี้ยงไว้ก่อนหน้านี้ด้วย แตะตัวมันเพื่อขึ้นขี่ หรือใช้ Bond Flute แล้วเลือก Ride จากนั้นเดินหน้าแล้วมองไปทางที่อยากบิน กดกระโดดค้างเพื่อขึ้น มองลงเพื่อลงจอด ใช้ Bond Flute ตอนขี่เพื่อพ่นไฟ ย่อตัวเพื่อลง ลงกลางอากาศก็ไม่เจ็บ ติดตั้งทับของเดิมได้เลย
+
+**New in 1.3.0:** all five dragons carry you once they are grown, those raised in earlier versions included. Touch the dragon to get on, or use the Bond Flute and choose Ride. Move forward and look where you want to fly, hold jump to climb, look down to land. Use the Bond Flute in the saddle to breathe. Sneak to get off: you float down safely. It installs over the older versions.
 
 **ใหม่ใน 1.2.2:** กลางวันมอนสเตอร์เกิดน้อยลงประมาณ 70% ตัวที่ค้างมาจากกลางคืนก็ค่อยๆ หายไปตอนเช้า ส่วนกลางคืน ในถ้ำ เนเธอร์ แดนลอยฟ้า และตัวที่เฝ้าสถานที่ยังเหมือนเดิม ติดตั้งทับของเดิมได้เลย
 

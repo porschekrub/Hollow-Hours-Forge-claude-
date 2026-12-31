@@ -26,12 +26,12 @@ function fire(p, e) {
   const c = DATA.ashwing.clips.fireball; quiet(() => e.setProperty("rw:act", c[0])); later(c[1], () => ok(e) && e.setProperty("rw:act", 0));
   later(c[2][0] - 5, () => { if (!ok(p) || !ok(e)) return; const f = p.getViewDirection(); shoot({ e: p, d: undefined, dim: p.dimension, player: p }, "fire", { from: V.add(p.getHeadLocation(), V.mul(f, 2.6)), dir: f, speed: 1.9, dmg: 16, blast: 3, fire: 5, col: "ember", life: 60 }); });
 }
-export function steer(e, p, mv, climb) {
-  const f = p.getViewDirection(), l = Math.hypot(f.x, f.z) || 1, v = e.getVelocity(), sp = 1.5;
+export function steer(e, p, mv, climb, f = p.getViewDirection()) {
+  const l = Math.hypot(f.x, f.z) || 1, v = e.getVelocity(), sp = 1.5;
   const want = { x: f.x * mv.y * sp + (f.z / l) * mv.x * 0.7, y: f.y * mv.y * sp + (climb ? 0.75 : 0) - (Math.abs(mv.y) < 0.1 && !climb ? 0.02 : 0), z: f.z * mv.y * sp - (f.x / l) * mv.x * 0.7 };
   if (!mv.x && !mv.y && !climb) { const h = Math.hypot(v.x, v.z); if (h < 0.01 && Math.abs(v.y) < 0.03) return; } // nothing asked: it hangs in the air
   e.applyImpulse({ x: (want.x - v.x) * 0.16, y: (want.y - v.y) * 0.16, z: (want.z - v.z) * 0.16 });
-  const c = e.getRotation().y, d = wrap(p.getRotation().y - c); if (Math.abs(d) > 1) e.setRotation({ x: 0, y: c + clamp(d * 0.3, -14, 14) });
+  const c = e.getRotation().y, d = wrap(V.toYaw(f) - c); if (Math.abs(d) > 1) e.setRotation({ x: 0, y: c + clamp(d * 0.3, -14, 14) });
 }
 system.runInterval(() => {
   for (const [id, k] of flights) {

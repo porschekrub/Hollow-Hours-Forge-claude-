@@ -104,7 +104,7 @@ export function home(p, quietly) {
   if (m && !quietly) sfx(p.dimension, "block.enchanting_table.use", p.location, 1, 0.7);
   return !!m;
 }
-function gone(m) { mobs.delete(m.e.id); pets.delete(m.e.id); if (!ok(m.e)) return; fx(m.dim, "burst", V.up(pos(m), 0.8), m.d.realm, 2.4); quiet(() => m.e.remove()); }
+function gone(m) { if (m.rider) hooks.off?.(m); mobs.delete(m.e.id); pets.delete(m.e.id); if (!ok(m.e)) return; fx(m.dim, "burst", V.up(pos(m), 0.8), m.d.realm, 2.4); quiet(() => m.e.remove()); }
 hooks.faint = (m) => {
   if (m.fainted) return; m.fainted = true; const p = m.owner;
   if (ok(p)) { const r = roster(p); r.ids[m.id] = now() + REST; r.out = null; save(p, r); bar(p, mix(name(m.id), " ", tr("rw.pet.faint"))); sfx(m.dim, "random.fizz", pos(m), 1, 0.7); }
