@@ -1,0 +1,11 @@
+errors: 3
+[2026-12-31 11:13:13:230 ERROR] [BiomeRegistry] minecraft:replace_biomes | No biome found with name: 'savanna'
+[2026-12-31 11:13:13:230 ERROR] [BiomeRegistry] minecraft:replace_biomes | No biome found with name: 'taiga'
+[2026-12-31 11:13:13:230 ERROR] [BiomeRegistry] minecraft:replace_biomes | No biome found with name: 'birch_forest'
+
+warnings: 0
+
+failed steps:
+
+tests:
+[2026-12-31 11:14:05:577 WARN] [Scripting] [test] PASS probe dim rw:isles {"max":256,"min":0} | at rw:isles | block minecraft:stone biome rw:va | {"minecraft:river/sand":4,"minecraft:river/dirt":3,"minecraft:forest/grass_block":10,"minecraft:river/gravel":2,"minecraft:forest/dirt":3,"minecraft:river/clay":2,"minecraft:forest/sand":1,"x":75,"minecraft:cold_ocean/sand":4,"minecraft:cold_ocean/dirt":4,"minecraft:cold_ocean/clay":2,"minecraft:cold_ocean/gravel":13,"minecraft:deep_cold_ocean/gravel":26,"minecraft:cold_ocean/deepslate":1}
