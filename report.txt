@@ -1,0 +1,9 @@
+errors: 0
+
+warnings: 0
+
+failed steps:
+
+tests:
+[2026-12-31 16:54:34:602 WARN] [Scripting] [test] PASS ride ignarok: seat 1.14, climbed 20.4, flew 35 in 2 s, husk 9 of 20, landed at 0.0, got off at 25, husks after 0 of 60 | vythra: seat 0.86, climbed 20.6, flew 35 in 2 s, husk 11 of 20, landed at 0.0, got off at 25, husks after 46 of 60 | ossuron: seat 1.00, climbed 20.4, flew 35 in 2 s, husk 10 of 20, landed at 0.0, got off at 25, husks after 43 of 60 | tempesta: seat 1.17, climbed 21.1, flew 35 in 2 s, husk 11 of 20, landed at 0.0, got off at 25, husks after 31 of 60 | aurelwyn: seat 1.12, climbed 22.7, flew 35 in 2 s, husk 13 of 20, landed at 0.0, got off at 25, husks after 32 of 60 
+[2026-12-31 16:55:37:452 WARN] [Scripting] [test] PASS drops 10 times 
