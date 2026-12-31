@@ -182,10 +182,11 @@ const T = {
   /** every place can be built, with no block name the game does not know */
   async sites(p, dim) {
     const out = [], bad = []; globalThis.RW_BAD = new Set(); p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
+    for (let y = -60; y < -45; y += 5) dim.runCommand(`fill -72 ${y} -72 -8 ${y + 4} -8 dirt`); // room for the crypt
     for (const kind of Object.keys(KINDS)) {
       const s = { key: "rw:t" + kind, kind, r: KINDS[kind].r, realm: KINDS[kind].realm, x: -40, z: -40, cx: 0, cz: 0 }, got = await new Promise((done) => { const a = build(dim, s, done); if (!a) done(a); });
       if (!got) { bad.push(kind + " not built"); continue; } await wait(4);
-      let blocks = 0, chests = 0; for (let x = -24; x <= 24; x += 1) for (let z = -24; z <= 24; z += 1) for (let y = kind === "graveyard" ? -9 : 1; y < 32; y += 1) { const b = dim.getBlock({ x: got.x + x, y: got.y + y, z: got.z + z }); if (b && !b.isAir) { blocks++; if (b.typeId === "minecraft:chest") chests++; } }
+      let blocks = 0, chests = 0; for (let x = -24; x <= 24; x += 1) for (let z = -24; z <= 24; z += 1) for (let y = kind === "graveyard" ? -8 : 1; y < 32; y += 1) { const b = dim.getBlock({ x: got.x + x, y: got.y + y, z: got.z + z }); if (b && !b.isAir) { blocks++; if (b.typeId === "minecraft:chest") chests++; } }
       const who = dim.getEntities({ families: ["rw"] }).length; out.push(`${kind} ${blocks} blocks ${chests} chests ${who} creatures`); if (blocks < 500 || !chests || who < 3) bad.push(kind);
       for (const e of [...dim.getEntities({ families: ["rw"] }), ...dim.getEntities({ type: "minecraft:item" })]) { mobs.delete(e.id); e.remove(); } forget(s);
       for (let x = -28; x < 28; x += 14) for (let z = -28; z < 28; z += 14) for (let y = 0; y < 60; y += 20) dim.runCommand(`fill ${got.x + x} ${got.y + 1 + y} ${got.z + z} ${got.x + x + 13} ${got.y + 20 + y} ${got.z + z + 13} air`);
@@ -207,9 +208,9 @@ const T = {
   /** new land: which biomes grow, and what lies on them */
   async biomes(p, dim) {
     const c = {}, g = {}, errs = new Set(); let seen = 0;
-    for (let i = 0; i < 16; i++) { const X = 600 + (i % 4) * 420, Z = 600 + Math.floor(i / 4) * 420; dim.runCommand(`tickingarea add circle ${X} 64 ${Z} 4 bb${i}`); let ready = false; for (let k = 0; k < 40 && !ready; k++) { await wait(5); try { ready = !!dim.getTopmostBlock({ x: X + 44, z: Z + 44 }) && !!dim.getTopmostBlock({ x: X - 44, z: Z - 44 }); } catch { /* loading */ } }
+    for (let i = 0; i < 16; i++) { const X = 600 + (i % 4) * 420, Z = 600 + Math.floor(i / 4) * 420; dim.runCommand(`tickingarea add circle ${X} 64 ${Z} 4 bb${i}`); let ready = false; for (let k = 0; k < 40 && !ready; k++) { await wait(5); try { ready = [[44, 44], [-44, -44], [44, -44], [-44, 44], [0, 0]].every(([a, b]) => { const t = dim.getTopmostBlock({ x: X + a, z: Z + b }); return t?.typeId && t.location.y < 310; }); } catch { /* loading */ } }
       for (let a = -40; a <= 40; a += 10) for (let b = -40; b <= 40; b += 10) { try { const t = dim.getTopmostBlock({ x: X + a, z: Z + b }); let n = "?"; try { n = dim.getBiome(t.location)?.id ?? "?"; } catch (e) { errs.add(String(e).slice(0, 80)); } seen++; c[n] = (c[n] ?? 0) + 1; if (n.startsWith("rw:") || n === "?") { const k = n + "/" + t.typeId.slice(10); g[k] = (g[k] ?? 0) + 1; } } catch { /* edge */ } } dim.runCommand(`tickingarea remove bb${i}`); }
-    const mine = Object.keys(c).filter((k) => k.startsWith("rw:")); say(mine.length >= 3 || c["?"], "biomes", `${[...errs]} ${seen} spots, mine ${mine.length}: ` + JSON.stringify(c) + " " + JSON.stringify(g));
+    const mine = Object.keys(c).filter((k) => k.startsWith("rw:")); say(mine.length >= 3, "biomes", `${[...errs].slice(0, 3)} ${seen} spots, mine ${mine.length}: ` + JSON.stringify(c) + " " + JSON.stringify(g));
   },
   /** how long one tick of the add-on takes with a crowd */
   async load(p, dim) {

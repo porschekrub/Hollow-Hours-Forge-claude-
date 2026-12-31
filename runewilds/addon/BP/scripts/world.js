@@ -208,7 +208,7 @@ export function build(dim, s, done) {
   return at;
 }
 export function forget(s) { world.setDynamicProperty(s.key, undefined); }
-const loaded = (dim, x, z, r) => { try { return [[-r, -r], [r, -r], [-r, r], [r, r], [0, 0]].every(([a, b]) => dim.getTopmostBlock({ x: x + a, z: z + b }) !== undefined); } catch { return false; } };
+const loaded = (dim, x, z, r) => { try { return [[-r, -r], [r, -r], [-r, r], [r, r], [0, 0]].every(([a, b]) => { const t = dim.getTopmostBlock({ x: x + a, z: z + b }); return t && t.typeId && t.location.y < dim.heightRange.max - 4; }); } catch { return false; } };
 let areas = 0, serial = 0;
 /** keeps a piece of land loaded while f works on it. At most two at a time: the game allows ten for everyone. */
 export function hold(dim, x, z, r, f, ready = () => loaded(dim, x, z, Math.min(r, 60))) {
