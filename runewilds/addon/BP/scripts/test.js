@@ -161,7 +161,7 @@ const T = {
     p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
     for (let i = 0; i < 36 && spots.length < want.length; i++) {
       const X = 600 + (i % 6) * 420, Z = 600 + Math.floor(i / 6) * 420, n = {}; let at, ready = false; dim.runCommand(`tickingarea add circle ${X} 64 ${Z} 4 cs${i}`);
-      for (let k = 0; k < 40 && !ready; k++) { await wait(5); ready = [[44, 44], [-44, -44], [44, -44], [-44, 44], [0, 0]].every(([a, b]) => { const t = quiet2(() => dim.getTopmostBlock({ x: X + a, z: Z + b })); return t?.typeId && t.location.y < 310; }); }
+      for (let k = 0; k < 40 && !ready; k++) { await wait(5); ready = [[44, 44], [-44, -44], [44, -44], [-44, 44], [0, 0]].every(([a, b]) => { return quiet2(() => { const t = dim.getTopmostBlock({ x: X + a, z: Z + b }); return t?.typeId && t.location.y < 310; }); }); }
       for (let a = -40; a <= 40; a += 10) for (let b = -40; b <= 40; b += 10) quiet2(() => { const t = dim.getTopmostBlock({ x: X + a, z: Z + b }), id = t.isLiquid ? "wet" : dim.getBiome(t.location).id.replace(/^\w+:/, ""); n[id] = (n[id] ?? 0) + 1; });
       const [id, c] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] ?? []; const k = want.findIndex((w) => !spots.some((q) => q.w === w) && w.split("|").includes(id)); if (k >= 0 && c > 48) { const g = surface(dim, X, Z); spots.push({ w: want[k], id, c, x: X + 0.5, y: g.location.y + 1, z: Z + 0.5 }); } dim.runCommand(`tickingarea remove cs${i}`);
     }
