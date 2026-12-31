@@ -7,6 +7,7 @@ import { V, ok, near } from "./util.js";
 import { WEAPONS, useWeapon, dodge, foes } from "./weapons.js";
 import { sanctum, shrine, nearest, build, forget, callBoss, rift } from "./world.js";
 import { REALMS, BOSS_OF, book } from "./loot.js";
+import { call, steer, ridden } from "./mounts.js";
 import { wayfind, eatHeart, openJournal } from "./journal.js";
 
 const say = (good, name, more = "") => (good ? console.warn : console.error)(`[test] ${good ? "PASS" : "FAIL"} ${name} ${more}`);
@@ -16,7 +17,7 @@ const wait = (n) => system.waitTicks(n);
 const T = {
   /** every creature: chases, uses every move, hurts, dies with its own ending, leaves nothing broken */
   async moves(p, dim, only) {
-    const base = { ...p.location }, bad = [], none = [];
+    const base = { ...p.location }, bad = [], none = []; console.warn("[test] INFO player at " + JSON.stringify(base));
     for (const id of only ? only.split(",") : Object.keys(DATA)) {
       const e = dim.spawnEntity("rw:" + id, V.add(base, { x: 5, y: 0.2, z: 0 })), m = adopt(e);
       m.tgt = p; m.gcd = 9999;
@@ -27,13 +28,13 @@ const T = {
         await wait(3); m.tgt = p; m.air = 0; m.hits = 0;
         const h = p.getComponent("minecraft:health"); h.setCurrentValue(h.effectiveMax);
         p.addEffect("health_boost", 9999, { amplifier: 20, showParticles: false }); p.addEffect("resistance", 200, { amplifier: 1, showParticles: false });
-        let t = 0; hits = 0;
+        let t = 0; hits = 0; globalThis.RW_LAND = [];
         start(m, v.c); m.gcd = 9999;
         const len = m.clip[1] + 34;
         let info = "";
         while (t++ < len && ok(e)) { if (m.act && (m.clip[2].includes(m.t + 1) || (m.leap && m.lt === 5))) { const d = V.sub(p.location, e.location), a = Math.round(((V.toYaw(d) - e.getRotation().y + 540) % 360) - 180); info += ` t${m.t} far ${(Math.hypot(d.x, d.z) - m.d.w / 2 - 0.3).toFixed(1)} turn ${a} dy ${d.y.toFixed(1)}`; } await wait(1); m.gcd = 9999; h.setCurrentValue(h.effectiveMax); }
         if (m.act) bad.push(id + ":" + v.c + " never ended");
-        how.set(id + ":" + v.c, Math.round(hits)); if (!hits && !v.shield && !["howl", "sleep", "blink", "rift", "roar", "lure"].includes(v.c)) none.push(id + ":" + v.c + info);
+        how.set(id + ":" + v.c, Math.round(hits)); if (!hits && !v.shield && !["howl", "sleep", "blink", "rift", "roar", "lure"].includes(v.c)) none.push(id + ":" + v.c + info + " " + globalThis.RW_LAND.join(" "));
         p.teleport(base); p.extinguishFire();
       }
       if (ok(e)) {
@@ -121,13 +122,21 @@ const T = {
   },
   async items(p, dim) {
     const bad = [], c = p.getComponent("minecraft:inventory").container;
-    for (const id of ["journal", "wayfinder", "rift_horn", "wild_heart", "altar", "runeguard_helmet", "runeguard_chestplate", "runeguard_leggings", "runeguard_boots", ...Object.keys(WEAPONS), ...[...REALMS, "star"].flatMap((r) => ["essence_" + r, "sigil_" + r]), ...REALMS.map((r) => "heart_" + r)]) { try { new ItemStack("rw:" + id, 1); } catch (e) { bad.push(id + " " + e); } }
+    for (const id of ["journal", "wayfinder", "rift_horn", "wild_heart", "altar", "stag_charm", "wyvern_whistle", "runeguard_helmet", "runeguard_chestplate", "runeguard_leggings", "runeguard_boots", ...Object.keys(WEAPONS), ...[...REALMS, "star"].flatMap((r) => ["essence_" + r, "sigil_" + r]), ...REALMS.map((r) => "heart_" + r)]) { try { new ItemStack("rw:" + id, 1); } catch (e) { bad.push(id + " " + e); } }
     const has = Array.from({ length: c.size }, (_, i) => c.getItem(i)?.typeId); if (!has.includes("rw:journal") || !has.includes("rw:wayfinder")) bad.push("no starter gifts " + has.filter(Boolean));
     for (const r of [...REALMS, "star"]) wayfind(p, r);
     const h0 = p.getComponent("minecraft:health").effectiveMax; eatHeart(p); await wait(5); const h1 = p.getComponent("minecraft:health").effectiveMax; if (h1 <= h0) bad.push(`heart ${h0} ${h1}`);
     if (!dodge(p)) bad.push("no dodge"); await wait(20);
     openJournal(p).catch((e) => console.error("[test] FAIL journal " + e));
     say(!bad.length, "items", bad.join(", "));
+  },
+  async mounts(p, dim) {
+    const bad = [], out = [], base = { ...p.location };
+    const s = call(p, "rw:stag_charm"); await wait(12); if (ridden(p)?.typeId !== "rw:pet_hollowstag") bad.push("not on the stag"); out.push("seat " + (p.location.y - s.location.y).toFixed(2));
+    quiet({ remove: () => s.getComponent("minecraft:rideable").ejectRider(p) }); await wait(3); if (call(p, "rw:stag_charm") !== "home") bad.push("stag stays");
+    const w = call(p, "rw:wyvern_whistle"); await wait(12); if (ridden(p)?.typeId !== "rw:pet_ashwing") bad.push("not on the wyvern"); out.push("seat " + (p.location.y - w.location.y).toFixed(2));
+    const a = { ...w.location }; p.setRotation({ x: -20, y: 0 }); for (let i = 0; i < 40; i++) { steer(w, p, { x: 0, y: 1 }, false); await wait(1); } const d = V.dist(a, w.location); out.push(`flew ${d.toFixed(1)} up ${(w.location.y - a.y).toFixed(1)}`); if (d < 8) bad.push("does not fly");
+    call(p, "rw:wyvern_whistle"); await wait(30); w.remove(); p.teleport(base); p.addEffect("slow_falling", 100); say(!bad.length, "mounts", out.join(" ") + " " + bad.join(", "));
   },
   async rift(p, dim) {
     p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false }); rift(p); let most = 0, t = 0, waves = 0, last = 0;

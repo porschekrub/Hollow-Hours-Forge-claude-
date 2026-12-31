@@ -244,8 +244,23 @@ def hazards():
         w(f"{BP}/entities/{id}.json", {"format_version": "1.20.80", "minecraft:entity": dict(description=dict(identifier=f"rw:{id}", is_spawnable=False, is_summonable=True, is_experimental=False, properties={"rw:tel": dict(type="int", range=[0, 60], default=20, client_sync=True)}), components={"minecraft:collision_box": dict(width=.1, height=.1), "minecraft:physics": dict(has_gravity=False, has_collision=False), "minecraft:pushable": dict(is_pushable=False, is_pushable_by_piston=False), "minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)]), "minecraft:type_family": dict(family=["rw_hazard"]), "minecraft:conditional_bandwidth_optimization": {}, "minecraft:timer": dict(looping=False, time=5, time_down_event=dict(event="rw:end")), "minecraft:health": dict(value=20)}, component_groups={"rw:gone": {"minecraft:instant_despawn": {}}}, events={"rw:end": dict(add=dict(component_groups=["rw:gone"]))})})
 
 
+def pets():
+    """the two creatures that carry you: same bodies, no temper"""
+    for id, hp, spd, seat, fly in (("hollowstag", 60, .36, [0, 1.36, .05], False), ("ashwing", 80, .05, [0, 1.26, -.05], True)):
+        c = json.load(open(f"{RP}/entity/rw/{id}.entity.json")); d = c["minecraft:client_entity"]["description"]; d["identifier"] = f"rw:pet_{id}"; d.pop("spawn_egg")
+        if fly: d["scripts"]["scale"] = "1.38"
+        w(f"{RP}/entity/rw/pet_{id}.entity.json", c); s = S[id]
+        comp = {"minecraft:type_family": dict(family=["rw_pet"]), "minecraft:collision_box": dict(width=s["w"], height=s["h"]), "minecraft:health": dict(value=hp, max=hp), "minecraft:movement": dict(value=spd), "minecraft:physics": dict(has_gravity=False, has_collision=True) if fly else {}, "minecraft:pushable": dict(is_pushable=True, is_pushable_by_piston=True),
+                "minecraft:nameable": {}, "minecraft:is_tamed": {}, "minecraft:is_saddled": {}, "minecraft:persistent": {}, "minecraft:movement.basic": {}, "minecraft:navigation.walk": dict(can_path_over_water=True), "minecraft:jump.static": {}, "minecraft:breathable": dict(total_supply=15, suffocate_time=0, breathes_water=True), "minecraft:knockback_resistance": dict(value=.8),
+                "minecraft:damage_sensor": dict(triggers=[dict(on_damage=dict(filters=dict(test="is_family", subject="other", value="player")), deals_damage=False), dict(cause="fall", deals_damage=False)]), "minecraft:conditional_bandwidth_optimization": {},
+                "minecraft:rideable": dict(seat_count=1, family_types=["player"], interact_text="action.interact.ride.horse", seats=[dict(position=seat)]), "minecraft:behavior.player_ride_tamed": dict(priority=0)}
+        if fly: comp["minecraft:fire_immune"] = {}
+        else: comp.update({"minecraft:input_ground_controlled": {}, "minecraft:can_power_jump": {}, "minecraft:horse.jump_strength": dict(value=1.0), "minecraft:variable_max_auto_step": dict(base_value=1.0625, controlled_value=1.5625), "minecraft:behavior.float": dict(priority=0), "minecraft:behavior.random_look_around": dict(priority=8)})
+        w(f"{BP}/entities/pet_{id}.json", {"format_version": "1.20.80", "minecraft:entity": dict(description=dict(identifier=f"rw:pet_{id}", is_spawnable=False, is_summonable=True, is_experimental=False, properties={"rw:act": dict(type="int", range=[0, 20], default=0, client_sync=True), "rw:asleep": dict(type="bool", default=False, client_sync=True)}), components=comp)})
+
+
 if __name__ == "__main__":
-    LIST = {i: creature(i) for i in S}; bolts(); hazards()
+    LIST = {i: creature(i) for i in S}; bolts(); hazards(); pets()
     w(f"{RP}/render_controllers/rw.json", {"format_version": "1.8.0", "render_controllers": {"controller.render.rw": dict(geometry="Geometry.default", materials=[{"*": "Material.default"}], textures=["Texture.default"])}})
     # what the scripts need to know: clip order, lengths and hit frames, and the creatures' numbers
     data = {i: dict(clips={c: [n + 1, round(BAKED[i][c]["clen"] * 20), [max(1, round(h * 20)) for h in BAKED[i][c]["hits"]]] for n, c in enumerate(LIST[i])}, **{k: S[i][k] for k in ("realm", "w", "h", "hp", "dmg", "speed", "xp", "voice", "pitch", "body") if k in S[i]}, keep=S[i].get("keep", 0), hover=S[i].get("hover", 0), boss=bool(S[i].get("boss"))) for i in S}

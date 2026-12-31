@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"rw:stag_charm"},"tags":["crafting_table"],"unlock":{"context":"AlwaysUnlocked"},"pattern":["ELE","LDL","ELE"],"key":{"E":{"item":"rw:essence_gloam"},"L":{"item":"minecraft:leather"},"D":{"item":"minecraft:gold_ingot"}},"result":{"item":"rw:stag_charm","count":1}}}

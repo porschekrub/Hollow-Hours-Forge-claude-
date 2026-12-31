@@ -133,6 +133,10 @@ def rift_horn(s):
     s.part("bone", cut(ell(0, -4, 13, 14), ell(-2.6, -9, 11, 12.6)), lambda x, y: .6 - (x + y) * .03, True); s.part("gold", poly((7, -9), (13, -11), (14, -6), (9, -4)), None, True); s.part("violet", poly((-8, 3), (-5, 7), (-3, 5), (-6, 1.4)), lambda x, y: .75, True); s.part("violet", poly((2, 9), (5, 8), (4, 4.4), (1.6, 5)), lambda x, y: .75, True); return s
 @icon
 def wild_heart(s): ALL["_"] = None; return heart("red", "gold")
+ALL["stag_charm"] = sigil("teal", lambda x, y: max(.95 - abs(abs(x) - 1.2 - max(0, -y) * .55) if -7.5 < y < 2 else -1, .9 - abs(y + 3.2 + (abs(x) - 5) * .5) if 3 < abs(x) < 7 else -1, ell(0, 3.4, 2.3, 3.4)(x, y)))
+def whistle():
+    s = Icon(); s.part("rock", poly((-12, 3), (5, -8), (11, -9), (12, -4), (7, -1), (-9, 9), (-13, 7)), lambda x, y: .6 - (x + y * 1.5) * .03, True); s.part("lava", poly((-6, 1.6), (3, -4.4), (4.4, -2), (-4.6, 4)), lambda x, y: .85 - abs(y) * .04, True); s.part("gold", poly((6, -9), (9, -9.6), (10.6, -3.6), (8, -2)), None, True); s.part("bone", poly((-13, 3), (-10, 1), (-7, 7), (-11, 9.6)), None, True); s.part("lava", ell(-1.5, 9, 2.6, 2.6), lambda x, y: .9, True); s.part("gold", lambda x, y: .8 - abs(math.hypot(x - 11, y - 3) - 4), lambda x, y: .7, True); return s
+ALL["wyvern_whistle"] = whistle()
 def armour(kind):
     s = Icon(); r, g, c = "dark", "gold", "teal"
     sh = lambda x, y: .6 - (x + y) * .035

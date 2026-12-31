@@ -21,3 +21,7 @@ scriptevent hhtest:respawn Steve
 wait 1
 scriptevent rw:test load
 expect 40 \[test\] (PASS|FAIL) load
+scriptevent hhtest:respawn Steve
+wait 1
+scriptevent rw:test mounts
+expect 30 \[test\] (PASS|FAIL) mounts

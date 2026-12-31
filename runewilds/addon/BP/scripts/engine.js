@@ -134,6 +134,7 @@ const SHOT = { ice: "random.glass", thorn: "random.bow", needle: "random.bow", v
 export const PLAYER_HIT = { fn: undefined };
 function land(k, at, victim) {
   const o = k.o;
+  if (globalThis.RW_LAND) globalThis.RW_LAND.push(`${k.kind} t${k.t} ${at.x.toFixed(1)},${at.y.toFixed(1)},${at.z.toFixed(1)} ${victim ? quiet(() => victim.typeId) : "-"}`);
   fx(k.dim, "burst", at, k.col, o.blast ? 1.8 : 0.9);
   sfx(k.dim, o.blast ? "random.explode" : k.kind === "ice" ? "random.glass" : "random.pop", at, o.blast ? 0.6 : 0.5, o.blast ? 1.5 : 1);
   if (o.onLand) quiet(() => o.onLand(at, victim));
