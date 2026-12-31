@@ -1,0 +1,58 @@
+16:50:49[Scripting][warning]-[hhtest] driver ready
+
+16:50:54[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":-60,"x":0}
+
+16:50:58[Scripting][warning]-[hhtest] spawned Bob id=-8589934582 at {"z":20,"y":-60,"x":20}
+
+16:51:38[Scripting][warning]-[hhtest] touched true
+
+16:51:38[Scripting][warning]-[hhtest] touch ok
+
+16:51:39[Scripting][warning]-[hhtest] touched true
+
+16:51:39[Scripting][warning]-[hhtest] touch ok
+
+16:51:47[Scripting][warning]-[hhtest] touched true
+
+16:51:47[Scripting][warning]-[hhtest] touch ok
+
+16:52:23[Scripting][warning]-[hhtest] touched true
+
+16:52:23[Scripting][warning]-[hhtest] touch ok
+
+16:52:24[Scripting][warning]-[hhtest] touched true
+
+16:52:24[Scripting][warning]-[hhtest] touch ok
+
+16:53:07[Scripting][warning]-[hhtest] touched true
+
+16:53:07[Scripting][warning]-[hhtest] touch ok
+
+16:53:08[Scripting][warning]-[hhtest] touched true
+
+16:53:08[Scripting][warning]-[hhtest] touch ok
+
+16:53:15[Scripting][warning]-[hhtest] touched true
+
+16:53:15[Scripting][warning]-[hhtest] touch ok
+
+16:53:51[Scripting][warning]-[hhtest] touched true
+
+16:53:51[Scripting][warning]-[hhtest] touch ok
+
+16:53:51[Scripting][warning]-[hhtest] touched true
+
+16:53:51[Scripting][warning]-[hhtest] touch ok
+
+16:54:34[Scripting][warning]-[hhtest] touched true
+
+16:54:34[Scripting][warning]-[hhtest] touch ok
+
+16:54:35[Scripting][warning]-[hhtest] touched true
+
+16:54:35[Scripting][warning]-[hhtest] touch ok
+
+16:54:41[Scripting][warning]-[test] PASS ride ignarok: seat 1.14, climbed 20.4, flew 35 in 2 s, husk 9 of 20, landed at 0.0, got off at 25, husks after 4 of 60 | vythra: seat 0.86, climbed 20.6, flew 35 in 2 s, husk 11 of 20, landed at 0.0, got off at 25, husks after 12 of 60 | ossuron: seat 1.00, climbed 20.4, flew 35 in 2 s, husk 10 of 20, landed at 0.0, got off at 25, husks after 23 of 60 | tempesta: seat 1.17, climbed 21.9, flew 35 in 2 s, husk 11 of 20, landed at 0.0, got off at 25, husks after 22 of 60 | aurelwyn: seat 1.12, climbed 23.0, flew 35 in 2 s, husk 11 of 20, landed at 0.0, got off at 25, husks after 46 of 60 
+
+16:55:41[Scripting][warning]-[test] PASS drops 10 times 
+

@@ -1,0 +1,157 @@
+NO LOG FILE! - setting up server logging...
+[2026-12-31 16:50:47:010 INFO] Starting Server
+[2026-12-31 16:50:47:010 INFO] Version: 1.26.71.1
+[2026-12-31 16:50:47:010 INFO] Session ID: 55439f43-7514-4d36-940e-f35439eb7612
+[2026-12-31 16:50:47:010 INFO] Build ID: 54583820
+[2026-12-31 16:50:47:010 INFO] Branch: r/26_u7
+[2026-12-31 16:50:47:010 INFO] Commit ID: 4f07d80ab7d80d640a3840c9adb577d6051df61e
+[2026-12-31 16:50:47:010 INFO] Configuration: Publish
+[2026-12-31 16:50:47:010 INFO] Contents of server.properties: {"allow-cheats":"true","allow-inbound-script-debugging":"false","allow-list":"false","allow-outbound-script-debugging":"false","block-network-ids-are-hashes":"true","chat-restriction":"None","client-side-chunk-generation-enabled":"true","compression-algorithm":"zlib","compression-threshold":"1","content-log-console-output-enabled":"true","content-log-file-enabled":"true","content-log-level":"info","default-player-permission-level":"operator","difficulty":"normal","disable-custom-skins":"false","disable-persona":"false","disable-player-interaction":"false","enable-lan-visibility":"true","force-gamemode":"false","gamemode":"survival","level-name":"test","level-seed":"8675309","level-type":"FLAT","max-players":"10","max-threads":"8","online-mode":"false","persistent-ticking-area-max-chunks":"100","persistent-ticking-area-max-count":"10","player-idle-timeout":"30","player-movement-action-direction-threshold":"0.85","player-position-acceptance-threshold":"0.5","script-debugger-auto-attach":"disabled","server-authoritative-block-breaking-pick-range-scalar":"1.5","server-authoritative-dismount-strict":"false","server-authoritative-entity-attack-range-tolerance":"0.5","server-authoritative-entity-attack-range-validation":"disabled","server-authoritative-entity-attack-request-validation":"disabled","server-authoritative-entity-interactions-strict":"false","server-authoritative-movement-strict":"false","server-build-radius-ratio":"Disabled","server-name":"Dedicated Server","server-performance-warning-cooldown-minutes":"2","server-performance-warning-threshold-ms":"125","server-port":"19132","server-portv6":"19133","texturepack-required":"false","tick-distance":"4","transient-ticking-area-max-chunks":"300","view-distance":"8"}
+[2026-12-31 16:50:47:010 INFO] Level Name: test
+[2026-12-31 16:50:47:011 INFO] Profiler config ('bootstrap.json') load result: success=1, errorMessage=(null)
+[2026-12-31 16:50:47:011 INFO] Game mode: 0 Survival
+[2026-12-31 16:50:47:011 INFO] Difficulty: 2 NORMAL
+[2026-12-31 16:50:47:012 INFO] Content logging to console is enabled.
+[2026-12-31 16:50:47:014 INFO] 
+
+#####################################################
+#                                                   #
+#              CREATING VANILLA WORLD               #
+#                                                   #
+#####################################################
+[2026-12-31 16:50:47:336 INFO] Content logging to disk is enabled. Writing log to: ./ContentLog2026-12-31_16-50-47.txt
+[2026-12-31 16:50:47:336 INFO] Opening level 'worlds/test/db'
+[2026-12-31 16:50:47:337 INFO] Accepting clients on [::]:19132
+[2026-12-31 16:50:47:372 INFO] Pack Stack - None
+[2026-12-31 16:50:47:529 INFO] Signed in to signaling service successfully
+[2026-12-31 16:50:47:951 INFO] Server started.
+[2026-12-31 16:50:47:951 INFO] ================ TELEMETRY MESSAGE ===================
+[2026-12-31 16:50:47:951 INFO] Server Telemetry is currently not enabled. 
+[2026-12-31 16:50:47:951 INFO] Enabling this telemetry helps us improve the game.
+[2026-12-31 16:50:47:951 INFO] 
+[2026-12-31 16:50:47:951 INFO] To enable this feature, add the line 'emit-server-telemetry=true'
+[2026-12-31 16:50:47:951 INFO] to the server.properties file in the handheld/src-server directory
+[2026-12-31 16:50:47:951 INFO] ======================================================
+> stop
+[2026-12-31 16:50:48:082 INFO] Server stop requested.
+[2026-12-31 16:50:48:102 INFO] Stopping server...
+Quit correctly
+
+===== second start: with the packs =====
+NO LOG FILE! - setting up server logging...
+[2026-12-31 16:50:48:276 INFO] Starting Server
+[2026-12-31 16:50:48:276 INFO] Version: 1.26.71.1
+[2026-12-31 16:50:48:276 INFO] Session ID: 195b4a9f-e431-4d3b-bab2-11d0cf502805
+[2026-12-31 16:50:48:276 INFO] Build ID: 54583820
+[2026-12-31 16:50:48:276 INFO] Branch: r/26_u7
+[2026-12-31 16:50:48:276 INFO] Commit ID: 4f07d80ab7d80d640a3840c9adb577d6051df61e
+[2026-12-31 16:50:48:276 INFO] Configuration: Publish
+[2026-12-31 16:50:48:277 INFO] Contents of server.properties: {"allow-cheats":"true","allow-inbound-script-debugging":"false","allow-list":"false","allow-outbound-script-debugging":"false","block-network-ids-are-hashes":"true","chat-restriction":"None","client-side-chunk-generation-enabled":"true","compression-algorithm":"zlib","compression-threshold":"1","content-log-console-output-enabled":"true","content-log-file-enabled":"true","content-log-level":"info","default-player-permission-level":"operator","difficulty":"normal","disable-custom-skins":"false","disable-persona":"false","disable-player-interaction":"false","enable-lan-visibility":"true","force-gamemode":"false","gamemode":"survival","level-name":"test","level-seed":"8675309","level-type":"FLAT","max-players":"10","max-threads":"8","online-mode":"false","persistent-ticking-area-max-chunks":"100","persistent-ticking-area-max-count":"10","player-idle-timeout":"30","player-movement-action-direction-threshold":"0.85","player-position-acceptance-threshold":"0.5","script-debugger-auto-attach":"disabled","server-authoritative-block-breaking-pick-range-scalar":"1.5","server-authoritative-dismount-strict":"false","server-authoritative-entity-attack-range-tolerance":"0.5","server-authoritative-entity-attack-range-validation":"disabled","server-authoritative-entity-attack-request-validation":"disabled","server-authoritative-entity-interactions-strict":"false","server-authoritative-movement-strict":"false","server-build-radius-ratio":"Disabled","server-name":"Dedicated Server","server-performance-warning-cooldown-minutes":"2","server-performance-warning-threshold-ms":"125","server-port":"19132","server-portv6":"19133","texturepack-required":"false","tick-distance":"4","transient-ticking-area-max-chunks":"300","view-distance":"8"}
+[2026-12-31 16:50:48:277 INFO] Level Name: test
+[2026-12-31 16:50:48:277 INFO] Profiler config ('bootstrap.json') load result: success=1, errorMessage=(null)
+[2026-12-31 16:50:48:277 INFO] Game mode: 0 Survival
+[2026-12-31 16:50:48:277 INFO] Difficulty: 2 NORMAL
+[2026-12-31 16:50:48:279 INFO] Content logging to console is enabled.
+[2026-12-31 16:50:48:280 INFO] 
+
+#####################################################
+#                                                   #
+#               LOADING VANILLA WORLD               #
+#                                                   #
+#####################################################
+[2026-12-31 16:50:48:596 INFO] Content logging to disk is enabled. Writing log to: ./ContentLog2026-12-31_16-50-48.txt
+[2026-12-31 16:50:48:597 INFO] Experiment(s) active: gtst
+[2026-12-31 16:50:48:597 INFO] Opening level 'worlds/test/db'
+[2026-12-31 16:50:48:597 INFO] Accepting clients on [::]:19132
+[2026-12-31 16:50:48:633 INFO] Pack Stack - [00] Runewilds v1.3.0 (BP) (id: 3e04fafb-9014-463b-ad0d-8d182b3dfdad, version: 1.3.0) @ development_behavior_packs/addon_BP
+[2026-12-31 16:50:48:633 INFO] Pack Stack - [01] CI test driver (id: 5b1c8e6e-0f0a-4a53-9a8e-2f3d0c4b7a11, version: 1.0.0) @ development_behavior_packs/testpack_BP
+[2026-12-31 16:50:48:857 INFO] Signed in to signaling service successfully
+[2026-12-31 16:50:49:377 INFO] Server started.
+[2026-12-31 16:50:49:377 INFO] ================ TELEMETRY MESSAGE ===================
+[2026-12-31 16:50:49:377 INFO] Server Telemetry is currently not enabled. 
+[2026-12-31 16:50:49:377 INFO] Enabling this telemetry helps us improve the game.
+[2026-12-31 16:50:49:377 INFO] 
+[2026-12-31 16:50:49:377 INFO] To enable this feature, add the line 'emit-server-telemetry=true'
+[2026-12-31 16:50:49:377 INFO] to the server.properties file in the handheld/src-server directory
+[2026-12-31 16:50:49:377 INFO] ======================================================
+[2026-12-31 16:50:49:385 WARN] [Scripting] [hhtest] driver ready
+
+> tickingarea add -80 -60 -80 79 -60 79 rw
+[2026-12-31 16:50:49:560 INFO] Added ticking area from -80, 0, -80 to 79, 0, 79.
+1/10 ticking areas in use.
+> time set 1000
+[2026-12-31 16:50:49:779 INFO] Set the time of 'minecraft:overworld' to 1000
+> gamerule domobspawning false
+[2026-12-31 16:50:53:085 INFO] Game rule domobspawning has been updated to false
+> gamerule dodaylightcycle false
+[2026-12-31 16:50:53:385 INFO] Game rule dodaylightcycle has been updated to false
+> gamerule keepinventory true
+[2026-12-31 16:50:53:685 INFO] Game rule keepinventory has been updated to true
+> scriptevent hhtest:spawn Steve 0.5 -60 0.5
+[2026-12-31 16:50:53:985 INFO] Script event hhtest:spawn has been sent
+[2026-12-31 16:50:54:036 WARN] [Scripting] [hhtest] spawned Steve id=-8589934591 at {"z":0,"y":-60,"x":0}
+
+> scriptevent hhtest:spawn Bob 20.5 -60 20.5
+[2026-12-31 16:50:58:294 INFO] Script event hhtest:spawn has been sent
+[2026-12-31 16:50:58:336 WARN] [Scripting] [hhtest] spawned Bob id=-8589934582 at {"z":20,"y":-60,"x":20}
+
+> scriptevent rw:test ride
+[2026-12-31 16:51:00:599 INFO] Script event rw:test has been sent
+[2026-12-31 16:51:38:635 WARN] [Scripting] [hhtest] touched true
+
+[2026-12-31 16:51:38:635 WARN] [Scripting] [hhtest] touch ok
+
+[2026-12-31 16:51:39:136 WARN] [Scripting] [hhtest] touched true
+
+[2026-12-31 16:51:39:136 WARN] [Scripting] [hhtest] touch ok
+
+[2026-12-31 16:51:47:535 WARN] [Scripting] [hhtest] touched true
+
+[2026-12-31 16:51:47:536 WARN] [Scripting] [hhtest] touch ok
+
+[2026-12-31 16:52:23:586 WARN] [Scripting] [hhtest] touched true
+
+[2026-12-31 16:52:23:586 WARN] [Scripting] [hhtest] touch ok
+
+[2026-12-31 16:52:24:085 WARN] [Scripting] [hhtest] touched true
+
+[2026-12-31 16:52:24:085 WARN] [Scripting] [hhtest] touch ok
+
+[2026-12-31 16:53:07:986 WARN] [Scripting] [hhtest] touched true
+
+[2026-12-31 16:53:07:986 WARN] [Scripting] [hhtest] touch ok
+
+[2026-12-31 16:53:08:486 WARN] [Scripting] [hhtest] touched true
+
+[2026-12-31 16:53:08:486 WARN] [Scripting] [hhtest] touch ok
+
+[2026-12-31 16:53:15:935 WARN] [Scripting] [hhtest] touched true
+
+[2026-12-31 16:53:15:935 WARN] [Scripting] [hhtest] touch ok
+
+[2026-12-31 16:53:51:436 WARN] [Scripting] [hhtest] touched true
+
+[2026-12-31 16:53:51:436 WARN] [Scripting] [hhtest] touch ok
+
+[2026-12-31 16:53:51:936 WARN] [Scripting] [hhtest] touched true
+
+[2026-12-31 16:53:51:936 WARN] [Scripting] [hhtest] touch ok
+
+[2026-12-31 16:54:34:886 WARN] [Scripting] [hhtest] touched true
+
+[2026-12-31 16:54:34:886 WARN] [Scripting] [hhtest] touch ok
+
+[2026-12-31 16:54:35:385 WARN] [Scripting] [hhtest] touched true
+
+[2026-12-31 16:54:35:385 WARN] [Scripting] [hhtest] touch ok
+
+[2026-12-31 16:54:41:485 WARN] [Scripting] [test] PASS ride ignarok: seat 1.14, climbed 20.4, flew 35 in 2 s, husk 9 of 20, landed at 0.0, got off at 25, husks after 4 of 60 | vythra: seat 0.86, climbed 20.6, flew 35 in 2 s, husk 11 of 20, landed at 0.0, got off at 25, husks after 12 of 60 | ossuron: seat 1.00, climbed 20.4, flew 35 in 2 s, husk 10 of 20, landed at 0.0, got off at 25, husks after 23 of 60 | tempesta: seat 1.17, climbed 21.9, flew 35 in 2 s, husk 11 of 20, landed at 0.0, got off at 25, husks after 22 of 60 | aurelwyn: seat 1.12, climbed 23.0, flew 35 in 2 s, husk 11 of 20, landed at 0.0, got off at 25, husks after 46 of 60 
+
+> scriptevent rw:test drops 10
+[2026-12-31 16:54:41:609 INFO] Script event rw:test has been sent
+[2026-12-31 16:55:41:835 WARN] [Scripting] [test] PASS drops 10 times 
+
+> stop
+[2026-12-31 16:55:41:954 INFO] Server stop requested.
+[2026-12-31 16:55:42:001 INFO] Stopping server...
+Quit correctly
