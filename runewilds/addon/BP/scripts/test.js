@@ -303,7 +303,7 @@ const T = {
     const base = { ...p.location }, bad = [], out = [], h = p.getComponent("minecraft:health"), seat = (m) => quiet2(() => m.e.getComponent("minecraft:rideable")), on = (m) => ridden(p)?.id === m.e.id; const other = world.getAllPlayers().find((u) => u.id !== p.id), hurts = [], ear = world.afterEvents.entityHurt.subscribe((ev) => { if (ev.hurtEntity.id === p.id) hurts.push(`${ev.damageSource.cause} ${quiet2(() => ev.damageSource.damagingEntity?.typeId) ?? ""} ${ev.damage.toFixed(1)} at ${(p.location.y - base.y).toFixed(1)} slow ${quiet2(() => p.getEffect("slow_falling")?.duration)}`); });
     let f = { x: 0, y: 0, z: 1 }; const look = (pitch, yaw) => { const c = Math.cos(pitch / 57.2958), w = V.yaw(yaw); f = { x: w.x * c, y: -Math.sin(pitch / 57.2958), z: w.z * c }; globalThis.RW_STEER = { x: 0, y: 0, f }; }, go = async (x, y, climb, n) => { globalThis.RW_STEER = { x, y, climb, f }; await wait(n); globalThis.RW_STEER = { x: 0, y: 0, f }; };
     for (const id of Object.keys(DATA).filter((k) => DATA[k].egg)) {
-      const no = (t) => bad.push(id + " " + t); p.teleport(base); look(0, 0); hurts.length = 0;
+      const no = (t) => bad.push(id + " " + t); p.teleport(base); look(0, 0); alone(dim); hurts.length = 0;
       p.setDynamicProperty("rw:pets", JSON.stringify({ ids: { [id]: 0 }, out: null, age: { [id]: 100 } })); let m = callPet(p, id); await wait(12); if (seat(m) || ride(p)) no("carries someone as a baby"); home(p); await wait(4);
       p.setDynamicProperty("rw:pets", JSON.stringify({ ids: { [id]: 0 }, out: null })); m = callPet(p, id); await wait(30); if (!seat(m)) { no("has no seat"); continue; } // one raised before this version
       if (id === "vythra" || id === "tempesta") { p.getComponent("minecraft:inventory").container.setItem(0, undefined); p.selectedSlotIndex = 0; m.e.teleport(V.add(p.location, { x: 0, y: 0, z: 2 })); await wait(2); dim.runCommand("scriptevent hhtest:touch Steve rw:pet_" + id); await wait(8); if (!on(m)) { no("touch does not mount"); ride(p); } } else if (!ride(p)) no("menu does not mount");
@@ -326,7 +326,7 @@ const T = {
   async drops(p, dim, times = "8") {
     const base = { ...p.location }, bad = [], h = p.getComponent("minecraft:health"), ids = Object.keys(DATA).filter((k) => DATA[k].egg); let n = 0, tr = []; const ear = world.afterEvents.entityHurt.subscribe((ev) => { if (ev.hurtEntity.id === p.id) bad.push(`${n} ${ev.damageSource.cause} ${quiet2(() => ev.damageSource.damagingEntity?.typeId) ?? ""} ${ev.damage.toFixed(2)} [${tr.slice(-14).join(" ")}]`); });
     for (; n < +times; n++) {
-      const id = ids[n % ids.length]; p.teleport(base); p.setDynamicProperty("rw:pets", JSON.stringify({ ids: { [id]: 0 }, out: null })); const m = callPet(p, id); await wait(12 + (n % 7)); globalThis.RW_STEER = { x: 0, y: 0, climb: true, f: { x: 0, y: 0, z: 1 } }; if (!ride(p)) { bad.push(id + " no ride"); continue; } await wait(22 + (n % 9) * 2);
+      const id = ids[n % ids.length]; alone(dim); p.teleport(base); p.setDynamicProperty("rw:pets", JSON.stringify({ ids: { [id]: 0 }, out: null })); const m = callPet(p, id); await wait(12 + (n % 7)); globalThis.RW_STEER = { x: 0, y: 0, climb: true, f: { x: 0, y: 0, z: 1 } }; if (!ride(p)) { bad.push(id + " no ride"); continue; } await wait(22 + (n % 9) * 2);
       h.setCurrentValue(h.effectiveMax); tr = []; if (n % 2) home(p); else m.e.getComponent("minecraft:rideable").ejectRider(p); let still = 0; for (let t = 0; t < 400 && still < 6; t++) { await wait(1); const y = p.location.y - base.y; if (t % 4 === 0) tr.push(`${y.toFixed(1)}${p.isOnGround ? "g" : ""}${p.getEffect("slow_falling")?.duration ?? "-"}`); still = y < 0.6 && p.isOnGround ? still + 1 : 0; } await wait(6); home(p); await wait(4);
     }
     world.afterEvents.entityHurt.unsubscribe(ear); globalThis.RW_STEER = undefined; say(!bad.length, "drops", `${n} times ` + bad.join(" | "));
@@ -405,6 +405,8 @@ const T = {
     for (const x of dim.getEntities({ families: ["rw"] })) { mobs.delete(x.id); x.remove(); }
   },
 };
+/** no guards from a place that rose before the test began */
+const alone = (dim) => { for (const e of dim.getEntities({ families: ["monster"] })) { mobs.delete(e.id); quiet(e); } };
 /** flat land again */
 const wipe = (dim, at, H) => { for (let x = -38; x < 38; x += 19) for (let z = -38; z < 38; z += 19) { for (let y = 1; y < H; y += 40) dim.runCommand(`fill ${at.x + x} ${at.y + y} ${at.z + z} ${at.x + x + 18} ${at.y + y + 39} ${at.z + z + 18} air`); dim.runCommand(`fill ${at.x + x} ${at.y - 3} ${at.z + z} ${at.x + x + 18} ${at.y - 1} ${at.z + z + 18} dirt`); dim.runCommand(`fill ${at.x + x} ${at.y} ${at.z + z} ${at.x + x + 18} ${at.y} ${at.z + z + 18} grass_block`); } };
 const quiet2 = (f) => { try { return f(); } catch (e) { return undefined; } };

@@ -12,3 +12,5 @@ expect 20 \[hhtest\] spawned Bob
 wait 2
 scriptevent rw:test ride
 expect 420 \[test\] (PASS|FAIL) ride
+scriptevent rw:test drops 10
+expect 200 \[test\] (PASS|FAIL) drops
