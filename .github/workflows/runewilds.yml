@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [ i ]
+        part: [ j ]
     permissions:
       contents: write
     steps:

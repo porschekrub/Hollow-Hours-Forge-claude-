@@ -206,9 +206,10 @@ const T = {
     say(!bad.length, "sky", out.join(" | ") + " " + bad.join(", "));
   },
   /** walking up to places nobody loaded beforehand: they must be there by the time the player is */
-  async roam(p, dim) {
+  async roam(p, dim, only) {
     const out = [], bad = []; let good = 0, n = 0; p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false }); p.addEffect("slow_falling", 99999, { showParticles: false });
-    for (let i = -4; i <= 4 && n < 9; i++) for (let j = 3; j <= 5 && n < 9; j++) {
+    const list = []; if (only) { for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) { const s = site(i, j); if (s && !s.done && s.kind === only && Math.hypot(s.x, s.z) > 100 && nearest(s).dist > s.r + 24) list.push([i, j, Math.hypot(s.x, s.z)]); } list.sort((a, b) => a[2] - b[2]); out.push(list.length + " cells, nearest " + Math.round(list[0][2])); list.length = 6; } else for (let i = -4; i <= 4; i++) for (let j = 3; j <= 5; j++) list.push([i, j]);
+    for (const [i, j] of list) { if (n >= 9) break;
       const s = site(i, j); if (!s || s.done) continue; n++;
       p.teleport({ x: s.x - 90, y: 150, z: s.z }); let slow = 0, last = Date.now(); const id = system.runInterval(() => { slow = Math.max(slow, Date.now() - last); last = Date.now(); }, 1);
       let k = 0; for (; k < 40 && !site(i, j).done; k++) await wait(10); await wait(60); system.clearRun(id);
@@ -219,6 +220,7 @@ const T = {
     }
     say(!bad.length && good >= 3, "roam", `${good} of ${n} | ` + out.join(" | ") + " " + bad.join(", "));
   },
+  castles: (p, dim) => T.roam(p, dim, "castle"),
   /** new land: which biomes grow, and what lies on them */
   async biomes(p, dim) {
     const c = {}, g = {}, errs = new Set(); let seen = 0;
