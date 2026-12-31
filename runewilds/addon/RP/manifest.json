@@ -1,13 +1,13 @@
 {
  "format_version": 2,
  "header": {
-  "name": "Runewilds v1.2.1 (RP)",
+  "name": "Runewilds v1.2.2 (RP)",
   "description": "Adventure in 5 realms: 33 creatures, 10 bosses and dragons to befriend, the Skylands, 6 biomes and 14 kinds of places.",
   "uuid": "fae9007e-976b-41e2-9b05-0b084cab8af6",
   "version": [
    1,
    2,
-   1
+   2
   ],
   "min_engine_version": [
    1,
@@ -22,7 +22,7 @@
    "version": [
     1,
     2,
-    1
+    2
    ]
   }
  ],
@@ -32,7 +32,7 @@
    "version": [
     1,
     2,
-    1
+    2
    ]
   }
  ],

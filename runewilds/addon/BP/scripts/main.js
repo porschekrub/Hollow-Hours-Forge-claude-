@@ -4,6 +4,7 @@ import "./moves.js";
 import "./loot.js";
 import "./weapons.js";
 import "./world.js";
+import "./day.js";
 import "./journal.js";
 import "./mounts.js";
 import "./pets.js";

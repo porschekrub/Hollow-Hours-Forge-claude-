@@ -6,7 +6,7 @@ import { V, rnd, irnd, pick, clamp, wrap, ok, quiet, later, fx, sfx, shake, near
 
 export const mobs = new Map();
 export const bolts = new Map();
-export const hooks = { death: [], boss: [], lie: [] };
+export const hooks = { death: [], boss: [], lie: [], born: [] };
 let MOVES = {};
 /** the pets that are out right now: entity id -> their body in this loop */
 export const pets = new Map();
@@ -390,7 +390,7 @@ world.afterEvents.entityHurt.subscribe((ev) => {
   // a hard hit during the wind-up of a small creature breaks its move
   if (m.act && !m.d.boss && !m.mv?.shield && m.t < m.hit1 - 3 && ev.damage >= Math.max(8, m.d.hp * 0.28) && m.act !== "wake") { stop(m); fx(m.dim, "glint", eye(m), "white", 1.6); sfx(m.dim, "random.anvil_land", pos(m), 0.4, 1.8); }
 });
-world.afterEvents.entitySpawn.subscribe((ev) => { if (!ok(ev.entity) || !ev.entity.typeId.startsWith("rw:")) return; const m = adopt(ev.entity); if (m && ev.cause === "Spawned" && !globalThis.RW_DEBUG && Math.random() < 0.05) crown(m); });
+world.afterEvents.entitySpawn.subscribe((ev) => { if (!ok(ev.entity) || !ev.entity.typeId.startsWith("rw:")) return; const m = adopt(ev.entity); if (m && ev.cause === "Spawned" && !globalThis.RW_DEBUG && Math.random() < 0.05) crown(m); if (m && ev.cause === "Spawned") for (const f of hooks.born) f(m); });
 // ---- boss music, for whoever stands near
 const hears = new Map();
 function music(m) { for (const p of near(m.dim, pos(m), 48)) { if (!hears.has(p.id)) quiet(() => p.playMusic("music.game.endboss", { fade: 1, loop: true, volume: 0.8 })); hears.set(p.id, system.currentTick); } }
