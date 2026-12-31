@@ -211,10 +211,10 @@ export function forget(s) { world.setDynamicProperty(s.key, undefined); }
 const loaded = (dim, x, z, r) => { try { return [[-r, -r], [r, -r], [-r, r], [r, r], [0, 0]].every(([a, b]) => { const t = dim.getTopmostBlock({ x: x + a, z: z + b }); return t && t.typeId && t.location.y < dim.heightRange.max - 4; }); } catch { return false; } };
 let areas = 0, serial = 0;
 /** keeps a piece of land loaded while f works on it. At most two at a time: the game allows ten for everyone. */
-export function hold(dim, x, z, r, f, ready = () => loaded(dim, x, z, Math.min(r, 60))) {
+export function hold(dim, x, z, r, f, ready = () => loaded(dim, x, z, r > 61 ? 71 : Math.min(r, 60))) {
   if (areas >= 2) return false;
   const name = "rwb" + (++serial), cmd = (c) => quiet(() => dim.runCommand(c)); areas++;
-  const r1 = cmd(`tickingarea add circle ${x} 80 ${z} ${Math.min(4, Math.ceil(r / 16))} ${name}`);
+  const r1 = cmd(r > 61 ? `tickingarea add ${x - 71} 60 ${z - 71} ${x + 71} 60 ${z + 71} ${name}` : `tickingarea add circle ${x} 80 ${z} ${Math.min(4, Math.ceil(r / 16))} ${name}`); // the big ones look around further for a flat spot: ten chunks square is the most one area may hold
   const end = () => { areas--; cmd("tickingarea remove " + name); };
   let t = 0; const id = system.runInterval(() => { t += 10; let ok1 = false; try { ok1 = ready(); } catch { /* not yet */ } if (!ok1 && t < 400) return; system.clearRun(id); if (!ok1) return end(); try { f(end); } catch { end(); } }, 10);
   return !!r1 || true;
@@ -239,7 +239,7 @@ export function scout(p) {
     if (s.done) { if (d < s.r + 5 && s.y !== -999) hello(p, s, `rw.place.${s.kind}`, `rw.placeof.${s.kind}`); continue; }
     if (d > 130 || d < s.r + 6 || Math.hypot(s.x - home.x, s.z - home.z) < 60) continue;
     if (nearest({ x: s.x, z: s.z }).dist < s.r + 24) { flag(s.key, `${s.x},-999,${s.z}`); continue; }
-    if (go(s, Math.min(64, s.r + 40))) return;
+    if (go(s, s.r > 20 ? 71 : s.r + 40)) return;
   }
   const mx = Math.floor(a.x / MINI), mz = Math.floor(a.z / MINI);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
