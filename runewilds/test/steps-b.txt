@@ -9,3 +9,7 @@ expect 20 \[hhtest\] spawned Steve
 wait 4
 scriptevent rw:test moves mossback,thornling,briarstalker,sporecap,gloamwing,hollowstag,frostfang,iciclewraith,glaciercrab,snowlurker,rimeharpy,hoarram,dunescorpion,sandserpent
 expect 420 \[test\] (PASS|FAIL) moves
+time set 18000
+gamerule domobspawning true
+scriptevent rw:test wild
+expect 110 \[test\] (PASS|FAIL) wild

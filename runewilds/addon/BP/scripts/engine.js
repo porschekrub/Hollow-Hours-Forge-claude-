@@ -17,8 +17,15 @@ export function adopt(e) {
   if (!d || mobs.has(e.id)) return mobs.get(e.id);
   const m = { e, id, d, dim: e.dimension, act: "", t: 0, cd: {}, gcd: irnd(10, 25), n: irnd(0, 19), tgt: undefined, home: { ...e.location }, seed: rnd(0, 100), hitby: new Map(), age: 0, shield: false };
   mobs.set(e.id, m);
+  if (quiet(() => e.getDynamicProperty("rw:elite"))) crown(m);
   quiet(() => { if (e.getProperty("rw:act") === 1) return finish(m); e.setProperty("rw:act", 0); });
   return m;
+}
+/** a rune-marked champion: stronger, glowing, and worth it */
+export function crown(m) {
+  if (m.elite || m.d.boss || m.id === "mimic") return;
+  m.elite = true; m.d = { ...m.d, dmg: Math.round(m.d.dmg * 1.35), xp: m.d.xp * 3 };
+  quiet(() => { m.e.setDynamicProperty("rw:elite", true); m.e.addEffect("resistance", 20000000, { amplifier: 1, showParticles: false }); m.e.addEffect("speed", 20000000, { amplifier: 0, showParticles: false }); });
 }
 export const pos = (m) => m.e.location;
 export const eye = (m) => V.up(m.e.location, m.d.h * 0.7);
@@ -255,6 +262,8 @@ function step(m) {
   if (m.n % 10 === 0) { m.dim = e.dimension; m.awake = near(m.dim, pos(m), m.d.boss ? 64 : 40).length > 0; if (m.awake && !m.asleep) findTarget(m); }
   if (m.awake === undefined) m.awake = true;
   if (!m.awake) return;
+  if (m.elite && m.n % 6 === 0) fx(m.dim, "wisp", V.up(pos(m), rnd(0.2, m.d.h)), m.n % 12 ? m.d.realm : "gold", m.d.w * 1.3);
+  if (m.d.boss && m.n % 40 === 0) music(m);
   if (m.act) {
     m.t++;
     const c = m.clip, mv = m.mv;
@@ -281,10 +290,16 @@ system.runInterval(() => {
   }
   for (const [id, k] of bolts) {
     k.t++;
-    if (!ok(k.b)) { if (k.t > 3) bolts.delete(id); continue; }
+    if (!ok(k.b)) { // gone: the hit event normally arrives within a tick or two; if it never does, settle it here
+      k.off = (k.off ?? 0) + 1;
+      if (k.off < 4) continue;
+      bolts.delete(id);
+      quiet(() => { const at = V.add(k.last, k.vel ?? { x: 0, y: 0, z: 0 }); land(k, at, k.by ? k.dim.getEntities({ location: at, maxDistance: 1.8, families: ["monster"] })[0] : near(k.dim, V.up(at, -1), 1.7)[0]); });
+      continue;
+    }
     if (k.t > (k.o.life ?? 70)) { bolts.delete(id); quiet(() => { fx(k.dim, "burst", k.b.location, k.col, 0.6); k.b.remove(); }); continue; }
     try {
-      const a = k.b.location; k.last = a;
+      const a = k.b.location; k.last = a; k.vel = k.b.getVelocity();
       if (k.t % 2 === 0) fx(k.dim, "trail", a, k.col, k.o.blast ? 1.5 : 0.8);
       const h = k.tgt; if (h && ok(h) && k.t > 3) { const v = k.b.getVelocity(), n = V.norm(V.sub(V.up(h.location, 1), a)); k.b.applyImpulse({ x: (n.x * k.sp - v.x) * 0.12, y: (n.y * k.sp - v.y) * 0.12, z: (n.z * k.sp - v.z) * 0.12 }); }
       if (k.o.onFly) k.o.onFly(k, a);
@@ -321,6 +336,10 @@ world.afterEvents.entityHurt.subscribe((ev) => {
   // a hard hit during the wind-up of a small creature breaks its move
   if (m.act && !m.d.boss && !m.mv?.shield && m.t < m.hit1 - 3 && ev.damage >= Math.max(8, m.d.hp * 0.28) && m.act !== "wake") { stop(m); fx(m.dim, "glint", eye(m), "white", 1.6); sfx(m.dim, "random.anvil_land", pos(m), 0.4, 1.8); }
 });
-world.afterEvents.entitySpawn.subscribe((ev) => { if (ok(ev.entity) && ev.entity.typeId.startsWith("rw:")) adopt(ev.entity); });
+world.afterEvents.entitySpawn.subscribe((ev) => { if (!ok(ev.entity) || !ev.entity.typeId.startsWith("rw:")) return; const m = adopt(ev.entity); if (m && ev.cause === "Spawned" && !globalThis.RW_DEBUG && Math.random() < 0.05) crown(m); });
+// ---- boss music, for whoever stands near
+const hears = new Map();
+function music(m) { for (const p of near(m.dim, pos(m), 48)) { if (!hears.has(p.id)) quiet(() => p.playMusic("music.game.endboss", { fade: 1, loop: true, volume: 0.8 })); hears.set(p.id, system.currentTick); } }
+system.runInterval(() => { for (const [id, t] of hears) if (system.currentTick - t > 70) { hears.delete(id); const p = world.getAllPlayers().find((q) => q.id === id); if (p) quiet(() => p.stopMusic()); } }, 20);
 world.afterEvents.entityLoad.subscribe((ev) => { if (ok(ev.entity) && ev.entity.typeId.startsWith("rw:")) adopt(ev.entity); });
 world.afterEvents.worldLoad.subscribe(() => { for (const d of ["overworld", "nether", "the_end"]) quiet(() => { for (const e of world.getDimension(d).getEntities({ families: ["rw"] })) adopt(e); }); });

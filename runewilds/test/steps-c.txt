@@ -9,3 +9,5 @@ expect 20 \[hhtest\] spawned Steve
 wait 4
 scriptevent rw:test moves tombjackal,bombscarab,dustdjinn,needleback,geodetortoise,lanternangler,screech,ribcrawler,gazer,vaultsentinel,magmatoad,cinderknight,ashwing,slagsnail
 expect 420 \[test\] (PASS|FAIL) moves
+scriptevent rw:test explore
+expect 80 \[test\] (PASS|FAIL) explore

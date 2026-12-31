@@ -5,17 +5,18 @@ import { mobs, bolts, adopt, start, hp } from "./engine.js";
 import { M } from "./moves.js";
 import { V, ok, near } from "./util.js";
 import { WEAPONS, useWeapon, dodge, foes } from "./weapons.js";
-import { sanctum, shrine, build, forget, callBoss, rift } from "./world.js";
+import { sanctum, shrine, nearest, build, forget, callBoss, rift } from "./world.js";
 import { REALMS, BOSS_OF, book } from "./loot.js";
 import { wayfind, eatHeart, openJournal } from "./journal.js";
 
 const say = (good, name, more = "") => (good ? console.warn : console.error)(`[test] ${good ? "PASS" : "FAIL"} ${name} ${more}`);
+let hits = 0, how = new Map();
+world.afterEvents.entityHurt.subscribe((ev) => { if (globalThis.RW_DEBUG && ev.hurtEntity.typeId === "minecraft:player") { hits += ev.damage; } });
 const wait = (n) => system.waitTicks(n);
 const T = {
   /** every creature: chases, uses every move, hurts, dies with its own ending, leaves nothing broken */
   async moves(p, dim, only) {
     const base = { ...p.location }, bad = [], none = [];
-    p.addEffect("regeneration", 99999, { amplifier: 10, showParticles: false });
     for (const id of only ? only.split(",") : Object.keys(DATA)) {
       const e = dim.spawnEntity("rw:" + id, V.add(base, { x: 5, y: 0.2, z: 0 })), m = adopt(e);
       m.tgt = p; m.gcd = 9999;
@@ -24,15 +25,14 @@ const T = {
         const r = v.r ? Math.max(v.r[0] + 0.5, Math.min(v.r[1] * 0.6, 7)) : 2;
         e.teleport(V.add(base, { x: r + m.d.w / 2 + 0.3, y: (m.d.hover || 0) + 0.1, z: 0 }), { facingLocation: base });
         await wait(3); m.tgt = p; m.air = 0; m.hits = 0;
-        const h = p.getComponent("minecraft:health"); h.setCurrentValue(h.effectiveMax); p.removeEffect("resistance");
-        p.addEffect("resistance", 60, { amplifier: 2, showParticles: false });
-        let low = h.currentValue, t = 0;
-        globalThis.RW_ERR = 0;
+        const h = p.getComponent("minecraft:health"); h.setCurrentValue(h.effectiveMax);
+        p.addEffect("health_boost", 9999, { amplifier: 20, showParticles: false }); p.addEffect("resistance", 200, { amplifier: 1, showParticles: false });
+        let t = 0; hits = 0;
         start(m, v.c); m.gcd = 9999;
         const len = m.clip[1] + 34;
-        while (t++ < len && ok(e)) { await wait(1); m.gcd = 9999; low = Math.min(low, h.currentValue); }
+        while (t++ < len && ok(e)) { await wait(1); m.gcd = 9999; h.setCurrentValue(h.effectiveMax); }
         if (m.act) bad.push(id + ":" + v.c + " never ended");
-        if (low >= h.effectiveMax && !v.shield && !["howl", "sleep", "blink", "rift", "roar", "lure"].includes(v.c)) none.push(id + ":" + v.c);
+        how.set(id + ":" + v.c, Math.round(hits)); if (!hits && !v.shield && !["howl", "sleep", "blink", "rift", "roar", "lure"].includes(v.c)) none.push(id + ":" + v.c);
         p.teleport(base); p.extinguishFire();
       }
       if (ok(e)) {
@@ -45,7 +45,7 @@ const T = {
       for (const x of dim.getEntities({ families: ["rw"] })) { mobs.delete(x.id); x.remove(); }
       for (const x of dim.getEntities({ type: "minecraft:item" })) x.remove();
     }
-    say(!bad.length, "moves", bad.join(", ")); console.warn("[test] INFO no damage seen: " + none.join(", "));
+    say(!bad.length, "moves", bad.join(", ")); console.warn("[test] INFO no damage seen: " + none.join(", ")); console.warn("[test] INFO damage at half resistance: " + [...how].map((x) => x.join(" ")).join(", "));
   },
   /** left alone, a creature walks up and fights by itself */
   async hunt(p, dim) {
@@ -131,6 +131,24 @@ const T = {
     while (t++ < 160) { await wait(10); const a = dim.getEntities({ families: ["rw"] }).filter((e) => mobs.get(e.id)?.dead === undefined); if (a.length && last === 0) waves++; last = a.length; most = Math.max(most, a.length); if (t % 6 === 0) for (const e of a) e.applyDamage(900, { cause: "entityAttack", damagingEntity: p }); if (dim.getEntities({ type: "minecraft:item" }).some((x) => x.getComponent("minecraft:item").itemStack.typeId === "minecraft:diamond")) break; }
     say(t < 160 && waves >= 5, "rift", `waves ${waves} most ${most} t ${t}`);
     for (const x of [...dim.getEntities({ families: ["rw"] }), ...dim.getEntities({ type: "minecraft:item" })]) { mobs.delete(x.id); x.remove(); }
+  },
+  /** monsters turn up on their own at night */
+  async wild(p, dim) {
+    const seen = new Map(), sub = world.afterEvents.entitySpawn.subscribe((ev) => { if (ok(ev.entity) && ev.entity.typeId.startsWith("rw:") && ev.cause === "Spawned") seen.set(ev.entity.typeId, (seen.get(ev.entity.typeId) ?? 0) + 1); });
+    p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
+    for (let i = 0; i < 90 && seen.size < 3; i++) await wait(20);
+    world.afterEvents.entitySpawn.unsubscribe(sub); say(seen.size > 0, "wild", [...seen].map((x) => x.join(" ")).join(", "));
+  },
+  /** walking toward a sanctum makes it rise, and the same for a shrine */
+  async explore(p, dim) {
+    const out = [], bad = [], base = { ...p.location };
+    const s = nearest({ x: 700, z: 700 }); p.teleport({ x: s.x - 60, y: -59, z: s.z });
+    for (let i = 0; i < 60 && !sanctum(s.cx, s.cz).done; i++) await wait(10);
+    await wait(60); const n = sanctum(s.cx, s.cz); out.push(`sanctum ${n.realm} ${n.done} ${n.x},${n.y},${n.z} ${n.done ? dim.getBlock({ x: n.x, y: n.y + 3, z: n.z })?.typeId : ""}`); if (!n.done || dim.getBlock({ x: n.x, y: n.y + 3, z: n.z })?.typeId !== "rw:altar") bad.push("no sanctum");
+    let m; for (let i = 9; i < 30 && !m; i++) { const q = shrine(i, 9); if (q && !q.done && nearest(q).dist > 90) m = q; }
+    p.teleport({ x: m.x - 40, y: -59, z: m.z }); for (let i = 0; i < 40 && !shrine(m.cx, m.cz).done; i++) await wait(10);
+    await wait(30); out.push(`shrine ${shrine(m.cx, m.cz).done} ${dim.getEntities({ location: { x: m.x, y: -59, z: m.z }, maxDistance: 12, families: ["rw"] }).length} creatures`); if (!shrine(m.cx, m.cz).done) bad.push("no shrine");
+    p.teleport(base); say(!bad.length, "explore", out.join(" | ") + " " + bad.join(", "));
   },
   /** how long one tick of the add-on takes with a crowd */
   async load(p, dim) {

@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Pack
-        run: python3 runewilds/tools/pack.py dist
+        run: python3 runewilds/tools/lint.py && python3 runewilds/tools/pack.py dist
       - name: Run on the Bedrock server
         run: |
           sudo apt-get install -y -qq libcurl4 > /dev/null || true

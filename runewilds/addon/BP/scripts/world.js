@@ -4,7 +4,7 @@ import { world, system, BlockVolume, ItemStack } from "@minecraft/server";
 import { DATA } from "./data.js";
 import { MOBS_OF } from "./realms.js";
 import { V, rnd, irnd, pick, clamp, ok, quiet, later, fx, sfx, near, shake, canHit } from "./util.js";
-import { mobs, adopt, start, pos } from "./engine.js";
+import { mobs, adopt, crown, start, pos } from "./engine.js";
 import { putToSleep } from "./moves.js";
 import { REALMS, BOSS_OF, treasure, fill, book } from "./loot.js";
 
@@ -126,7 +126,8 @@ function* raise(dim, s, y) {
   }
   // guards
   const n = s.mini ? irnd(2, 3) : irnd(5, 6), kinds = MOBS_OF[s.realm];
-  for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), r = s.mini ? 3 : rnd(5, 10), p = at(Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r)); const e = quiet(() => dim.spawnEntity("rw:" + pick(kinds), { x: p.x + 0.5, y: p.y + 0.1, z: p.z + 0.5 })); if (e) adopt(e); yield; }
+  let lead = !s.mini;
+  for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), r = s.mini ? 3 : rnd(5, 10), p = at(Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r)); const e = quiet(() => dim.spawnEntity("rw:" + pick(kinds), { x: p.x + 0.5, y: p.y + 0.1, z: p.z + 0.5 })); if (e) { const m = adopt(e); if (lead && m) { crown(m); lead = false; } } yield; }
 }
 const busy = new Set();
 export function build(dim, s, done) {
@@ -151,6 +152,7 @@ export function scout(p) {
   const cx = Math.floor(a.x / CELL), cz = Math.floor(a.z / CELL);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     const s = sanctum(cx + i, cz + j), d = Math.hypot(s.x - a.x, s.z - a.z);
+    if (s.done && s.y !== -999 && d < 40) for (let k = 0; k < 3; k++) later(k * 10, () => fx(p.dimension, "wisp", { x: s.x + 0.5, y: s.y + 4.2, z: s.z + 0.5 }, s.realm, 1.6));
     if (s.done) { if (d < 20 && s.y !== -999 && greeted.get(p.id) !== s.key) { greeted.set(p.id, s.key); quiet(() => p.onScreenDisplay.setTitle({ translate: `rw.realm.${s.realm}` }, { subtitle: { translate: "rw.sanctum" }, fadeInDuration: 12, stayDuration: 50, fadeOutDuration: 16 })); quiet(() => p.playSound("beacon.activate", { pitch: 0.7 })); } continue; }
     if (d < 84 && d > 24 && loaded(p.dimension, s.x, s.z, 18) && Math.hypot(s.x - home.x, s.z - home.z) > 60) { build(p.dimension, s); return; }
   }

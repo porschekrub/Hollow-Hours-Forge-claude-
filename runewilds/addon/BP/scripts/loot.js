@@ -38,7 +38,8 @@ hooks.boss.push((m, at) => {
   if (m.boss_of) return;
   if (r === "none") { drop(m.dim, `rw:essence_${pick(REALMS)}`, 2, a); drop(m.dim, "minecraft:emerald", irnd(2, 5), a); if (Math.random() < 0.35) drop(m.dim, `rw:sigil_${pick(REALMS)}`, 1, a); return; }
   drop(m.dim, `rw:essence_${r}`, m.d.hp >= 40 ? irnd(1, 2) : Math.random() < 0.8 ? 1 : 0, a);
-  if (Math.random() < 0.015 && TIER1[r]) drop(m.dim, "rw:" + pick(TIER1[r]), 1, a);
+  if (m.elite) { drop(m.dim, `rw:essence_${r}`, irnd(2, 4), a); drop(m.dim, pick(["minecraft:diamond", "minecraft:gold_ingot", "minecraft:emerald"]), irnd(1, 3), a); }
+  if (Math.random() < (m.elite ? 0.25 : 0.015) && TIER1[r]) drop(m.dim, "rw:" + pick(TIER1[r]), 1, a);
 });
 
 /** chest contents for sanctums and shrines */
