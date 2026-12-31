@@ -212,10 +212,10 @@ const T = {
       const s = site(i, j); if (!s || s.done) continue; n++;
       p.teleport({ x: s.x - 90, y: 150, z: s.z }); let slow = 0, last = Date.now(); const id = system.runInterval(() => { slow = Math.max(slow, Date.now() - last); last = Date.now(); }, 1);
       let k = 0; for (; k < 40 && !site(i, j).done; k++) await wait(10); await wait(60); system.clearRun(id);
-      const q = site(i, j); if (!q.done) { out.push(`${s.kind} never`); bad.push(s.kind + " never rose"); continue; } if (q.y === -999) { out.push(`${s.kind} no room`); continue; }
-      p.teleport({ x: q.x, y: q.y + 40, z: q.z }); await wait(20); let c = 0; for (let y = 1; y < 22; y++) for (let a = -20; a <= 20; a += 4) for (let b = -20; b <= 20; b += 4) { const t = quiet2(() => dim.getBlock({ x: q.x + a, y: q.y + y, z: q.z + b })); if (t && !t.isAir) c++; }
-      const who = dim.getEntities({ location: q, maxDistance: 50, families: ["rw"] }).length; if (who > 2) good++; out.push(`${q.kind} y${q.y} after ${k * 10} ticks, ${c} of 2541 filled, ${who} creatures, worst tick ${slow}ms`);
-      for (const e of dim.getEntities({ families: ["rw"] })) { mobs.delete(e.id); e.remove(); }
+      const q = site(i, j); if (!q.done) { out.push(`${s.kind} never`); bad.push(s.kind + " never rose"); continue; } if (q.y === -999) { out.push(`${s.kind} no room: ${globalThis.RW_WHY ?? "a sanctum is close"}`); globalThis.RW_WHY = undefined; continue; }
+      p.teleport({ x: q.x, y: q.y + 40, z: q.z }); dim.runCommand(`tickingarea add circle ${q.x} 64 ${q.z} 3 ro${n}`); for (let w = 0; w < 30; w++) { await wait(5); if (quiet2(() => dim.getBlock({ x: q.x + 20, y: q.y, z: q.z + 20 })?.typeId && dim.getBlock({ x: q.x - 20, y: q.y, z: q.z - 20 })?.typeId)) break; } await wait(20); let c = 0; for (let y = 1; y < 22; y++) for (let a = -20; a <= 20; a += 4) for (let b = -20; b <= 20; b += 4) { const t = quiet2(() => dim.getBlock({ x: q.x + a, y: q.y + y, z: q.z + b })); if (t && !t.isAir) c++; }
+      const who = dim.getEntities({ location: q, maxDistance: 50, families: ["rw"] }).length; if (who > 2) good++; out.push(`${q.kind} y${q.y} after ${k * 10} ticks, ${c} of 2541 filled, ${who} creatures, worst tick ${slow}ms, floor ${quiet2(() => dim.getBlock({ x: q.x + 9, y: q.y, z: q.z })?.typeId)}`);
+      for (const e of dim.getEntities({ families: ["rw"] })) { mobs.delete(e.id); e.remove(); } dim.runCommand(`tickingarea remove ro${n}`);
     }
     say(!bad.length && good >= 3, "roam", `${good} of ${n} | ` + out.join(" | ") + " " + bad.join(", "));
   },

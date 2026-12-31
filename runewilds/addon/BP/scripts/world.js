@@ -78,7 +78,7 @@ function survey(dim, x, z, r) {
     ys.push(b.location.y);
   }
   ys.sort((a, b) => a - b);
-  if (ys[Math.floor(ys.length * 0.9)] - ys[Math.floor(ys.length * 0.1)] > (r > 20 ? 14 : r > 8 ? 12 : 6)) return "steep";
+  if (ys[Math.floor(ys.length * 0.9)] - ys[Math.floor(ys.length * 0.1)] > (r > 20 ? 18 : r > 8 ? 13 : 6)) return "steep";
   if (wet > ys.length * 0.35) return "wet";
   return ys[Math.floor(ys.length / 2)];
 }
@@ -185,7 +185,7 @@ export function kit(dim, s, x0, y, z0) {
           const d = (round ? Math.hypot(x, z) : Math.max(Math.abs(x), Math.abs(z))) + h(x, z, 1) * 1.6; if (d > R) continue;
           try { dim.fillBlocks(new BlockVolume(at(x, 1, z), at(x, clear - Math.max(0, Math.floor((d - R + 4) * 2.4)), z)), "minecraft:air"); } catch { /* unloaded */ }
           if (d < R - 1.2 || h(x, z, 2) < 0.6) put(x, 0, z, pal[Math.floor(h(x, z, 3) * pal.length)]);
-          for (let k = 1; k <= 12; k++) { const b = quiet(() => dim.getBlock(at(x, -k, z))); if (!b || !(b.isAir || b.isLiquid || SOFT.test(b.typeId))) break; if (k < 12 - Math.max(0, d - R + 6) * 1.6) b.setType(mc(base)); }
+          for (let k = 1; k <= 16; k++) { const b = quiet(() => dim.getBlock(at(x, -k, z))); if (!b || !(b.isAir || b.isLiquid || SOFT.test(b.typeId))) break; if (k < 16 - Math.max(0, d - R + 6) * 2) b.setType(mc(base)); }
         }
         yield;
       }
@@ -200,7 +200,7 @@ export function build(dim, s, done) {
   const tries = s.mini ? [[0, 0], [18, 6], [-14, 16]] : [[0, 0], [34, 10], [-30, 26], [12, -38], [-22, -34]];
   let why;
   for (const [a, b] of tries) { try { y = survey(dim, s.x + a, s.z + b, R0); } catch (e) { return false; } if (y === undefined) { return false; } if (floats && y !== "used") { const q = quiet(() => surface(dim, s.x + a, s.z + b)); if (!q) return false; y = q.location.y; } if (typeof y === "number") { x = s.x + a; z = s.z + b; break; } why = y; }
-  if (typeof y !== "number") { if ((why === "steep" || why === "wet") && !s.mini && !s.kind) { const b = surface(dim, s.x, s.z); if (!b) return false; y = b.location.y; } else { flag(s.key, s.mini ? 1 : `${s.x},-999,${s.z}`); return false; } }
+  if (typeof y !== "number") { if ((why === "steep" || why === "wet") && !s.mini && !s.kind) { const b = surface(dim, s.x, s.z); if (!b) return false; y = b.location.y; } else { if (globalThis.RW_DEBUG) globalThis.RW_WHY = why; flag(s.key, s.mini ? 1 : `${s.x},-999,${s.z}`); return false; } }
   busy.add(s.key);
   const at = { ...s, x, y, z };
   flag(s.key, s.mini ? 1 : `${x},${y},${z}`);
