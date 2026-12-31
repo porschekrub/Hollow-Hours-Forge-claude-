@@ -3,7 +3,7 @@
 ม็อดผจญภัย: 5 ดินแดน มอนสเตอร์ 33 ตัว บอส 6 ตัว อาวุธ 12 ชิ้นที่มีสกิล
 
 **ใหม่ใน 1.1.0**
-- มิติใหม่ "แดนลอยฟ้า": เกาะลอยฟ้าเชื่อมด้วยสะพาน มีปราสาทอยู่ตรงกลาง คราฟต์กุญแจแดนลอยฟ้าแล้วใช้เพื่อไปและกลับ
+- มิติใหม่ "แดนลอยฟ้า": เกาะลอยฟ้าเชื่อมด้วยสะพาน มีปราสาทอยู่ตรงกลาง คราฟต์กุญแจแดนลอยฟ้าแล้วใช้เพื่อไปและกลับ (ต้องอัปเดต Minecraft เป็นรุ่นล่าสุด ทดสอบกับ 1.26.71)
 - 9 สถานที่ใหม่: ปราสาทยุคกลาง หอคอยพ่อมด สนามประลอง สุสาน รังไวเวิร์น ยักษ์หิน เรือเหาะ กังหันลม หมู่บ้านเห็ด (ย่อตัวแล้วใช้เข็มทิศเพื่อหา)
 - 6 ไบโอมใหม่: ป่าสนธยา ทุ่งเหมันต์ แผลเป็นตะวัน ที่ราบอเมทิสต์ ทุ่งเถ้าเพลิง ทุ่งเห็ด **เกิดเฉพาะพื้นที่ที่ยังไม่เคยไป** ถ้าอยากเห็นเร็วให้สร้างโลกใหม่
 
@@ -16,7 +16,7 @@
 An adventure add-on: 5 realms, 33 creatures, 6 bosses, 12 weapons with skills.
 
 **New in 1.1.0**
-- The Skylands: a new dimension of floating islands joined by bridges, with a castle at its heart. Craft the Skylands Key and use it to go and to come back.
+- The Skylands: a new dimension of floating islands joined by bridges, with a castle at its heart. Craft the Skylands Key and use it to go and to come back (needs an up-to-date Minecraft; tested on 1.26.71).
 - 9 new places: medieval castle, wizard spire, arena, graveyard, wyvern nest, fallen titan, airship, windmill, mushroom village (sneak and use the Wayfinder to find them).
 - 6 new biomes: Gloamwood, Frostmere, Sunscar, Amethyst Barrens, Emberwaste, Fungal Glade. **They only grow in land nobody has visited**, so a new world shows them soonest.
 
