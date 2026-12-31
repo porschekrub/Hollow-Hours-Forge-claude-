@@ -1,7 +1,7 @@
 // Automatic checks, run on a real server by an operator command:  scriptevent rw:test <name>
 import { world, system, ItemStack } from "@minecraft/server";
 import { DATA } from "./data.js";
-import { mobs, pets, bolts, adopt, start, hp } from "./engine.js";
+import { mobs, pets, bolts, adopt, start, hp, hooks } from "./engine.js";
 import { roster, mine, bind, throwOrb, call as callPet, home, comeBack, layEgg, feed, NESTS } from "./pets.js";
 import { M } from "./moves.js";
 import { V, ok, near } from "./util.js";
@@ -154,10 +154,22 @@ const T = {
     for (let i = 0; i < 90 && seen.size < 3; i++) await wait(20);
     world.afterEvents.entitySpawn.unsubscribe(sub); say(seen.size > 0, "wild", [...seen].map((x) => x.join(" ")).join(", "));
   },
+  /** by day most newcomers are let go and a crowd thins out; the night, guards, called ones, fighters and named ones are left alone */
+  async day(p, dim) {
+    const base = { ...p.location }, bad = [], out = []; p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
+    const make = (dx, dz, id = "mossback") => { const e = dim.spawnEntity("rw:" + id, V.add(base, { x: dx, y: 0.2, z: dz })), m = adopt(e); e.addEffect("slowness", 2000, { amplifier: 9, showParticles: false }); return m; }, wild = (m) => { m.e.triggerEvent("rw:born"); return m; };
+    const clear = () => { for (const e of dim.getEntities({ families: ["rw"] })) { mobs.delete(e.id); quiet(e); } }, calm = (l) => { for (const m of l) if (ok(m.e)) { m.tgt = undefined; m.act = ""; } };
+    const tide = async (n) => { let left = 0; for (let i = 0; i < n; i++) { const m = wild(make(30, (i % 9) - 4)); await wait(2); for (const f of hooks.born) f(m); if (ok(m.e)) { left++; clear(); } } clear(); return left; };
+    p.setGameMode("Creative"); world.setTimeOfDay(18000); const n = await tide(30); world.setTimeOfDay(1000); const d = await tide(60); out.push(`stay by night ${n} of 30, by day ${d} of 60`); if (n !== 30) bad.push("the night changed"); if (d < 5 || d > 27) bad.push("the day did not");
+    world.setTimeOfDay(18000); const all = []; for (let i = 0; i < 6; i++) all.push(wild(make(26 + i * 2, 6))); const guard1 = make(24, -8), called = make(28, -8), named = wild(make(32, -8)), fights = wild(make(24, 14)); guard1.e.triggerEvent("rw:stay"); named.e.nameTag = "Moss"; fights.killer = p; const kept = [guard1, called, named, fights];
+    for (let i = 0; i < 16; i++) { await wait(20); calm(all); } const night = all.filter((m) => ok(m.e)).length; world.setTimeOfDay(1000); for (let i = 0; i < 40; i++) { await wait(20); calm(all); calm([named]); } const day = all.filter((m) => ok(m.e)).length;
+    out.push(`a crowd of 6: ${night} after a night, ${day} by day`); if (night !== 6) bad.push("thinned by night"); if (day > 2) bad.push("the crowd stays by day"); if (kept.some((m) => !ok(m.e))) bad.push("took one it must leave: " + kept.map((m) => ok(m.e)).join(" ")); clear(); p.setGameMode("Survival");
+    say(!bad.length, "day", out.join(", ") + " " + bad.join(", "));
+  },
   /** counts what turns up on its own on real land: a night, the morning after it, and noon from nothing. arg: the biomes to stand in */
   async census(p, dim, only) {
-    const want = only.split(","), out = [], spots = [], own = new Map(), land = {}, best = {}; let log = [], other = 0, seen = 0;
-    const sub = world.afterEvents.entitySpawn.subscribe((ev) => { const e = ev.entity; if (!ok(e) || ev.cause !== "Spawned") return; if (e.typeId.startsWith("minecraft:") && e.matches({ families: ["monster"] })) other++; if ( !e.typeId.startsWith("rw:") || !DATA[e.typeId.slice(3)] || V.dist(e.location, p.location) < 14) return; const a = e.location; let g = 0; try { g = surface(dim, Math.floor(a.x), Math.floor(a.z)).location.y; } catch { return; } const top = a.y > g - 6; own.set(e.id, top); log.push(top); const b = () => { try { return e.getProperty("rw:born"); } catch (x) { return String(x).slice(0, 60); } }, b0 = b(); if (seen++ < 12) system.runTimeout(() => console.warn(`[test] INFO census born ${e.typeId} ${b0} then ${ok(e) ? b() : "gone"} time ${world.getTimeOfDay()} top ${top}`), 5); });
+    const want = only.split(","), out = [], spots = [], own = new Map(), land = {}, best = {}; let log = [], other = 0, nights = 0; const odd = new Set(), bad = [];
+    const sub = world.afterEvents.entitySpawn.subscribe((ev) => { const e = ev.entity; if (!ok(e) || ev.cause !== "Spawned") return; if (e.typeId.startsWith("minecraft:") && e.matches({ families: ["monster"] })) other++; if ( !e.typeId.startsWith("rw:") || !DATA[e.typeId.slice(3)] || V.dist(e.location, p.location) < 14) return; const a = e.location; let g = 0; try { g = surface(dim, Math.floor(a.x), Math.floor(a.z)).location.y; } catch { return; } const top = a.y > g - 6; own.set(e.id, top); log.push(top); if (e.getProperty("rw:born") !== true) odd.add(e.typeId); });
     p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
     for (const w of want) { const m = /^(.+)@(-?\d+)_(\d+)_(-?\d+)$/.exec(w); if (m) spots.push({ w, id: m[1], c: 0, x: +m[2] + 0.5, y: +m[3], z: +m[4] + 0.5 }); }
     for (let i = 0; i < 100 && spots.length < want.length; i++) {
@@ -169,13 +181,13 @@ const T = {
     for (const w of want) if (best[w] && !spots.includes(best[w])) spots.push(best[w]);
     const clear = () => { for (const e of dim.getEntities({ families: ["monster"] })) { mobs.delete(e.id); quiet(e); } own.clear(); };
     const alive = () => { let a = 0, b = 0; for (const e of dim.getEntities({ families: ["rw"], location: p.location, maxDistance: 60 })) { const t = own.get(e.id); if (t === true) a++; else if (t === false) b++; } return `${a}/${b}`; };
-    const stay = async (q, secs) => { log = []; other = 0; for (let i = 0; i < secs; i++) { if (i % 4 === 0) quiet2(() => p.teleport(q)); await wait(20); } return `${log.filter((x) => x).length}/${log.filter((x) => !x).length} came, ${alive()} there, ${other} of the game's own`; };
+    const stay = async (q, secs) => { log = []; other = 0; for (let i = 0; i < secs; i++) { if (i % 4 === 0) quiet2(() => p.teleport(q)); await wait(20); } if (secs > 60 && world.getTimeOfDay() > 13000) nights += log.length; else if (secs > 60 && +alive().split("/")[0] > 4) bad.push(`${alive()} stand there at noon`); return `${log.filter((x) => x).length}/${log.filter((x) => !x).length} came, ${alive()} there, ${other} of the game's own`; };
     for (const q of spots) {
       dim.runCommand(`tickingarea add circle ${Math.floor(q.x)} 64 ${Math.floor(q.z)} 4 ${q.id}`); p.teleport(q); world.setTimeOfDay(18000); await wait(140); clear(); const r = [];
       r.push("night " + await stay(q, 100)); world.setTimeOfDay(1000); r.push("morning after " + await stay(q, 50)); clear(); world.setTimeOfDay(6000); r.push("noon " + await stay(q, 100)); clear();
       console.warn(`[test] INFO census ${q.id} ${q.c}/81 at ${q.x} ${q.y} ${q.z}: ${r.join(" | ")} (surface/below)`); out.push(q.id); dim.runCommand(`tickingarea remove ${q.id}`);
     }
-    world.afterEvents.entitySpawn.unsubscribe(sub); say(out.length === want.length, "census", out.join(", ") + (out.length < want.length ? " seen: " + JSON.stringify(land) : ""));
+    world.afterEvents.entitySpawn.unsubscribe(sub); if (nights < 2) bad.push("the nights are empty"); if (odd.size) bad.push("not marked as born: " + [...odd].join(" ")); say(out.length === want.length && !bad.length, "census", out.join(", ") + ` nights ${nights} ` + bad.join(", ") + (out.length < want.length ? " seen: " + JSON.stringify(land) : ""));
   },
   /** walking toward a sanctum makes it rise, and the same for a shrine */
   async explore(p, dim) {
@@ -367,6 +379,6 @@ let q = Promise.resolve();
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
   if (ev.id !== "rw:test") return;
   globalThis.RW_DEBUG = true;
-  const [name, arg] = ev.message.trim().split(/\s+/); globalThis.RW_STILL = /^(items|weapons|places|load|mounts|moves|catch|pets|eggs|court|sites|census)$/.test(name); // no place may rise in the middle of these
+  const [name, arg] = ev.message.trim().split(/\s+/); globalThis.RW_STILL = /^(items|weapons|places|load|mounts|moves|catch|pets|eggs|court|sites|census|day)$/.test(name); // no place may rise in the middle of these
   q = q.then(async () => { const p = world.getAllPlayers()[0]; if (!p || !T[name]) return say(false, name, "no player or test"); try { await T[name](p, p.dimension, arg); } catch (e) { say(false, name, e + " " + e.stack); } });
 });

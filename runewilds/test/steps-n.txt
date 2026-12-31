@@ -7,5 +7,5 @@ time set 6000
 scriptevent hhtest:spawn Steve 0.5 100 0.5
 expect 20 \[hhtest\] spawned Steve
 wait 6
-scriptevent rw:test census forest|birch_forest|roofed_forest|flower_forest|plains|taiga|sunflower_plains,gloamwood
+scriptevent rw:test census gloamwood@1810_101_3300,amethyst_barrens@880_80_2420
 expect 1250 \[test\] (PASS|FAIL) census

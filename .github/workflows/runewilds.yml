@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [ a, b, c, d, e, f, g, h, i, j, k, l, m ]
+        part: [ a, b, c, d, e, f, g, h, i, j, k, l, m, n, o ]
     permissions:
       contents: write
     steps:
