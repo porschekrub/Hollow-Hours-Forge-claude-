@@ -138,7 +138,7 @@ COMMON = dict(mossback=8, thornling=(14, 2, 4), briarstalker=11, sporecap=12, gl
               geodetortoise=9, lanternangler=8, screech=11, ribcrawler=(11, 2, 3), gazer=8, vaultsentinel=5, magmatoad=11, cinderknight=8, ashwing=8, slagsnail=9, cinderimp=(12, 2, 3), bonfiretotem=8, riftweaver=5, starjelly=5)
 for id, v in COMMON.items():
     wt, lo, hi = v if isinstance(v, tuple) else (v, 1, 1); r = S[id]["realm"]; conds = []
-    base = {"minecraft:herd": {"min_size": lo, "max_size": hi}, "minecraft:difficulty_filter": {"min": "easy", "max": "hard"}}
+    base = {"minecraft:herd": {"min_size": lo, "max_size": hi, "event": "rw:born", "event_skip_count": 0}, "minecraft:difficulty_filter": {"min": "easy", "max": "hard"}}
     def cond(weight, biome, light, extra): conds.append({**base, "minecraft:spawn_event": {"event": "rw:born"}, "minecraft:weight": {"default": weight}, "minecraft:brightness_filter": {"min": 0, "max": light, "adjust_for_weather": True}, "minecraft:biome_filter": biome, **extra})
     tag = lambda t: {"test": "has_biome_tag", "operator": "==", "value": t}
     if r in BI: cond(wt * 3, {"any_of": [tag(t) for t in BI[r]]}, 7, {"minecraft:spawns_on_surface": {}, "minecraft:density_limit": {"surface": 3}})
