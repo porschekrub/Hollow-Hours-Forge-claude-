@@ -195,12 +195,13 @@ export function line(m, kind, dir, n, o = {}) {
 export function circle(m, kind, at, r, n, o = {}) { const off = rnd(0, 360); for (let i = 0; i < n; i++) hazard(m, kind, V.add(at, V.mul(V.yaw(off + (i * 360) / n), r)), o); }
 export function summon(m, id, n, r = 4) {
   if (m.pet) return;
-  if (near(m.dim, pos(m), 40).length === 0 || [...mobs.values()].filter((x) => x.boss_of === m.e.id && ok(x.e)).length > 5) return;
+  const lord = m.d.boss ? m.id : m.lord, have = [...mobs.values()].filter((x) => ok(x.e) && x.dead === undefined && (x.boss_of === m.e.id || (m.d.boss && x.lord === m.id))).length;
+  n = Math.min(n, (m.d.boss ? 5 : 6) - have); if (n <= 0 || near(m.dim, pos(m), 40).length === 0) return; // servants that came with it count too
   for (let i = 0; i < n; i++) {
     const p = V.add(pos(m), V.mul(V.yaw(rnd(0, 360)), r)), y = ground(m.dim, p, 5, 8);
     if (y === undefined) continue;
     const e = quiet(() => m.dim.spawnEntity("rw:" + id, { x: p.x, y, z: p.z }));
-    if (e) { const k = adopt(e); if (k) { k.boss_of = m.e.id; k.tgt = m.tgt; } fx(m.dim, "burst", V.up({ x: p.x, y, z: p.z }, 1), DATA[id].realm, 1.6); }
+    if (e) { const k = adopt(e); if (k) { k.boss_of = m.e.id; k.lord = lord; k.tgt = m.tgt; } fx(m.dim, "burst", V.up({ x: p.x, y, z: p.z }, 1), DATA[id].realm, 1.6); }
   }
 }
 /** blink behind or around the target in a puff */
