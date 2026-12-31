@@ -1,4 +1,8 @@
-# Runewilds 1.2.0 (Minecraft Bedrock)
+# Runewilds 1.2.1 (Minecraft Bedrock)
+
+**ใหม่ใน 1.2.1:** ข้อความในเกมเป็นภาษาอังกฤษทั้งหมด ไม่ว่าจะตั้งเกมเป็นภาษาอะไร เนื้อหาเหมือน 1.2.0 ทุกอย่าง ติดตั้งทับของเดิมได้เลย
+
+**New in 1.2.1:** all in-game text is English, whatever language the game is set to. Everything else is as in 1.2.0, and it installs over it.
 
 ม็อดผจญภัย: 5 ดินแดน มอนสเตอร์ 33 ตัว บอสกับมังกร 10 ตัว อาวุธ 12 ชิ้นที่มีสกิล
 

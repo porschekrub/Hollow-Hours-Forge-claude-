@@ -1,4 +1,4 @@
-"""Names and words, English and Thai."""
+"""Names and words. The add-on is in English only."""
 import os
 HERE = os.path.dirname(os.path.abspath(__file__)); RP, BP = f"{HERE}/../addon/RP", f"{HERE}/../addon/BP"
 from spec import S
@@ -110,17 +110,15 @@ t("rw.heart_up", "§c+1 heart, for good", "§cหัวใจเพิ่ม 1 �
 t("rw.way.no", "§7The wayfinder only works in the Overworld", "§7เข็มทิศนี้ใช้ได้แค่ในโลกปกติ"); t("rw.way.pick", "Which realm are you looking for?", "อยากไปดินแดนไหน?")
 for k, e, h in (("n", "north", "ทิศเหนือ"), ("ne", "north-east", "ตะวันออกเฉียงเหนือ"), ("e", "east", "ทิศตะวันออก"), ("se", "south-east", "ตะวันออกเฉียงใต้"), ("s", "south", "ทิศใต้"), ("sw", "south-west", "ตะวันตกเฉียงใต้"), ("w", "west", "ทิศตะวันตก"), ("nw", "north-west", "ตะวันตกเฉียงเหนือ")): t(f"rw.dir.{k}", e, h)
 t("rw.j.goal", "§6Next:§r", "§6เป้าหมายต่อไป:§r"); t("rw.j.found", "Creatures defeated: %s of %s", "ล้มมาแล้ว %s จาก %s ชนิด"); t("rw.j.how", "How to play", "วิธีเล่น"); t("rw.j.weapons", "Weapons", "อาวุธ"); t("rw.j.bosses", "Bosses", "บอส")
-t("rw.j.kills", "Defeated %s", "ล้มไปแล้ว %s ตัว"); t("rw.j.unmet", "Not met yet", "ยังไม่เคยล้ม"); t("rw.j.unmet_long", "Defeat one to fill in this page.", "ล้มมันให้ได้สักตัว แล้วหน้านี้จะเปิดเผย"); t("rw.j.stats", "Health %s  •  Damage %s", "เลือด %s  •  ความแรง %s")
+t("rw.j.kills", "Defeated: %s", "ล้มไปแล้ว %s ตัว"); t("rw.j.unmet", "Not met yet", "ยังไม่เคยล้ม"); t("rw.j.unmet_long", "Defeat one to fill in this page.", "ล้มมันให้ได้สักตัว แล้วหน้านี้จะเปิดเผย"); t("rw.j.stats", "Health %s  •  Damage %s", "เลือด %s  •  ความแรง %s")
 for k, e, h in (("gloam", "Eldroot in the Gloamwood", "เอลดรูท ในป่าสนธยา"), ("frost", "Skarn in Frostmere", "สการ์น ในทุ่งเหมันต์"), ("sun", "Khepra in the Sunscar", "เคปรา ในแผลเป็นตะวัน"), ("deep", "Umbrath in the Deepvault", "อัมบราธ ในห้องลับใต้พิภพ"), ("ember", "Ignarok in the Emberforge", "อิกนารอค ในเตาหลอมเพลิง"), ("star", "Join five hearts into a Star Sigil and call Astraeon", "รวมหัวใจห้าดวงเป็นตราอัญเชิญดารา แล้วเรียกแอสเทรออน"), ("done", "You have beaten them all. Blow a Rift Horn!", "ล้มครบทุกตัวแล้ว ลองเป่าแตรเปิดมิติดูสิ!")): t(f"rw.goal.{k}", e, h)
 t("rw.welcome", "§dRunewilds§r  Use the §eWayfinder§r to find a sanctum, and the §eJournal§r to see how everything works.", "§dRunewilds§r  ใช้ §eเข็มทิศนำทางรูน§r หาวิหารของบอส แล้วเปิด §eสมุดบันทึกนักล่า§r ดูวิธีเล่นได้เลย")
 t("rw.guide", "§61. Find a sanctum§r\\nUse the Wayfinder. Sneak and use it to choose a realm.\\n\\n§62. Get a sigil§r\\nSanctum chests hold one, or craft it: 4 essence, 4 stone, 1 gold ingot. Creatures drop essence.\\n\\n§63. Call the boss§r\\nHold the sigil and touch the altar.\\n\\n§64. Make its weapon§r\\nBosses drop hearts. One heart makes a weapon, and five different hearts make the Star Sigil.\\n\\n§6In a fight§r\\nUse a weapon for its skill. Tap sneak or jump twice quickly to dash: blows pass through you for a moment. A circle on the ground is a warning, so step out. A heavy hit while a creature winds up breaks its attack.\\n\\n§6Rift Horn§r\\nFive waves of random creatures, anywhere you like.",
   "§61. หาวิหาร§r\\nใช้เข็มทิศนำทางรูน ย่อตัวแล้วใช้เพื่อเลือกดินแดน\\n\\n§62. หาตราอัญเชิญ§r\\nอยู่ในหีบของวิหาร หรือคราฟต์เอง: หยดพลัง 4 หิน 4 ทองแท่ง 1 มอนสเตอร์ดรอปหยดพลัง\\n\\n§63. เรียกบอส§r\\nถือตราแล้วแตะแท่นบูชา\\n\\n§64. ทำอาวุธของบอส§r\\nบอสดรอปหัวใจ หนึ่งดวงทำอาวุธได้หนึ่งชิ้น ครบห้าแบบทำตราอัญเชิญดาราได้\\n\\n§6ตอนสู้§r\\nกดใช้อาวุธเพื่อปล่อยสกิล แตะปุ่มย่อตัวหรือกระโดดสองทีเร็วๆ เพื่อพุ่งหลบ ช่วงนั้นการโจมตีจะทะลุตัว วงบนพื้นคือคำเตือน ให้รีบออก ถ้าตีแรงๆ ตอนมอนสเตอร์ง้างอยู่ ท่ามันจะหลุด\\n\\n§6แตรเปิดมิติ§r\\nมอนสเตอร์สุ่มห้าระลอก เป่าที่ไหนก็ได้")
-# Minecraft has no Thai of its own, so the default language speaks Thai here, with both names on things; British English is all English.
-BOSS = {k for k, v in S.items() if v.get("boss")}
-both = {k: (h if not k.startswith(("entity.", "item.", "tile.")) or any(b in k for b in BOSS) else f"{en[k]} ({h.replace('ไข่เกิด ', '')})") for k, h in th.items()}
+# The add-on speaks English whatever language the game is set to (the player asked for that). The Thai words above are kept, but nothing writes them out.
 for d, sub in ((RP, "texts"),):
     os.makedirs(f"{d}/{sub}", exist_ok=True)
-    for n, m in (("en_US", both), ("en_GB", en), ("th_TH", th)): open(f"{d}/{sub}/{n}.lang", "w", encoding="utf8").write("".join(f"{k}={v}\n" for k, v in m.items()))
+    for n, m in (("en_US", en), ("en_GB", en), ("th_TH", en)): open(f"{d}/{sub}/{n}.lang", "w", encoding="utf8").write("".join(f"{k}={v}\n" for k, v in m.items()))
     open(f"{d}/{sub}/languages.json", "w").write('["en_US","en_GB","th_TH"]')
 assert set(S) <= {l.split("|")[0] for l in C}
 print("words", len(en))

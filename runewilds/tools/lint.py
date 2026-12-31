@@ -53,4 +53,7 @@ for k in set(re.findall(r'"(rw\.[a-z_.0-9]+)"', src)):
 for f in glob.glob(BP + "/items/*.json"):
     n = J(f)["minecraft:item"]["components"]["minecraft:display_name"]["value"]
     if n not in lang: bad.append("word " + n)
+for d, _, fs in os.walk(os.path.dirname(BP.rstrip("/")) if BP.rstrip("/").endswith("BP") else BP):  # English only: nothing in the packs may hold another script
+    for n in fs:
+        if n.endswith((".json", ".lang", ".js", ".txt", ".material")) and re.search("[\u0e00-\u0e7f]", open(os.path.join(d, n), encoding="utf8").read()): bad.append("Thai in " + n)
 print("\n".join(bad) or f"lint ok: {len(ents)} entities, {len(anims)} animations, {len(items)} item pictures, {len(lang)} words"); sys.exit(bool(bad))
