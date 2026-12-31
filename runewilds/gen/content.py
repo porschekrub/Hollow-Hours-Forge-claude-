@@ -189,7 +189,7 @@ w(f"{RP}/animations/rw_player.animation.json", {"format_version": "1.10.0", "ani
     "animation.rw.use_roll": anim(.45, {"root": {"rotation": ease({0: Z, .14: [18, 0, 0], .32: [10, 0, 0], .45: Z}), "position": ease({0: Z, .14: [0, -3, 0], .45: Z})}, "rightArm": {"rotation": ease({0: Z, .12: [45, 0, 25], .45: Z})}, "leftArm": {"rotation": ease({0: Z, .12: [45, 0, -25], .45: Z})}})}})
 
 # ---- portraits (spawn eggs + the journal) and icons
-if "--icons" in sys.argv: subprocess.run(["/home/claude/bp.sh", "/tmp/eggs", "64", "icons", *MOBS, *BOSSES], check=True)
+if "--icons" in sys.argv: subprocess.run(["/home/claude/bp.sh", "/tmp/eggs", "64", "icons", *MOBS, *BOSSES])
 if os.path.isdir("/tmp/eggs"):
     for id in MOBS + BOSSES:
         im = Image.open(f"/tmp/eggs/{id}.png").convert("RGBA"); bb = im.getbbox(); im = im.crop(bb); m = max(im.size); sq = Image.new("RGBA", (m, m)); sq.paste(im, ((m - im.width) // 2, (m - im.height) // 2)); sq.resize((64, 64), Image.LANCZOS).save(f"{RP}/textures/items/rw/egg_{id}.png")
