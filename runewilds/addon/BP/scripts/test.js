@@ -156,24 +156,24 @@ const T = {
   },
   /** counts what turns up on its own on real land: a night, the morning after it, and noon from nothing. arg: the biomes to stand in */
   async census(p, dim, only) {
-    const want = only.split(","), out = [], spots = [], own = new Map(); let log = [];
-    const sub = world.afterEvents.entitySpawn.subscribe((ev) => { const e = ev.entity; if (!ok(e) || ev.cause !== "Spawned" || !e.typeId.startsWith("rw:") || !DATA[e.typeId.slice(3)] || V.dist(e.location, p.location) < 14) return; const a = e.location; let g = 0; try { g = surface(dim, Math.floor(a.x), Math.floor(a.z)).location.y; } catch { return; } const top = a.y > g - 6; own.set(e.id, top); log.push(top); });
+    const want = only.split(","), out = [], spots = [], own = new Map(), land = {}; let log = [], other = 0;
+    const sub = world.afterEvents.entitySpawn.subscribe((ev) => { const e = ev.entity; if (!ok(e) || ev.cause !== "Spawned") return; if (e.typeId.startsWith("minecraft:") && e.matches({ families: ["monster"] })) other++; if ( !e.typeId.startsWith("rw:") || !DATA[e.typeId.slice(3)] || V.dist(e.location, p.location) < 14) return; const a = e.location; let g = 0; try { g = surface(dim, Math.floor(a.x), Math.floor(a.z)).location.y; } catch { return; } const top = a.y > g - 6; own.set(e.id, top); log.push(top); });
     p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
-    for (let i = 0; i < 36 && spots.length < want.length; i++) {
-      const X = 600 + (i % 6) * 420, Z = 600 + Math.floor(i / 6) * 420, n = {}; let at, ready = false; dim.runCommand(`tickingarea add circle ${X} 64 ${Z} 4 cs${i}`);
+    for (let i = 0; i < 100 && spots.length < want.length; i++) {
+      const X = 600 + (i % 10) * 300, Z = 600 + Math.floor(i / 10) * 300, n = {}; let at, ready = false; dim.runCommand(`tickingarea add circle ${X} 64 ${Z} 4 cs${i}`);
       for (let k = 0; k < 40 && !ready; k++) { await wait(5); ready = [[44, 44], [-44, -44], [44, -44], [-44, 44], [0, 0]].every(([a, b]) => { return quiet2(() => { const t = dim.getTopmostBlock({ x: X + a, z: Z + b }); return t?.typeId && t.location.y < 310; }); }); }
       for (let a = -40; a <= 40; a += 10) for (let b = -40; b <= 40; b += 10) quiet2(() => { const t = dim.getTopmostBlock({ x: X + a, z: Z + b }), id = t.isLiquid ? "wet" : dim.getBiome(t.location).id.replace(/^\w+:/, ""); n[id] = (n[id] ?? 0) + 1; });
-      const [id, c] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] ?? []; const k = want.findIndex((w) => !spots.some((q) => q.w === w) && w.split("|").includes(id)); if (k >= 0 && c > 48) { const g = surface(dim, X, Z); spots.push({ w: want[k], id, c, x: X + 0.5, y: g.location.y + 1, z: Z + 0.5 }); } dim.runCommand(`tickingarea remove cs${i}`);
+      for (const k in n) land[k] = (land[k] ?? 0) + n[k]; const [id, c] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] ?? []; const k = want.findIndex((w) => !spots.some((q) => q.w === w) && w.split("|").includes(id)); if (k >= 0 && c > 38) { const g = surface(dim, X, Z); spots.push({ w: want[k], id, c, x: X + 0.5, y: g.location.y + 1, z: Z + 0.5 }); } dim.runCommand(`tickingarea remove cs${i}`);
     }
     const clear = () => { for (const e of dim.getEntities({ families: ["monster"] })) { mobs.delete(e.id); quiet(e); } own.clear(); };
     const alive = () => { let a = 0, b = 0; for (const e of dim.getEntities({ families: ["rw"], location: p.location, maxDistance: 60 })) { const t = own.get(e.id); if (t === true) a++; else if (t === false) b++; } return `${a}/${b}`; };
-    const stay = async (q, secs) => { log = []; for (let i = 0; i < secs; i++) { if (i % 4 === 0) quiet2(() => p.teleport(q)); await wait(20); } return `${log.filter((x) => x).length}/${log.filter((x) => !x).length} came, ${alive()} there`; };
+    const stay = async (q, secs) => { log = []; other = 0; for (let i = 0; i < secs; i++) { if (i % 4 === 0) quiet2(() => p.teleport(q)); await wait(20); } return `${log.filter((x) => x).length}/${log.filter((x) => !x).length} came, ${alive()} there, ${other} of the game's own`; };
     for (const q of spots) {
-      p.teleport(q); world.setTimeOfDay(18000); await wait(80); clear(); const r = [];
+      dim.runCommand(`tickingarea add circle ${Math.floor(q.x)} 64 ${Math.floor(q.z)} 4 here`); p.teleport(q); world.setTimeOfDay(18000); await wait(80); clear(); const r = [];
       r.push("night " + await stay(q, 75)); world.setTimeOfDay(1000); r.push("morning after " + await stay(q, 50)); clear(); world.setTimeOfDay(6000); r.push("noon " + await stay(q, 75)); clear();
-      console.warn(`[test] INFO census ${q.id} ${q.c}/81 y${q.y}: ${r.join(" | ")} (surface/below)`); out.push(q.id);
+      console.warn(`[test] INFO census ${q.id} ${q.c}/81 y${q.y}: ${r.join(" | ")} (surface/below)`); out.push(q.id); dim.runCommand("tickingarea remove here");
     }
-    world.afterEvents.entitySpawn.unsubscribe(sub); say(out.length > 0, "census", out.join(", "));
+    world.afterEvents.entitySpawn.unsubscribe(sub); say(out.length === want.length, "census", out.join(", ") + (out.length < want.length ? " seen: " + JSON.stringify(land) : ""));
   },
   /** walking toward a sanctum makes it rise, and the same for a shrine */
   async explore(p, dim) {
