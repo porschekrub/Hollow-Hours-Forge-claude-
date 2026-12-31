@@ -84,7 +84,7 @@ const T = {
   },
   async places(p, dim) {
     p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
-    const bad = [], out = []; let n = 0;
+    const bad = [], out = []; let n = 0; wipe(dim, { x: -40, y: Math.floor(p.location.y) - 1, z: -40 }, 60); for (const e of dim.getEntities({ families: ["rw"] })) { mobs.delete(e.id); e.remove(); } await wait(5); // a shrine may have grown here on its own
     for (const r of REALMS) {
       const s = { key: "rw:t" + r, realm: r, x: -40 + n * 0, z: -40, cx: 0, cz: 0 }; n++;
       const got = await new Promise((done) => { const a = build(dim, { ...s }, done); if (!a) done(a); });
@@ -183,6 +183,7 @@ const T = {
   /** every place can be built, with no block name the game does not know */
   async sites(p, dim) {
     const out = [], bad = []; globalThis.RW_BAD = new Set(); p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
+    wipe(dim, { x: -40, y: Math.floor(p.location.y) - 1, z: -40 }, 60); for (const e of dim.getEntities({ families: ["rw"] })) { mobs.delete(e.id); e.remove(); } await wait(5);
     for (let y = -60; y < -45; y += 5) for (const [a, b] of [[-79, -42], [-41, -4]]) for (const [f, g] of [[-79, -42], [-41, -4]]) dim.runCommand(`fill ${a} ${y} ${f} ${b} ${y + 4} ${g} dirt`); // room for the crypt
     for (const kind of Object.keys(KINDS)) {
       const s = { key: "rw:t" + kind, kind, r: KINDS[kind].r, realm: KINDS[kind].realm, x: -40, z: -40, cx: 0, cz: 0 }, got = await new Promise((done) => { const a = build(dim, s, done); if (!a) done(a); });
@@ -343,6 +344,6 @@ let q = Promise.resolve();
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
   if (ev.id !== "rw:test") return;
   globalThis.RW_DEBUG = true;
-  const [name, arg] = ev.message.trim().split(/\s+/);
+  const [name, arg] = ev.message.trim().split(/\s+/); globalThis.RW_STILL = /^(items|weapons|places|load|mounts|moves|catch|pets|eggs|court|sites)$/.test(name); // no place may rise in the middle of these
   q = q.then(async () => { const p = world.getAllPlayers()[0]; if (!p || !T[name]) return say(false, name, "no player or test"); try { await T[name](p, p.dimension, arg); } catch (e) { say(false, name, e + " " + e.stack); } });
 });

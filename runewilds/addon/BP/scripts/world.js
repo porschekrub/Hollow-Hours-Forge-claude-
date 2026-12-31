@@ -162,7 +162,7 @@ const greeted = new Map();
 const hello = (p, s, title, sub) => { if (greeted.get(p.id) === s.key) return; greeted.set(p.id, s.key); quiet(() => p.onScreenDisplay.setTitle({ translate: title }, { subtitle: { translate: sub }, fadeInDuration: 12, stayDuration: 50, fadeOutDuration: 16 })); quiet(() => p.playSound("beacon.activate", { pitch: 0.7 })); };
 const asked = new Map();
 export function scout(p) {
-  if (p.dimension.id !== "minecraft:overworld") return;
+  if (p.dimension.id !== "minecraft:overworld" || globalThis.RW_STILL) return;
   const a = p.location, home = world.getDefaultSpawnLocation(), dim = p.dimension, now = system.currentTick;
   const go = (s, r) => { if (busy.has(s.key) || (asked.get(s.key) ?? 0) > now) return false; if (areas >= 2) return false; asked.set(s.key, now + 460); return hold(dim, s.x, s.z, r, (end) => { let n = 0; const attempt = () => { const b = build(dim, s, () => later(10, end)); if (!b) { if (n++ < 6 && !flag(s.key)) later(20, attempt); else end(); } }; attempt(); }, undefined, () => asked.delete(s.key)); };
   const cx = Math.floor(a.x / CELL), cz = Math.floor(a.z / CELL);
