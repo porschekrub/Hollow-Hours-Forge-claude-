@@ -11,18 +11,19 @@ const seat = (m) => quiet(() => m.e.getComponent("minecraft:rideable"));
 /** up, from the flute's menu (touching the dragon does the same) */
 export function ride(p) { const m = mine(p), s = m && seat(m); if (!s || m.young) return false; if (V.dist(pos(m), p.location) > 5) quiet(() => m.e.teleport(p.location, { dimension: p.dimension })); return !!quiet(() => s.addRider(p)); }
 hooks.ride = ride;
+world.afterEvents.dataDrivenEntityTrigger.subscribe((ev) => { if (ev.eventId !== "rw:up") return; const m = pets.get(ev.entity.id), p = m?.owner; if (m && !m.rider && ok(p) && !p.isSneaking && !ridden(p)) later(1, () => ok(p) && ok(m.e) && !ridden(p) && ride(p)); });
 
 // ---- nobody falls to their death from a dragon
 const falling = new Map();
-export const soft = (p) => { if (ok(p) && !p.isOnGround) falling.set(p.id, { p, t: 0 }); };
-system.runInterval(() => { for (const [id, k] of falling) { if (!ok(k.p) || k.p.isOnGround || k.p.isInWater || ridden(k.p) || ++k.t > 200) { falling.delete(id); if (ok(k.p)) later(4, () => ok(k.p) && k.p.removeEffect("slow_falling")); } else quiet(() => k.p.addEffect("slow_falling", 30, { showParticles: false })); } }, 5);
+export const soft = (p) => { if (ok(p)) falling.set(p.id, { p, t: 0 }); };
+system.runInterval(() => { for (const [id, k] of falling) { if (!ok(k.p) || ridden(k.p) || ++k.t > 240 || (k.t > 3 && (k.p.isOnGround || k.p.isInWater))) { falling.delete(id); if (ok(k.p)) later(4, () => ok(k.p) && k.p.removeEffect("slow_falling")); } else quiet(() => k.p.addEffect("slow_falling", 30, { showParticles: false })); } }, 5);
 
 function mount(m, p) {
   stop(m); m.rider = p; m.tgt = m.want = m.leap = undefined; m.glide = undefined; m.sat = system.currentTick;
   quiet(() => m.e.triggerEvent("rw:mounted")); const a = pos(m); fx(m.dim, "ring", V.up(a, 0.2), m.d.realm, 4); fx(m.dim, "burst", V.up(a, 1), "gold", 3); voice(m, "big");
   later(3, () => m.rider && ok(m.e) && m.e.applyImpulse({ x: 0, y: 0.45, z: 0 })); for (const t of [6, 46, 86]) later(t, () => m.rider === p && bar(p, "rw.ride.how"));
 }
-function land(m) { const p = m.rider; m.rider = undefined; if (ok(m.e)) { quiet(() => { m.e.setProperty("rw:act", 0); m.e.triggerEvent("rw:alone"); }); m.home = { ...pos(m) }; m.gcd = 30; } soft(p); }
+function land(m) { const p = m.rider; m.rider = undefined; if (ok(m.e)) { quiet(() => { m.e.setProperty("rw:act", 0); m.e.triggerEvent("rw:alone"); }); later(2, () => ok(m.e) && !m.rider && m.e.triggerEvent("rw:feet")); m.home = { ...pos(m) }; m.gcd = 30; } soft(p); }
 
 system.runInterval(() => {
   for (const m of pets.values()) {
