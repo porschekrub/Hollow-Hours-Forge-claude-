@@ -46,11 +46,12 @@ const SOFT = /air|leaves|log$|_log|wood$|snow_layer|grass$|short_grass|tall|flow
 export function surface(dim, x, z) {
   let b = dim.getTopmostBlock({ x, z }), k = 0;
   while (b && k++ < 40 && SOFT.test(b.typeId) && !MADE.test(b.typeId)) b = b.below();
+  for (k = 0; b && k < 70; k++) { const u = b.above(); if (!u?.isLiquid) break; b = u; } // the sea counts from its surface
   return b;
 }
 /** checks the ground; returns the floor height, or undefined when someone lives here or it is too steep */
 function survey(dim, x, z, r) {
-  const ys = [];
+  const ys = []; let wet = 0;
   for (let i = -r; i <= r; i += Math.max(2, Math.floor(r / 4))) for (let j = -r; j <= r; j += Math.max(2, Math.floor(r / 4))) {
     if (i * i + j * j > r * r * 1.3) continue;
     const t = dim.getTopmostBlock({ x: x + i, z: z + j });
@@ -58,10 +59,12 @@ function survey(dim, x, z, r) {
     if (MADE.test(t.typeId)) return "used";
     const b = surface(dim, x + i, z + j);
     if (!b || MADE.test(b.typeId)) return "used";
+    if (b.isLiquid) wet++;
     ys.push(b.location.y);
   }
   ys.sort((a, b) => a - b);
   if (ys[Math.floor(ys.length * 0.9)] - ys[Math.floor(ys.length * 0.1)] > (r > 8 ? 12 : 6)) return "steep";
+  if (wet > ys.length * 0.35) return "wet";
   return ys[Math.floor(ys.length / 2)];
 }
 const mc = (s) => (s.includes(":") ? s : "minecraft:" + s);
@@ -158,7 +161,7 @@ export function build(dim, s, done) {
   const tries = s.mini ? [[0, 0], [18, 6], [-14, 16]] : [[0, 0], [34, 10], [-30, 26], [12, -38], [-22, -34]];
   let why;
   for (const [a, b] of tries) { try { y = survey(dim, s.x + a, s.z + b, s.mini ? 6 : 16); } catch (e) { return false; } if (y === undefined) { return false; } if (typeof y === "number") { x = s.x + a; z = s.z + b; break; } why = y; }
-  if (typeof y !== "number") { if (why === "steep" && !s.mini) { const b = surface(dim, s.x, s.z); if (!b) return false; y = b.location.y; } else { flag(s.key, s.mini ? 1 : `${s.x},-999,${s.z}`); return false; } }
+  if (typeof y !== "number") { if ((why === "steep" || why === "wet") && !s.mini) { const b = surface(dim, s.x, s.z); if (!b) return false; y = b.location.y; } else { flag(s.key, s.mini ? 1 : `${s.x},-999,${s.z}`); return false; } }
   busy.add(s.key);
   const at = { ...s, x, y, z };
   flag(s.key, s.mini ? 1 : `${x},${y},${z}`);
