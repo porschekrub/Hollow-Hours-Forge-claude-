@@ -65,6 +65,7 @@ function body(e, p, id) {
   const m = { e, id, dim: e.dimension, pet: true, owner: p, pid: p.id, act: "", t: 0, cd: {}, gcd: 30, n: 0, home: { ...e.location }, seed: rnd(0, 100), hitby: new Map(), age: 0, shield: false,
     d: { ...d, boss: false, w: d.w * k, h: d.h * k, dmg: d.dmg * 0.6, speed: Math.max(d.speed, 0.3), pitch: d.pitch * 1.5, keep: d.keep ? 3.4 : 0, hover: d.hover ? 1 : 0, lie: undefined } };
   const a = roster(p).age[id]; if (a !== undefined) { m.young = true; m.grown = a; m.d.pitch *= 1.5; quiet(() => { e.setProperty("rw:grow", stage(a)); e.triggerEvent("rw:young"); }); }
+  else if (d.egg) quiet(() => e.setProperty("rw:grow", 10)); // it swells to its full size as it arrives
   mobs.set(e.id, m); pets.set(e.id, m); return m;
 }
 // ---- raising one: eight minutes at your side, or sooner for every piece of meat

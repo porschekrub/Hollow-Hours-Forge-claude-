@@ -303,7 +303,7 @@ def tame():
         if walk: G["rw:chase"]["minecraft:behavior.random_stroll"] = dict(priority=6, speed_multiplier=.6, interval=160)
         E = e["events"]; E["minecraft:entity_spawned"] = dict(add=dict(component_groups=["rw:brain", "rw:chase"])); E["rw:tamed"] = dict(add=dict(component_groups=["rw:mine"])); E["rw:dying"] = dict(remove=dict(component_groups=["rw:mortal"]), add=dict(component_groups=["rw:shield"]))
         if id in EGGS:
-            e["description"]["properties"]["rw:grow"] = dict(type="int", range=[0, 10], default=10, client_sync=True)
+            e["description"]["properties"]["rw:grow"] = dict(type="int", range=[0, 10], default=0, client_sync=True)
             E["rw:young"] = dict(remove=dict(component_groups=["rw:brain", "rw:chase", "rw:mortal"]), add=dict(component_groups=["rw:baby"])); E["rw:grown"] = dict(remove=dict(component_groups=["rw:baby"]), add=dict(component_groups=["rw:big", "rw:mortal", "rw:brain", "rw:chase"])); E["rw:fed"] = {}
         w(f"{BP}/entities/pet_{id}.json", b)
     # the rune orb in flight

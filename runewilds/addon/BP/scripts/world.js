@@ -150,12 +150,12 @@ export function forget(s) { world.setDynamicProperty(s.key, undefined); }
 const loaded = (dim, x, z, r) => { try { return [[-r, -r], [r, -r], [-r, r], [r, r], [0, 0]].every(([a, b]) => { const t = dim.getTopmostBlock({ x: x + a, z: z + b }); return t && t.typeId && t.location.y < dim.heightRange.max - 4; }); } catch { return false; } };
 let areas = 0, serial = 0;
 /** keeps a piece of land loaded while f works on it. At most two at a time: the game allows ten for everyone. */
-export function hold(dim, x, z, r, f, ready = () => loaded(dim, x, z, r > 61 ? 71 : Math.min(r, 60))) {
+export function hold(dim, x, z, r, f, ready = () => loaded(dim, x, z, r > 61 ? 71 : Math.min(r, 60)), late) {
   if (areas >= 2) return false;
   const name = "rwb" + (++serial), cmd = (c) => quiet(() => dim.runCommand(c)); areas++;
   const r1 = cmd(r > 61 ? `tickingarea add ${x - 71} 60 ${z - 71} ${x + 71} 60 ${z + 71} ${name}` : `tickingarea add circle ${x} 80 ${z} ${Math.min(4, Math.ceil(r / 16))} ${name}`); // the big ones look around further for a flat spot: ten chunks square is the most one area may hold
   const end = () => { areas--; cmd("tickingarea remove " + name); };
-  let t = 0; const id = system.runInterval(() => { t += 10; let ok1 = false; try { ok1 = ready(); } catch { /* not yet */ } if (!ok1 && t < 400) return; system.clearRun(id); if (!ok1) return end(); try { f(end); } catch { end(); } }, 10);
+  let t = 0; const id = system.runInterval(() => { t += 10; let ok1 = false; try { ok1 = ready(); } catch { /* not yet */ } if (!ok1 && t < 400) return; system.clearRun(id); if (!ok1) { late?.(); return end(); } try { f(end); } catch { end(); } }, 10);
   return !!r1 || true;
 }
 const greeted = new Map();
@@ -164,7 +164,7 @@ const asked = new Map();
 export function scout(p) {
   if (p.dimension.id !== "minecraft:overworld") return;
   const a = p.location, home = world.getDefaultSpawnLocation(), dim = p.dimension, now = system.currentTick;
-  const go = (s, r) => { if (busy.has(s.key) || (asked.get(s.key) ?? 0) > now) return false; asked.set(s.key, now + 600); return hold(dim, s.x, s.z, r, (end) => { let n = 0; const attempt = () => { const b = build(dim, s, () => later(10, end)); if (!b) { if (n++ < 6 && !flag(s.key)) later(20, attempt); else end(); } }; attempt(); }); };
+  const go = (s, r) => { if (busy.has(s.key) || (asked.get(s.key) ?? 0) > now) return false; if (areas >= 2) return false; asked.set(s.key, now + 460); return hold(dim, s.x, s.z, r, (end) => { let n = 0; const attempt = () => { const b = build(dim, s, () => later(10, end)); if (!b) { if (n++ < 6 && !flag(s.key)) later(20, attempt); else end(); } }; attempt(); }, undefined, () => asked.delete(s.key)); };
   const cx = Math.floor(a.x / CELL), cz = Math.floor(a.z / CELL);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     const s = sanctum(cx + i, cz + j), d = Math.hypot(s.x - a.x, s.z - a.z);
