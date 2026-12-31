@@ -75,7 +75,7 @@ t("item.rw:wayfinder", "Wayfinder", "เข็มทิศนำทางรู�
 for a, e, h in (("helmet", "Runeguard Helm", "หมวกเกราะรูน"), ("chestplate", "Runeguard Plate", "เสื้อเกราะรูน"), ("leggings", "Runeguard Greaves", "กางเกงเกราะรูน"), ("boots", "Runeguard Boots", "รองเท้าเกราะรูน")): t(f"item.rw:runeguard_{a}", e, h)
 t("tile.rw:altar.name", "Rune Altar", "แท่นบูชารูน")
 t("rw.dodged", "§bDodged!", "§bหลบพ้น!"); t("rw.new_entry", "§dNew in the journal:§r", "§dบันทึกใหม่:§r"); t("rw.boss_down", "§6Victory", "§6ชนะแล้ว!"); t("rw.sanctum", "Boss sanctum", "วิหารของบอส")
-t("rw.busy", "§cA boss is already awake here", "§cตรงนี้มีบอสตื่นอยู่แล้ว"); t("rw.altar_help", "§eHold a sigil and touch the altar to call its boss", "§eถือตราอัญเชิญแล้วแตะแท่นบูชา เพื่อเรียกบอส")
+t("rw.rises", "§dSomething old rises from the ground nearby", "§dมีบางอย่างเก่าแก่ผุดขึ้นจากพื้นดินใกล้ๆ"); t("rw.busy", "§cA boss is already awake here", "§cตรงนี้มีบอสตื่นอยู่แล้ว"); t("rw.altar_help", "§eHold a sigil and touch the altar to call its boss", "§eถือตราอัญเชิญแล้วแตะแท่นบูชา เพื่อเรียกบอส")
 t("rw.wave", "§dWave %s", "§dระลอกที่ %s"); t("rw.left", "Wave %s of 5  •  %s left", "ระลอก %s จาก 5  •  เหลือ %s ตัว"); t("rw.rift_lost", "§7The rift closes", "§7มิติปิดลงแล้ว"); t("rw.rift_won", "§6The rift is yours", "§6พิชิตมิติแล้ว!")
 t("rw.heart_up", "§c+1 heart, for good", "§cหัวใจเพิ่ม 1 ดวงถาวร"); t("rw.heart_full", "§7You carry all the hearts you can", "§7หัวใจเพิ่มเต็มแล้ว"); t("rw.back", "Back", "กลับ")
 t("rw.way.no", "§7The wayfinder only works in the Overworld", "§7เข็มทิศนี้ใช้ได้แค่ในโลกปกติ"); t("rw.way.pick", "Which realm are you looking for?", "อยากไปดินแดนไหน?")
@@ -86,9 +86,12 @@ for k, e, h in (("gloam", "Eldroot in the Gloamwood", "เอลดรูท ใ
 t("rw.welcome", "§dRunewilds§r  Use the §eWayfinder§r to find a sanctum, and the §eJournal§r to see how everything works.", "§dRunewilds§r  ใช้ §eเข็มทิศนำทางรูน§r หาวิหารของบอส แล้วเปิด §eสมุดบันทึกนักล่า§r ดูวิธีเล่นได้เลย")
 t("rw.guide", "§61. Find a sanctum§r\\nUse the Wayfinder. Sneak and use it to choose a realm.\\n\\n§62. Get a sigil§r\\nSanctum chests hold one, or craft it: 4 essence, 4 stone, 1 gold ingot. Creatures drop essence.\\n\\n§63. Call the boss§r\\nHold the sigil and touch the altar.\\n\\n§64. Make its weapon§r\\nBosses drop hearts. One heart makes a weapon, and five different hearts make the Star Sigil.\\n\\n§6In a fight§r\\nUse a weapon for its skill. Sneak twice quickly to dash: blows pass through you for a moment. A circle on the ground is a warning, so step out. A heavy hit while a creature winds up breaks its attack.\\n\\n§6Rift Horn§r\\nFive waves of random creatures, anywhere you like.",
   "§61. หาวิหาร§r\\nใช้เข็มทิศนำทางรูน ย่อตัวแล้วใช้เพื่อเลือกดินแดน\\n\\n§62. หาตราอัญเชิญ§r\\nอยู่ในหีบของวิหาร หรือคราฟต์เอง: หยดพลัง 4 หิน 4 ทองแท่ง 1 มอนสเตอร์ดรอปหยดพลัง\\n\\n§63. เรียกบอส§r\\nถือตราแล้วแตะแท่นบูชา\\n\\n§64. ทำอาวุธของบอส§r\\nบอสดรอปหัวใจ หนึ่งดวงทำอาวุธได้หนึ่งชิ้น ครบห้าแบบทำตราอัญเชิญดาราได้\\n\\n§6ตอนสู้§r\\nกดใช้อาวุธเพื่อปล่อยสกิล ย่อตัวสองทีเร็วๆ เพื่อพุ่งหลบ ช่วงนั้นการโจมตีจะทะลุตัว วงบนพื้นคือคำเตือน ให้รีบออก ถ้าตีแรงๆ ตอนมอนสเตอร์ง้างอยู่ ท่ามันจะหลุด\\n\\n§6แตรเปิดมิติ§r\\nมอนสเตอร์สุ่มห้าระลอก เป่าที่ไหนก็ได้")
+# Minecraft has no Thai of its own, so the default language speaks Thai here, with both names on things; British English is all English.
+BOSS = {k for k, v in S.items() if v.get("boss")}
+both = {k: (h if not k.startswith(("entity.", "item.", "tile.")) or any(b in k for b in BOSS) else f"{en[k]} ({h.replace('ไข่เกิด ', '')})") for k, h in th.items()}
 for d, sub in ((RP, "texts"),):
     os.makedirs(f"{d}/{sub}", exist_ok=True)
-    for n, m in (("en_US", en), ("th_TH", th)): open(f"{d}/{sub}/{n}.lang", "w", encoding="utf8").write("".join(f"{k}={v}\n" for k, v in m.items()))
-    open(f"{d}/{sub}/languages.json", "w").write('["en_US","th_TH"]')
+    for n, m in (("en_US", both), ("en_GB", en), ("th_TH", th)): open(f"{d}/{sub}/{n}.lang", "w", encoding="utf8").write("".join(f"{k}={v}\n" for k, v in m.items()))
+    open(f"{d}/{sub}/languages.json", "w").write('["en_US","en_GB","th_TH"]')
 assert set(S) <= {l.split("|")[0] for l in C}
 print("words", len(en))

@@ -176,7 +176,7 @@ export function scout(p) {
     const s = sanctum(cx + i, cz + j), d = Math.hypot(s.x - a.x, s.z - a.z);
     if (s.done && s.y !== -999 && d < 40) for (let k = 0; k < 3; k++) later(k * 10, () => fx(p.dimension, "wisp", { x: s.x + 0.5, y: s.y + 4.2, z: s.z + 0.5 }, s.realm, 1.6));
     if (s.done) { if (d < 20 && s.y !== -999 && greeted.get(p.id) !== s.key) { greeted.set(p.id, s.key); quiet(() => p.onScreenDisplay.setTitle({ translate: `rw.realm.${s.realm}` }, { subtitle: { translate: "rw.sanctum" }, fadeInDuration: 12, stayDuration: 50, fadeOutDuration: 16 })); quiet(() => p.playSound("beacon.activate", { pitch: 0.7 })); } continue; }
-    if (d < 84 && d > 24 && loaded(p.dimension, s.x, s.z, 18) && Math.hypot(s.x - home.x, s.z - home.z) > 60) { build(p.dimension, s); return; }
+    if (d < 84 && d > 20 && loaded(p.dimension, s.x, s.z, 18) && Math.hypot(s.x - home.x, s.z - home.z) > 60) { if (build(p.dimension, s) && d < 60) { sfx(p.dimension, "random.explode", p.location, 0.7, 0.4); shake(p.dimension, p.location, 8, 0.35, 1.6); quiet(() => p.onScreenDisplay.setActionBar({ translate: "rw.rises" })); } return; }
   }
   const mx = Math.floor(a.x / MINI), mz = Math.floor(a.z / MINI);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {

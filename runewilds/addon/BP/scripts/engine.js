@@ -84,7 +84,7 @@ export function arc(m, range, deg, dmg, o = {}) {
   const f = facing(m), a = pos(m), out = [];
   for (const p of near(m.dim, a, range + m.d.w + 3)) {
     const d = V.sub(p.location, a), dy = d.y;
-    if (reach(m, p) > range || dy > m.d.h + 1 || dy < -2.5) continue;
+    if (reach(m, p) > range || dy > m.d.h + 1 || dy < -(o.low ?? 2.5) - (m.d.hover || 0)) continue;
     if (deg < 360 && Math.abs(wrap(V.toYaw(d) - V.toYaw(f))) > deg / 2 && Math.hypot(d.x, d.z) > m.d.w * 0.6) continue;
     if (hurt(m.e, p, dmg * m.d.dmg, { col: m.d.realm, ...o })) out.push(p);
   }
@@ -235,6 +235,7 @@ function face(m, rate) {
 function fly(m) {
   const a = pos(m), d = m.d, s = system.currentTick / 20 + m.seed, t = m.tgt;
   let want, sp = d.speed * (d.body === "fly" ? 1.5 : 1);
+  if (m.act && m.mv?.hold && m.t <= m.hit1) { const v = m.e.getVelocity(); m.e.applyImpulse(V.mul(v, -0.35)); if (ok(t)) face(m, 12); return; }
   if (m.glide && m.glide.t > 0) { m.glide.t--; want = m.glide.to(); sp = m.glide.sp; }
   else if (ok(t)) {
     const base = V.sub(a, t.location), ang = V.toYaw(base) + (d.body === "fly" ? 26 : 12) * (m.seed > 50 ? 1 : -1) * (Math.sin(s * 0.35) > -0.3 ? 1 : -1);

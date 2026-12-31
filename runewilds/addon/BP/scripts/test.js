@@ -30,9 +30,10 @@ const T = {
         let t = 0; hits = 0;
         start(m, v.c); m.gcd = 9999;
         const len = m.clip[1] + 34;
-        while (t++ < len && ok(e)) { await wait(1); m.gcd = 9999; h.setCurrentValue(h.effectiveMax); }
+        let info = "";
+        while (t++ < len && ok(e)) { if (m.act && (m.clip[2].includes(m.t + 1) || m.air === 5)) { const d = V.sub(p.location, e.location), a = Math.round(((V.toYaw(d) - e.getRotation().y + 540) % 360) - 180); info += ` t${m.t} far ${(Math.hypot(d.x, d.z) - m.d.w / 2 - 0.3).toFixed(1)} turn ${a} dy ${d.y.toFixed(1)}`; } await wait(1); m.gcd = 9999; h.setCurrentValue(h.effectiveMax); }
         if (m.act) bad.push(id + ":" + v.c + " never ended");
-        how.set(id + ":" + v.c, Math.round(hits)); if (!hits && !v.shield && !["howl", "sleep", "blink", "rift", "roar", "lure"].includes(v.c)) none.push(id + ":" + v.c);
+        how.set(id + ":" + v.c, Math.round(hits)); if (!hits && !v.shield && !["howl", "sleep", "blink", "rift", "roar", "lure"].includes(v.c)) none.push(id + ":" + v.c + info);
         p.teleport(base); p.extinguishFire();
       }
       if (ok(e)) {
@@ -143,11 +144,11 @@ const T = {
   /** walking toward a sanctum makes it rise, and the same for a shrine */
   async explore(p, dim) {
     const out = [], bad = [], base = { ...p.location };
-    const s = nearest({ x: 700, z: 700 }); p.teleport({ x: s.x - 60, y: -59, z: s.z });
+    const s = nearest({ x: 700, z: 700 }); const pre = (x, z, n) => dim.runCommand(`tickingarea add circle ${x} -60 ${z} 4 ${n}`); pre(s.x, s.z, "ex1"); await wait(60); p.teleport({ x: s.x - 40, y: -59, z: s.z });
     for (let i = 0; i < 60 && !sanctum(s.cx, s.cz).done; i++) await wait(10);
     await wait(60); const n = sanctum(s.cx, s.cz); out.push(`sanctum ${n.realm} ${n.done} ${n.x},${n.y},${n.z} ${n.done ? dim.getBlock({ x: n.x, y: n.y + 3, z: n.z })?.typeId : ""}`); if (!n.done || dim.getBlock({ x: n.x, y: n.y + 3, z: n.z })?.typeId !== "rw:altar") bad.push("no sanctum");
     let m; for (let i = 9; i < 30 && !m; i++) { const q = shrine(i, 9); if (q && !q.done && nearest(q).dist > 90) m = q; }
-    p.teleport({ x: m.x - 40, y: -59, z: m.z }); for (let i = 0; i < 40 && !shrine(m.cx, m.cz).done; i++) await wait(10);
+    pre(m.x, m.z, "ex2"); await wait(60); p.teleport({ x: m.x - 30, y: -59, z: m.z }); for (let i = 0; i < 40 && !shrine(m.cx, m.cz).done; i++) await wait(10);
     await wait(30); out.push(`shrine ${shrine(m.cx, m.cz).done} ${dim.getEntities({ location: { x: m.x, y: -59, z: m.z }, maxDistance: 12, families: ["rw"] }).length} creatures`); if (!shrine(m.cx, m.cz).done) bad.push("no shrine");
     p.teleport(base); say(!bad.length, "explore", out.join(" | ") + " " + bad.join(", "));
   },
