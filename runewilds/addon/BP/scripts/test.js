@@ -170,7 +170,7 @@ const T = {
       const s = sanctum(i, j); if (s.done) continue; n++;
       dim.runCommand(`tickingarea add circle ${s.x} 64 ${s.z} 4 tt`); for (let k = 0; k < 40; k++) { await wait(5); try { if (dim.getTopmostBlock({ x: s.x + 50, z: s.z + 50 }) && dim.getTopmostBlock({ x: s.x - 50, z: s.z - 50 })) break; } catch { /* loading */ } }
       const t0 = Date.now(); let slow = 0, on = true, last = Date.now(); const id = system.runInterval(() => { const d = Date.now() - last; last = Date.now(); if (on) slow = Math.max(slow, d); }, 1);
-      const got = await new Promise((done) => { const a = build(dim, s, done); if (!a) done(a); }); on = false; await wait(4); system.clearRun(id);
+      let got; for (let k = 0; k < 30 && !got; k++) { got = await new Promise((done) => { const a = build(dim, s, done); if (!a) done(a); }); if (!got) { if (world.getDynamicProperty(s.key)) break; await wait(10); } } on = false; await wait(4); system.clearRun(id);
       if (got) { good++; const al = dim.getBlock({ x: got.x, y: got.y + 3, z: got.z })?.typeId; if (al !== "rw:altar") bad.push("no altar"); let air = 0; for (let a = 0; a < 8; a++) { const b = dim.getBlock({ x: got.x + Math.round(Math.cos(a) * 9), y: got.y - 1, z: got.z + Math.round(Math.sin(a) * 9) }); if (b?.isAir || b?.isLiquid) air++; } out.push(`${s.realm} y${got.y} moved ${Math.round(Math.hypot(got.x - s.x, got.z - s.z))} hollow ${air}/8 guards ${dim.getEntities({ location: got, maxDistance: 24, families: ["rw"] }).length} ${Date.now() - t0}ms worst tick ${slow}ms`); } else out.push(`${s.realm} none ${world.getDynamicProperty(s.key)}`);
       for (const e of dim.getEntities({ families: ["rw"] })) { mobs.delete(e.id); e.remove(); }
       dim.runCommand("tickingarea remove tt");
