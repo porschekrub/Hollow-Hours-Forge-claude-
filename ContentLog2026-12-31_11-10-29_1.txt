@@ -1,0 +1,12 @@
+11:10:29[BiomeRegistry][error]-minecraft:replace_biomes | No biome found with name: 'forest'
+
+11:10:29[BiomeRegistry][error]-minecraft:replace_biomes | No biome found with name: 'river'
+
+11:10:29[BiomeRegistry][error]-minecraft:replace_biomes | No biome found with name: 'plains'
+
+11:10:30[Scripting][warning]-[hhtest] driver ready
+
+11:10:31[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":100,"x":0}
+
+11:11:50[Scripting][error]-[test] FAIL terrain 4 of 8 | frost y73 moved 0 hollow 0/8 guards 7 2301ms worst tick 76ms | deep none undefined | gloam y67 moved 35 hollow 0/8 guards 6 2301ms worst tick 75ms | frost none undefined | ember y35 moved 0 hollow 0/8 guards 7 2453ms worst tick 75ms | gloam none undefined | ember y46 moved 40 hollow 0/8 guards 6 2851ms worst tick 75ms | ember none undefined 
+

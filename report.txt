@@ -1,0 +1,12 @@
+errors: 4
+[2026-12-31 11:10:29:998 ERROR] [BiomeRegistry] minecraft:replace_biomes | No biome found with name: 'forest'
+[2026-12-31 11:10:29:999 ERROR] [BiomeRegistry] minecraft:replace_biomes | No biome found with name: 'river'
+[2026-12-31 11:10:29:999 ERROR] [BiomeRegistry] minecraft:replace_biomes | No biome found with name: 'plains'
+[2026-12-31 11:11:50:363 ERROR] [Scripting] [test] FAIL terrain 4 of 8 | frost y73 moved 0 hollow 0/8 guards 7 2301ms worst tick 76ms | deep none undefined | gloam y67 moved 35 hollow 0/8 guards 6 2301ms worst tick 75ms | frost none undefined | ember y35 moved 0 hollow 0/8 guards 7 2453ms worst tick 75ms | gloam none undefined | ember y46 moved 40 hollow 0/8 guards 6 2851ms worst tick 75ms | ember none undefined 
+
+warnings: 0
+
+failed steps:
+
+tests:
+[2026-12-31 11:11:50:363 ERROR] [Scripting] [test] FAIL terrain 4 of 8 | frost y73 moved 0 hollow 0/8 guards 7 2301ms worst tick 76ms | deep none undefined | gloam y67 moved 35 hollow 0/8 guards 6 2301ms worst tick 75ms | frost none undefined | ember y35 moved 0 hollow 0/8 guards 7 2453ms worst tick 75ms | gloam none undefined | ember y46 moved 40 hollow 0/8 guards 6 2851ms worst tick 75ms | ember none undefined 
