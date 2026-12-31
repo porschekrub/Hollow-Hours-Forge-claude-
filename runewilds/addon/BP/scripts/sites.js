@@ -55,7 +55,7 @@ function* castle(c) {
   for (const x of [-6, 6]) { for (let z = -12; z <= -6; z++) { c.put(x, 1, z, "spruce_fence"); c.put(x, 2, z, "brown_carpet"); } for (const z of [-11, -7]) c.put(x, 3, z, "candle", { candles: 2, lit: true }); }
   for (const [x, z] of [[-3, -6], [3, -6], [-3, -11], [3, -11]]) { box(c, x, 1, z, x, 7, z, "stone_bricks"); c.put(x, 6, z, "chiseled_stone_bricks"); }
   for (const z of [-6, -10]) { c.put(0, 7, z, "chain"); c.put(0, 6, z, "lantern", { hanging: true }); }
-  box(c, 8, 1, -10, 9, 3, -8, "bricks"); c.put(8, 1, -9, "campfire"); c.put(8, 2, -9, "air");
+  box(c, 8, 1, -10, 9, 3, -8, "brick_block"); c.put(8, 1, -9, "campfire"); c.put(8, 2, -9, "air");
   for (let y = 1; y <= 9; y++) c.put(-9, y, -4, "ladder", { facing_direction: 5 });
   yield;
   for (let z = -13; z <= -6; z += 1) for (const x of [9]) { c.put(x, 9, z, "bookshelf"); c.put(x, 10, z, "bookshelf"); c.put(x, 11, z, z % 2 ? "bookshelf" : "candle"); }
@@ -168,7 +168,7 @@ function* mushrooms(c) {
   let n = 0;
   for (const [x, z, r, H, cap] of [[0, -4, 5, 11, "red_mushroom_block"], [-11, 4, 3.4, 7, "brown_mushroom_block"], [10, 5, 4, 8, "red_mushroom_block"], [3, 11, 2.6, 5, "brown_mushroom_block"], [-6, -12, 3, 9, "red_mushroom_block"]]) {
     const s = r * 0.62; for (let y = 1; y <= H; y++) for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const d = Math.hypot(a, b); if (d > s + 0.4) continue; const e = d > s - 0.8 || s < 2.2; const door = e && s > 2.2 && a === 0 && b > 0 && y < 3, win = e && y === 5 && (a === 0 || b === 0); c.put(x + a, y, z + b, door ? "air" : win ? "shroomlight" : e ? "mushroom_stem" : "air", e && !door && !win ? { huge_mushroom_bits: 15 } : undefined); }
-    for (let y = 0; y <= r * 0.8; y++) { const q = r * 1.55 * Math.sqrt(Math.max(0, 1 - (y / (r * 0.95)) ** 2)); for (let a = -9; a <= 9; a++) for (let b = -9; b <= 9; b++) { const d = Math.hypot(a, b); if (d <= q && (d > q - 1.7 || y > r * 0.8 - 1.2)) c.put(x + a, H + y - (d > q - 0.8 && y === 0 ? 1 : 0), z + b, c.h(x + a * 3, z + b, y) < 0.08 ? "shroomlight" : cap, { huge_mushroom_bits: 14 }); } }
+    for (let y = 0; y <= r * 0.8; y++) { const q = r * 1.55 * Math.sqrt(Math.max(0, 1 - (y / (r * 0.95)) ** 2)); for (let a = -9; a <= 9; a++) for (let b = -9; b <= 9; b++) { const d = Math.hypot(a, b); if (d <= q && (d > q - 1.7 || y > r * 0.8 - 1.2)) c.put(x + a, H + y - (d > q - 0.8 && y === 0 ? 1 : 0), z + b, c.h(x + a * 3, z + b, y) < 0.08 ? "shroomlight" : cap, c.h(x + a * 3, z + b, y) < 0.08 ? undefined : { huge_mushroom_bits: 14 }); } }
     if (s > 2.2) { c.chest(x - 1, 1, z - 1, n % 2 ? "frost" : "gloam", n === 0); } n++; yield;
   }
   for (let i = 0; i < 26; i++) { const a = c.h(i, 1, 5) * 6.28, r = 4 + c.h(i, 2, 5) * 12; c.put(Math.round(Math.cos(a) * r), 1, Math.round(Math.sin(a) * r), i % 3 ? "red_mushroom" : "brown_mushroom"); }

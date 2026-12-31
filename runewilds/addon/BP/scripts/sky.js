@@ -17,9 +17,9 @@ const LAND = {
 };
 const PLACES = ["wizard", "mushrooms", "nest", "titan", "graveyard", "windmill"];
 export function island(i, j) {
-  if (i === 0 && j === 0) return { i, j, x: 0, z: 0, y: 100, r: 33, realm: "gloam", kind: "castle", key: "rw:k0,0" };
+  if (i === 0 && j === 0) return { i, j, x: 0, z: 0, y: 100, r: 40, realm: "gloam", kind: "castle", key: "rw:k0,0" };
   const kind = roll(i, j, 1) < 0.38 ? PLACES[Math.floor(roll(i, j, 2) * PLACES.length)] : undefined, realm = kind ? KINDS[kind].realm : pickAt(["gloam", "frost", "sun", "deep", "ember", "star"], roll(i, j, 3));
-  const r = kind ? KINDS[kind].r + 5 : 11 + Math.floor(roll(i, j, 4) * 9), far = Math.abs(i) + Math.abs(j) === 1 ? 14 : 0; // the heart is wide, so its neighbours stand a little further out
+  const r = kind ? KINDS[kind].r + 5 : 11 + Math.floor(roll(i, j, 4) * 9), far = Math.abs(i) + Math.abs(j) === 1 ? 20 : 0; // the heart is wide, so its neighbours stand a little further out
   return { i, j, x: i * STEP + Math.sign(i) * far + Math.round((roll(i, j, 5) - 0.5) * 12), z: j * STEP + Math.sign(j) * far + Math.round((roll(i, j, 6) - 0.5) * 12), y: 88 + Math.floor(roll(i, j, 7) * 28), r, realm, kind, key: `rw:k${i},${j}` };
 }
 const pickAt = (a, f) => a[Math.floor(f * a.length) % a.length];
