@@ -322,6 +322,15 @@ const T = {
     }
     world.afterEvents.entityHurt.unsubscribe(ear); globalThis.RW_STEER = undefined; say(!bad.length, "ride", out.join(" | ") + " " + bad.join(", "));
   },
+  /** off a dragon in mid-air and sent home from under its rider, again and again: never a scratch */
+  async drops(p, dim, times = "8") {
+    const base = { ...p.location }, bad = [], h = p.getComponent("minecraft:health"), ids = Object.keys(DATA).filter((k) => DATA[k].egg); let n = 0, tr = []; const ear = world.afterEvents.entityHurt.subscribe((ev) => { if (ev.hurtEntity.id === p.id) bad.push(`${n} ${ev.damageSource.cause} ${quiet2(() => ev.damageSource.damagingEntity?.typeId) ?? ""} ${ev.damage.toFixed(2)} [${tr.slice(-14).join(" ")}]`); });
+    for (; n < +times; n++) {
+      const id = ids[n % ids.length]; p.teleport(base); p.setDynamicProperty("rw:pets", JSON.stringify({ ids: { [id]: 0 }, out: null })); const m = callPet(p, id); await wait(12 + (n % 7)); globalThis.RW_STEER = { x: 0, y: 0, climb: true, f: { x: 0, y: 0, z: 1 } }; if (!ride(p)) { bad.push(id + " no ride"); continue; } await wait(22 + (n % 9) * 2);
+      h.setCurrentValue(h.effectiveMax); tr = []; if (n % 2) home(p); else m.e.getComponent("minecraft:rideable").ejectRider(p); let still = 0; for (let t = 0; t < 400 && still < 6; t++) { await wait(1); const y = p.location.y - base.y; if (t % 4 === 0) tr.push(`${y.toFixed(1)}${p.isOnGround ? "g" : ""}${p.getEffect("slow_falling")?.duration ?? "-"}`); still = y < 0.6 && p.isOnGround ? still + 1 : 0; } await wait(6); home(p); await wait(4);
+    }
+    world.afterEvents.entityHurt.unsubscribe(ear); globalThis.RW_STEER = undefined; say(!bad.length, "drops", `${n} times ` + bad.join(" | "));
+  },
   /** servants at every boss's place: a fair number, on the ground, no harm to their lord, gone with it */
   async court(p, dim) {
     const base = { ...p.location }, bad = [], out = []; p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
@@ -404,6 +413,6 @@ let q = Promise.resolve();
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
   if (ev.id !== "rw:test") return;
   globalThis.RW_DEBUG = true;
-  const [name, arg] = ev.message.trim().split(/\s+/); globalThis.RW_STILL = /^(items|weapons|places|load|mounts|moves|catch|pets|eggs|court|sites|census|day|ride)$/.test(name); // no place may rise in the middle of these
+  const [name, arg] = ev.message.trim().split(/\s+/); globalThis.RW_STILL = /^(items|weapons|places|load|mounts|moves|catch|pets|eggs|court|sites|census|day|ride|drops)$/.test(name); // no place may rise in the middle of these
   q = q.then(async () => { const p = world.getAllPlayers()[0]; if (!p || !T[name]) return say(false, name, "no player or test"); try { await T[name](p, p.dimension, arg); } catch (e) { say(false, name, e + " " + e.stack); } });
 });
