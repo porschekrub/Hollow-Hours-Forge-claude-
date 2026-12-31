@@ -1,0 +1,11 @@
+#level DEFAULT
+gamerule domobspawning true
+gamerule dodaylightcycle false
+gamerule doweathercycle false
+gamerule keepinventory true
+time set 6000
+scriptevent hhtest:spawn Steve 0.5 100 0.5
+expect 20 \[hhtest\] spawned Steve
+wait 6
+scriptevent rw:test census frostmere,amethyst_barrens
+expect 900 \[test\] (PASS|FAIL) census

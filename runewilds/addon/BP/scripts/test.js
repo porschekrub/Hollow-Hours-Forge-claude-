@@ -8,7 +8,7 @@ import { V, ok, near } from "./util.js";
 import { WEAPONS, useWeapon, dodge, foes } from "./weapons.js";
 import { KINDS, LIFT } from "./sites.js";
 import { SKY, island, raiseIsland, travel } from "./sky.js";
-import { site, nearestSite, sanctum, shrine, nearest, build, forget, callBoss, rift, lair, ringOut, offer, COURT, muster, guard } from "./world.js";
+import { site, nearestSite, sanctum, shrine, nearest, build, forget, callBoss, rift, lair, ringOut, offer, COURT, muster, guard, surface } from "./world.js";
 import { REALMS, BOSS_OF, book } from "./loot.js";
 import { call, steer, ridden } from "./mounts.js";
 import { wayfind, eatHeart, openJournal } from "./journal.js";
@@ -153,6 +153,27 @@ const T = {
     p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
     for (let i = 0; i < 90 && seen.size < 3; i++) await wait(20);
     world.afterEvents.entitySpawn.unsubscribe(sub); say(seen.size > 0, "wild", [...seen].map((x) => x.join(" ")).join(", "));
+  },
+  /** counts what turns up on its own on real land: a night, the morning after it, and noon from nothing. arg: the biomes to stand in */
+  async census(p, dim, only) {
+    const want = only.split(","), out = [], spots = [], own = new Map(); let log = [];
+    const sub = world.afterEvents.entitySpawn.subscribe((ev) => { const e = ev.entity; if (!ok(e) || ev.cause !== "Spawned" || !e.typeId.startsWith("rw:") || !DATA[e.typeId.slice(3)] || V.dist(e.location, p.location) < 14) return; const a = e.location; let g = 0; try { g = surface(dim, Math.floor(a.x), Math.floor(a.z)).location.y; } catch { return; } const top = a.y > g - 6; own.set(e.id, top); log.push(top); });
+    p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
+    for (let i = 0; i < 36 && spots.length < want.length; i++) {
+      const X = 600 + (i % 6) * 420, Z = 600 + Math.floor(i / 6) * 420, n = {}; let at, ready = false; dim.runCommand(`tickingarea add circle ${X} 64 ${Z} 4 cs${i}`);
+      for (let k = 0; k < 40 && !ready; k++) { await wait(5); ready = [[44, 44], [-44, -44], [44, -44], [-44, 44], [0, 0]].every(([a, b]) => { const t = quiet2(() => dim.getTopmostBlock({ x: X + a, z: Z + b })); return t?.typeId && t.location.y < 310; }); }
+      for (let a = -40; a <= 40; a += 10) for (let b = -40; b <= 40; b += 10) quiet2(() => { const t = dim.getTopmostBlock({ x: X + a, z: Z + b }), id = t.isLiquid ? "wet" : dim.getBiome(t.location).id.replace(/^\w+:/, ""); n[id] = (n[id] ?? 0) + 1; });
+      const [id, c] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] ?? []; const k = want.findIndex((w) => !spots.some((q) => q.w === w) && w.split("|").includes(id)); if (k >= 0 && c > 48) { const g = surface(dim, X, Z); spots.push({ w: want[k], id, c, x: X + 0.5, y: g.location.y + 1, z: Z + 0.5 }); } dim.runCommand(`tickingarea remove cs${i}`);
+    }
+    const clear = () => { for (const e of dim.getEntities({ families: ["monster"] })) { mobs.delete(e.id); quiet(e); } own.clear(); };
+    const alive = () => { let a = 0, b = 0; for (const e of dim.getEntities({ families: ["rw"], location: p.location, maxDistance: 60 })) { const t = own.get(e.id); if (t === true) a++; else if (t === false) b++; } return `${a}/${b}`; };
+    const stay = async (q, secs) => { log = []; for (let i = 0; i < secs; i++) { if (i % 4 === 0) quiet2(() => p.teleport(q)); await wait(20); } return `${log.filter((x) => x).length}/${log.filter((x) => !x).length} came, ${alive()} there`; };
+    for (const q of spots) {
+      p.teleport(q); world.setTimeOfDay(18000); await wait(80); clear(); const r = [];
+      r.push("night " + await stay(q, 75)); world.setTimeOfDay(1000); r.push("morning after " + await stay(q, 50)); clear(); world.setTimeOfDay(6000); r.push("noon " + await stay(q, 75)); clear();
+      console.warn(`[test] INFO census ${q.id} ${q.c}/81 y${q.y}: ${r.join(" | ")} (surface/below)`); out.push(q.id);
+    }
+    world.afterEvents.entitySpawn.unsubscribe(sub); say(out.length > 0, "census", out.join(", "));
   },
   /** walking toward a sanctum makes it rise, and the same for a shrine */
   async explore(p, dim) {
@@ -344,6 +365,6 @@ let q = Promise.resolve();
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
   if (ev.id !== "rw:test") return;
   globalThis.RW_DEBUG = true;
-  const [name, arg] = ev.message.trim().split(/\s+/); globalThis.RW_STILL = /^(items|weapons|places|load|mounts|moves|catch|pets|eggs|court|sites)$/.test(name); // no place may rise in the middle of these
+  const [name, arg] = ev.message.trim().split(/\s+/); globalThis.RW_STILL = /^(items|weapons|places|load|mounts|moves|catch|pets|eggs|court|sites|census)$/.test(name); // no place may rise in the middle of these
   q = q.then(async () => { const p = world.getAllPlayers()[0]; if (!p || !T[name]) return say(false, name, "no player or test"); try { await T[name](p, p.dimension, arg); } catch (e) { say(false, name, e + " " + e.stack); } });
 });
