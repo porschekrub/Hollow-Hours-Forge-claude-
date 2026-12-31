@@ -42,4 +42,8 @@ add("khepra", U, 2.6, 4.0, 480, 13, .27, 1, 500, "ravager", .65, boss=1)
 add("umbrath", D, 1.7, 4.5, 540, 14, .28, 1, 600, "wither", .6, "float", keep=4, hover=.6, boss=1)
 add("ignarok", E, 3.2, 4.2, 680, 16, .24, 1, 800, "enderdragon", .8, boss=1, fire=1)
 add("astraeon", T, 1.8, 4.8, 900, 17, .32, 1, 1500, "allay", .4, "float", keep=5, hover=.8, boss=1, fire=1)
+add("vythra", G, 3.0, 3.6, 440, 13, .22, 1, 500, "ravager", .5, boss=1, dragon=1)
+add("ossuron", D, 3.0, 4.0, 500, 14, .25, 1, 600, "wither_skeleton", .45, boss=1, dragon=1)
+add("tempesta", F, 2.2, 2.8, 560, 14, .34, 1, 800, "elder_guardian", .6, "float", keep=6, hover=1.4, boss=1, dragon=1, fire=1)
+add("aurelwyn", T, 2.4, 3.0, 620, 15, .34, 1, 900, "phantom", .5, "float", keep=6, hover=1.8, boss=1, dragon=1, fire=1)
 MOBS = [k for k, v in S.items() if not v.get("boss")]; BOSSES = [k for k, v in S.items() if v.get("boss")]
