@@ -80,21 +80,28 @@ world.afterEvents.entityHitEntity.subscribe((ev) => {
   if (h.bolt && Math.random() < 0.3) spike(p, "star", e.location, "star", 8, { tel: 4, r: 1.6 });
 });
 
-// ---- dodge: sneak twice quickly to dash; blows pass through you for a moment
+// ---- dodge: sneak twice (or jump twice) quickly to dash; blows pass through you for a moment
 const taps = new Map(), rest = new Map();
-export function dodge(p) {
+export function dodge(p, air = false) {
   const now = system.currentTick;
-  if ((rest.get(p.id) ?? 0) > now || !canHit(p) || !quiet(() => p.isOnGround)) return false;
+  if ((rest.get(p.id) ?? 0) > now || !canHit(p) || (!air && !quiet(() => p.isOnGround))) return false;
   let mv = quiet(() => p.inputInfo.getMovementVector()) ?? { x: 0, y: 0 };
   const f = look(p), l = Math.hypot(mv.x, mv.y);
-  const d = l < 0.15 ? V.mul(f, -1) : { x: (f.x * mv.y + f.z * mv.x) / l, y: 0, z: (f.z * mv.y - f.x * mv.x) / l };
+  const d = l < 0.15 ? V.mul(f, air ? 1 : -1) : { x: (f.x * mv.y + f.z * mv.x) / l, y: 0, z: (f.z * mv.y - f.x * mv.x) / l };
   rest.set(p.id, now + 26); DODGE.set(p.id, now + 11);
-  quiet(() => p.applyKnockback({ x: d.x * 2.1, z: d.z * 2.1 }, 0.16));
+  quiet(() => p.applyKnockback({ x: d.x * (air ? 1.5 : 2.1), z: d.z * (air ? 1.5 : 2.1) }, air ? 0.3 : 0.16));
   sfx(p.dimension, "mob.phantom.swoop", p.location, 0.5, 1.7); act(p, "roll");
   for (let i = 0; i < 5; i++) later(i + 1, () => fx(p.dimension, "wisp", V.up(p.location, 0.7), "white", 0.7));
   return true;
 }
-world.afterEvents.playerButtonInput.subscribe((ev) => { if (ev.button !== InputButton.Sneak || ev.newButtonState !== ButtonState.Pressed) return; const p = ev.player, now = system.currentTick, was = taps.get(p.id) ?? -99; taps.set(p.id, now); if (now - was < 9) { taps.set(p.id, -99); quiet(() => dodge(p)); } });
+const quick = (p, k, gap) => { const now = system.currentTick, id = p.id + k, was = taps.get(id) ?? -99; taps.set(id, now); if (now - was >= gap) return false; taps.set(id, -99); return true; };
+world.afterEvents.playerButtonInput.subscribe((ev) => {
+  if (ev.newButtonState !== ButtonState.Pressed) return;
+  const p = ev.player;
+  if (ev.button === InputButton.Sneak && quick(p, "s", 9)) quiet(() => dodge(p));
+  // two quick taps on jump: a dash through the air, easy to reach on a touch screen
+  else if (ev.button === InputButton.Jump && quick(p, "j", 8)) later(1, () => { if (!p.isOnGround && !p.isInWater && !p.isGliding && !p.isFlying) dodge(p, true); });
+});
 
 // ---- Runeguard set: runes answer when you are hurt
 world.afterEvents.entityHurt.subscribe((ev) => {

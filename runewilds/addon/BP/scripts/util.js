@@ -44,7 +44,7 @@ export const canHit = (p) => { const g = quiet(() => p.getGameMode()); return g 
 export const near = (dim, at, r) => { try { return dim.getPlayers({ location: at, maxDistance: r }); } catch { return []; } };
 export const DODGE = new Map();
 const LAST = new Map();
-const HARD = { [Difficulty.Peaceful]: 0, [Difficulty.Easy]: 0.65, [Difficulty.Normal]: 1, [Difficulty.Hard]: 1.4 };
+const HARD = { [Difficulty.Peaceful]: 0, [Difficulty.Easy]: 0.6, [Difficulty.Normal]: 0.85, [Difficulty.Hard]: 1.25 };
 /** hurt a player: scaled by difficulty, dodgeable */
 export function hurt(src, p, dmg, o = {}) {
   if (!ok(p) || !canHit(p)) return false;

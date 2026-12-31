@@ -89,6 +89,7 @@ const T = {
       let chests = 0, stuff = 0; for (let x = -9; x <= 9; x++) for (let z = -9; z <= 9; z++) { const b = dim.getBlock({ x: got.x + x, y: got.y + 1, z: got.z + z }); if (b?.typeId === "minecraft:chest") { chests++; const c = b.getComponent("minecraft:inventory").container; stuff += c.size - c.emptySlotsCount; } }
       out.push(`${r}: altar ${al} chests ${chests} items ${stuff} guards ${all.length} mimic ${!!mimic} asleep ${mimic?.getProperty("rw:asleep")}`);
       if (al !== "rw:altar" || chests < 2 || stuff < 6 || all.length < 5) bad.push(r);
+      if (r === "gloam") { let leaf = 0; for (let x = -6; x <= 6; x++) for (let y = 14; y < 26; y++) for (let z = -17; z <= -6; z++) if (dim.getBlock({ x: got.x + x, y: got.y + y, z: got.z + z })?.typeId.includes("leaves")) leaf++; out.push("leaves " + leaf); if (leaf < 200) bad.push("bare tree"); }
       for (const e of all) { mobs.delete(e.id); e.remove(); }
       forget(s);
       for (let y = 0; y < 26; y += 8) dim.runCommand(`fill ${got.x - 17} ${got.y + 1 + y} ${got.z - 17} ${got.x + 17} ${got.y + 8 + y} ${got.z + 17} air`);

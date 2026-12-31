@@ -14,7 +14,7 @@ An adventure add-on: 5 realms, 33 creatures, 6 bosses, 12 weapons with skills.
 
 **Start:** you get a Wayfinder and a Journal when you join. Follow the Wayfinder to a boss sanctum, take the sigil from a chest and touch the altar with it.
 
-- Sneak twice quickly to dash. Blows pass through you for a moment.
+- Tap sneak or jump twice quickly to dash. Blows pass through you for a moment.
 - A circle on the ground is a warning. Step out of it.
 - A heavy hit while a creature winds up breaks its attack.
 - Rift Horn: five waves of random creatures, anywhere.
