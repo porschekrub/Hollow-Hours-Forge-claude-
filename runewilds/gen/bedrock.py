@@ -295,7 +295,7 @@ def young(id, k, d, C, G, walk):
     if walk: G["rw:ground"] = {"minecraft:physics": dict(has_gravity=True, has_collision=True)}
     G["rw:saddle"] = {"minecraft:rideable": dict(seat_count=1, family_types=["player"], interact_text="action.interact.ride.horse", seats=[dict(position=SEAT(id, k))]), "minecraft:is_saddled": {}, "minecraft:behavior.player_ride_tamed": dict(priority=0),
                       "minecraft:interact": dict(interactions=[dict(on_interact=dict(filters=dict(all_of=[dict(test="is_family", subject="other", value="player"), dict(test="is_owner", subject="other", value=True), dict(test="is_sneak_held", subject="other", operator="!=", value=True), dict(test="has_equipment", domain="hand", subject="other", operator="!=", value="rw:bond_flute")]), event="rw:up", target="self"), swing=False, interact_text="action.interact.ride.horse", cooldown=.5)])}
-    G["rw:aloft"] = {"minecraft:is_tamed": {}, **({"minecraft:physics": dict(has_gravity=False, has_collision=True)} if walk else {})}
+    G["rw:aloft"] = {"minecraft:physics": dict(has_gravity=False, has_collision=True)} if walk else {}
     box = lambda q: dict(width=round(S[id]["w"] * k * q, 2), height=round(S[id]["h"] * k * q, 2)); G["rw:big"] = {"minecraft:collision_box": box(1)}
     held = dict(any_of=[dict(test="has_equipment", domain="hand", subject="other", value=("cooked_" + m[:-2]) if m.endswith("_c") else m) for m in FOOD])
     G["rw:baby"] = {"minecraft:collision_box": box(.55), "minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)]), **({"minecraft:behavior.float": dict(priority=0), "minecraft:behavior.random_stroll": dict(priority=6, speed_multiplier=.7, interval=80), "minecraft:behavior.look_at_player": dict(priority=7, look_distance=8, probability=.1)} if walk else {}),
@@ -334,7 +334,7 @@ def tame():
             e["description"]["properties"]["rw:grow"] = dict(type="int", range=[0, 10], default=0, client_sync=True)
             E["rw:young"] = dict(remove=dict(component_groups=["rw:brain", "rw:chase", "rw:mortal"]), add=dict(component_groups=["rw:baby"])); E["rw:grown"] = dict(remove=dict(component_groups=["rw:baby"]), add=dict(component_groups=["rw:big", "rw:mortal", "rw:brain", "rw:chase"])); E["rw:fed"] = {}
             fly = ["rw:ground"] if walk else []; E["rw:saddle"] = dict(add=dict(component_groups=["rw:saddle"])) # grown ones only, the scripts see to that
-            E["rw:mounted"] = dict(remove=dict(component_groups=["rw:brain", "rw:chase", "rw:mine"] + fly), add=dict(component_groups=["rw:aloft"])); E["rw:alone"] = dict(remove=dict(component_groups=["rw:aloft"]), add=dict(component_groups=["rw:brain", "rw:chase", "rw:mine"])); E["rw:feet"] = dict(add=dict(component_groups=fly)); E["rw:up"] = {} # its feet come back a moment later: taking and giving physics in one event leaves it with none
+            E["rw:mounted"] = dict(remove=dict(component_groups=["rw:brain", "rw:chase"] + fly), add=dict(component_groups=["rw:aloft"])); E["rw:alone"] = dict(remove=dict(component_groups=["rw:aloft"]), add=dict(component_groups=["rw:brain", "rw:chase"])); E["rw:feet"] = dict(add=dict(component_groups=fly)); E["rw:up"] = {} # its feet come back a moment later: taking and giving physics in one event leaves it with none
         w(f"{BP}/entities/pet_{id}.json", b)
     # the rune orb in flight
     id = "bolt_orb"; r = prop(id); r["size"] = [1.5, 1.5]; w(f"{RP}/models/entity/rw/{id}.geo.json", {"format_version": "1.12.0", "minecraft:geometry": [geometry(r)]})
