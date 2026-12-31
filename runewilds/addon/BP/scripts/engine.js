@@ -117,7 +117,7 @@ export function shoot(m, kind, o = {}) {
   if (!dir) {
     const tg = o.to ?? (ok(m.tgt) ? V.up(lead(m.tgt, V.dist(from, m.tgt.location) / sp, 0.6), 1.1) : V.add(from, facing(m)));
     const d = V.sub(tg, from), t = V.len(d) / sp;
-    d.y += (GRAV[kind] ?? 0) * t * t * 0.45;
+    d.y += (GRAV[kind] ?? 0) * t * t * 0.7;
     dir = V.norm(d);
   }
   if (o.spread) dir = V.norm({ x: dir.x + rnd(-1, 1) * o.spread, y: dir.y + rnd(-1, 1) * o.spread * 0.5, z: dir.z + rnd(-1, 1) * o.spread });
