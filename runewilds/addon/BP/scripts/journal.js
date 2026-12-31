@@ -4,7 +4,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { DATA } from "./data.js";
 import { V, ok, quiet, later, fx, sfx } from "./util.js";
 import { REALMS, BOSS_OF, book } from "./loot.js";
-import { nearest, rift } from "./world.js";
+import { nearest, nearestSite, rift } from "./world.js";
 import { WEAPONS } from "./weapons.js";
 
 const tr = (k, w) => (w ? { translate: k, with: w } : { translate: k });
@@ -17,7 +17,7 @@ const next = (p) => { const b = book(p); return REALMS.find((r) => !b[BOSS_OF[r]
 export async function openJournal(p) {
   const b = book(p), n = Object.keys(DATA).filter((k) => b[k]).length, realm = next(p);
   const f = new ActionFormData().title(tr("item.rw:journal")).body(mix(tr("rw.j.goal"), " ", tr(`rw.goal.${b.astraeon ? "done" : realm}`), "\n\n", tr("rw.j.found", [String(n), String(Object.keys(DATA).length)])))
-    .button(tr("rw.j.how"), "textures/items/rw/wayfinder").button(tr("rw.j.weapons"), "textures/items/rw/starfall").button(tr("rw.j.bosses"), "textures/items/rw/sigil_star").button(tr("rw.j.mounts"), "textures/items/rw/wyvern_whistle");
+    .button(tr("rw.j.how"), "textures/items/rw/wayfinder").button(tr("rw.j.weapons"), "textures/items/rw/starfall").button(tr("rw.j.bosses"), "textures/items/rw/sigil_star").button(tr("rw.j.mounts"), "textures/items/rw/wyvern_whistle").button(tr("rw.j.places"), "textures/items/rw/rift_key");
   for (const r of [...REALMS, "star", "none"]) f.button(tr(`rw.realm.${r}`), r === "none" ? "textures/items/rw/egg_mimic" : `textures/items/rw/essence_${r}`);
   const r = await show(p, f);
   if (r.canceled) return;
@@ -25,7 +25,8 @@ export async function openJournal(p) {
   if (r.selection === 1) return weapons(p);
   if (r.selection === 2) return list(p, Object.values(BOSS_OF), tr("rw.j.bosses"));
   if (r.selection === 3) return page(p, tr("rw.j.mounts"), tr("rw.mounts"));
-  const realmId = [...REALMS, "star", "none"][r.selection - 4];
+  if (r.selection === 4) return page(p, tr("rw.j.places"), tr("rw.places"));
+  const realmId = [...REALMS, "star", "none"][r.selection - 5];
   return list(p, Object.keys(DATA).filter((k) => DATA[k].realm === realmId && !DATA[k].boss), tr(`rw.realm.${realmId}`));
 }
 async function page(p, title, body, back = openJournal) { const r = await show(p, new ActionFormData().title(title).body(body).button(tr("rw.back"))); if (!r.canceled) return back(p); }
@@ -50,16 +51,16 @@ async function weapons(p) {
   if (!id) return openJournal(p);
   return page(p, tr(`item.rw:${id}`), mix(tr(`rw.w.${id}`), "\n\n", tr(`rw.get.${id}`)), weapons);
 }
-export function wayfind(p, realm = next(p)) {
+export function wayfind(p, realm = next(p), to) {
   if (p.dimension.id !== "minecraft:overworld") { p.onScreenDisplay.setActionBar(tr("rw.way.no")); return; }
-  const s = nearest(p.location, realm === "star" ? undefined : realm);
+  const s = to ?? nearest(p.location, realm === "star" ? undefined : realm);
   if (!s) return;
   const d = V.norm({ x: s.x - p.location.x, y: 0, z: s.z - p.location.z }), a = V.up(p.location, 1.4);
   for (let i = 1; i < 16; i++) later(i * 1.2, () => { fx(p.dimension, "trail", V.add(a, V.add(V.mul(d, i * 0.9), { x: 0, y: Math.sin(i * 0.5) * 0.25, z: 0 })), s.realm, 1.6); });
   sfx(p.dimension, "block.enchanting_table.use", a, 1, 1.4);
-  p.onScreenDisplay.setActionBar(mix(tr(`rw.realm.${s.realm}`), "  ", dirOf(d), `  ${Math.round(s.dist)} m`));
+  p.onScreenDisplay.setActionBar(mix(tr(s.kind ? `rw.place.${s.kind}` : `rw.realm.${s.realm}`), "  ", dirOf(d), `  ${Math.round(s.dist)} m`));
 }
-async function chooseWay(p) { const all = [...REALMS], f = new ActionFormData().title(tr("item.rw:wayfinder")).body(tr("rw.way.pick")); for (const r of all) { const s = nearest(p.location, r); f.button(mix(tr(`rw.realm.${r}`), s ? `\n${Math.round(s.dist)} m` : ""), `textures/items/rw/essence_${r}`); } const r = await show(p, f); if (!r.canceled) { p.setDynamicProperty("rw:way", all[r.selection]); wayfind(p, all[r.selection]); } }
+async function chooseWay(p) { const all = [...REALMS], f = new ActionFormData().title(tr("item.rw:wayfinder")).body(tr("rw.way.pick")), spots = [nearestSite(p.location, undefined, true), nearestSite(p.location, "castle")]; spots.forEach((s, i) => f.button(mix(tr(i ? "rw.way.castle" : "rw.way.place"), s ? mix("\n", i ? "" : tr(`rw.place.${s.kind}`), ` ${Math.round(s.dist)} m`) : ""), i ? "textures/items/rw/runeguard_helmet" : "textures/items/rw/rift_key")); for (const r of all) { const s = nearest(p.location, r); f.button(mix(tr(`rw.realm.${r}`), s ? `\n${Math.round(s.dist)} m` : ""), `textures/items/rw/essence_${r}`); } const r = await show(p, f); if (r.canceled) return; if (r.selection < 2) { if (spots[r.selection]) wayfind(p, undefined, spots[r.selection]); } else wayfind(p, all[r.selection - 2]); }
 const hearts = (p) => { const n = p.getDynamicProperty("rw:hearts") ?? 0; if (n) quiet(() => p.addEffect("health_boost", 20000000, { amplifier: Math.ceil(n / 2) - 1, showParticles: false })); };
 export function eatHeart(p) {
   const n = p.getDynamicProperty("rw:hearts") ?? 0;

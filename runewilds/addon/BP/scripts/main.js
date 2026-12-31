@@ -6,4 +6,5 @@ import "./weapons.js";
 import "./world.js";
 import "./journal.js";
 import "./mounts.js";
+import "./sky.js";
 import "./test.js";

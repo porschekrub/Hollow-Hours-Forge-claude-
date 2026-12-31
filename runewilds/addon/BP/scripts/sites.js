@@ -46,7 +46,7 @@ function* castle(c) {
   yield;
   // the keep: great hall below, treasury above
   const K = [-10, -15, 10, -3];
-  for (let y = 1; y <= 15; y++) { for (let x = K[0]; x <= K[2]; x++) for (let z = K[1]; z <= K[3]; z++) { const e = x === K[0] || x === K[2] || z === K[1] || z === K[3]; const win = e && (y === 4 || y === 5 || y === 12) && ((x + 40) % 4 === 0 || (z + 40) % 4 === 1) && Math.abs(x) !== 10 | 0; c.put(x, y, z, e ? (win ? "glass_pane" : wall(x, y, z)) : y === 8 ? "spruce_planks" : y === 15 ? "stone_bricks" : "air"); } if (y % 2) yield; }
+  for (let y = 1; y <= 15; y++) { for (let x = K[0]; x <= K[2]; x++) for (let z = K[1]; z <= K[3]; z++) { const e = x === K[0] || x === K[2] || z === K[1] || z === K[3]; const win = e && (y === 4 || y === 5 || y === 12) && (z === K[1] || z === K[3] ? Math.abs(x) % 4 === 2 : (z + 40) % 4 === 0); c.put(x, y, z, e ? (win ? "glass_pane" : wall(x, y, z)) : y === 8 ? "spruce_planks" : y === 15 ? "stone_bricks" : "air"); } if (y % 2) yield; }
   for (let x = K[0]; x <= K[2]; x++) for (let z = K[1]; z <= K[3]; z++) { c.put(x, 0, z, (x + z) % 2 ? "polished_andesite" : "polished_deepslate"); const e = x === K[0] || x === K[2] || z === K[1] || z === K[3]; if (e && (x + z) % 2 === 0) c.put(x, 16, z, "stone_bricks"); }
   for (const [x, z] of [[-10, -15], [10, -15], [-10, -3], [10, -3]]) { box(c, x - 1, 1, z - 1, x + 1, 18, z + 1, wall); for (const [a, b] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) c.put(x + a, 19, z + b, "stone_bricks"); for (let k = 0; k < 4; k++) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (Math.abs(a) + Math.abs(b) <= 2 - k) c.put(x + a, 19 + k, z + b, roof); c.put(x, 21, z, roof); }
   yield;

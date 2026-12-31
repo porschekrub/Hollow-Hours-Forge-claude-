@@ -5,7 +5,9 @@ import { mobs, bolts, adopt, start, hp } from "./engine.js";
 import { M } from "./moves.js";
 import { V, ok, near } from "./util.js";
 import { WEAPONS, useWeapon, dodge, foes } from "./weapons.js";
-import { sanctum, shrine, nearest, build, forget, callBoss, rift } from "./world.js";
+import { KINDS } from "./sites.js";
+import { SKY, island, raiseIsland, travel } from "./sky.js";
+import { site, nearestSite, sanctum, shrine, nearest, build, forget, callBoss, rift } from "./world.js";
 import { REALMS, BOSS_OF, book } from "./loot.js";
 import { call, steer, ridden } from "./mounts.js";
 import { wayfind, eatHeart, openJournal } from "./journal.js";
@@ -122,7 +124,7 @@ const T = {
   },
   async items(p, dim) {
     const bad = [], c = p.getComponent("minecraft:inventory").container;
-    for (const id of ["journal", "wayfinder", "rift_horn", "wild_heart", "altar", "stag_charm", "wyvern_whistle", "runeguard_helmet", "runeguard_chestplate", "runeguard_leggings", "runeguard_boots", ...Object.keys(WEAPONS), ...[...REALMS, "star"].flatMap((r) => ["essence_" + r, "sigil_" + r]), ...REALMS.map((r) => "heart_" + r)]) { try { new ItemStack("rw:" + id, 1); } catch (e) { bad.push(id + " " + e); } }
+    for (const id of ["journal", "wayfinder", "rift_horn", "wild_heart", "altar", "stag_charm", "wyvern_whistle", "rift_key", "runeguard_helmet", "runeguard_chestplate", "runeguard_leggings", "runeguard_boots", ...Object.keys(WEAPONS), ...[...REALMS, "star"].flatMap((r) => ["essence_" + r, "sigil_" + r]), ...REALMS.map((r) => "heart_" + r)]) { try { new ItemStack("rw:" + id, 1); } catch (e) { bad.push(id + " " + e); } }
     const has = Array.from({ length: c.size }, (_, i) => c.getItem(i)?.typeId); if (!has.includes("rw:journal") || !has.includes("rw:wayfinder")) bad.push("no starter gifts " + has.filter(Boolean));
     for (const r of [...REALMS, "star"]) wayfind(p, r);
     const h0 = p.getComponent("minecraft:health").effectiveMax; eatHeart(p); await wait(5); const h1 = p.getComponent("minecraft:health").effectiveMax; if (h1 <= h0) bad.push(`heart ${h0} ${h1}`);
@@ -168,14 +170,46 @@ const T = {
     p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
     for (const [i, j] of [[0, 0], [1, 0], [0, 1], [-1, -1], [2, 1], [-2, 1], [1, -2], [3, 0]]) {
       const s = sanctum(i, j); if (s.done) continue; n++;
-      dim.runCommand(`tickingarea add circle ${s.x} 64 ${s.z} 4 tt`); for (let k = 0; k < 60; k++) { await wait(5); try { if (dim.getTopmostBlock({ x: s.x + 54, z: s.z + 42 }) && dim.getTopmostBlock({ x: s.x - 46, z: s.z - 54 }) && dim.getTopmostBlock({ x: s.x - 46, z: s.z + 42 }) && dim.getTopmostBlock({ x: s.x + 50, z: s.z - 54 })) break; } catch { /* loading */ } }
+      dim.runCommand(`tickingarea add circle ${s.x} 64 ${s.z} 4 tt${n}`); for (let k = 0; k < 60; k++) { await wait(5); try { if (dim.getTopmostBlock({ x: s.x + 54, z: s.z + 42 }) && dim.getTopmostBlock({ x: s.x - 46, z: s.z - 54 }) && dim.getTopmostBlock({ x: s.x - 46, z: s.z + 42 }) && dim.getTopmostBlock({ x: s.x + 50, z: s.z - 54 })) break; } catch { /* loading */ } }
       const t0 = Date.now(); let slow = 0, on = true, last = Date.now(); const id = system.runInterval(() => { const d = Date.now() - last; last = Date.now(); if (on) slow = Math.max(slow, d); }, 1);
       let got; for (let k = 0; k < 40 && !got; k++) { got = await new Promise((done) => { const a = build(dim, s, done); if (!a) done(a); }); if (!got) { if (world.getDynamicProperty(s.key)) break; await wait(10); } } on = false; await wait(4); system.clearRun(id);
       if (got) { good++; const al = dim.getBlock({ x: got.x, y: got.y + 3, z: got.z })?.typeId; if (al !== "rw:altar") bad.push("no altar"); let air = 0; for (let a = 0; a < 8; a++) { const b = dim.getBlock({ x: got.x + Math.round(Math.cos(a) * 9), y: got.y - 1, z: got.z + Math.round(Math.sin(a) * 9) }); if (b?.isAir || b?.isLiquid) air++; } out.push(`${s.realm} y${got.y} ${dim.getBlock({ x: got.x, y: got.y + 1, z: got.z + 14 })?.typeId.slice(10)} moved ${Math.round(Math.hypot(got.x - s.x, got.z - s.z))} hollow ${air}/8 guards ${dim.getEntities({ location: got, maxDistance: 24, families: ["rw"] }).length} ${Date.now() - t0}ms worst tick ${slow}ms`); } else out.push(`${s.realm} none ${world.getDynamicProperty(s.key)}`);
       for (const e of dim.getEntities({ families: ["rw"] })) { mobs.delete(e.id); e.remove(); }
-      dim.runCommand("tickingarea remove tt");
+      dim.runCommand(`tickingarea remove tt${n}`);
     }
     say(!bad.length && good >= n * 0.6, "terrain", `${good} of ${n} | ` + out.join(" | ") + " " + bad.join(", "));
+  },
+  /** every place can be built, with no block name the game does not know */
+  async sites(p, dim) {
+    const out = [], bad = []; globalThis.RW_BAD = new Set(); p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
+    for (const kind of Object.keys(KINDS)) {
+      const s = { key: "rw:t" + kind, kind, r: KINDS[kind].r, realm: KINDS[kind].realm, x: -40, z: -40, cx: 0, cz: 0 }, got = await new Promise((done) => { const a = build(dim, s, done); if (!a) done(a); });
+      if (!got) { bad.push(kind + " not built"); continue; } await wait(4);
+      let blocks = 0, chests = 0; for (let x = -24; x <= 24; x += 1) for (let z = -24; z <= 24; z += 1) for (let y = 1; y < 32; y += 1) { const b = dim.getBlock({ x: got.x + x, y: got.y + y, z: got.z + z }); if (b && !b.isAir) { blocks++; if (b.typeId === "minecraft:chest") chests++; } }
+      const who = dim.getEntities({ families: ["rw"] }).length; out.push(`${kind} ${blocks} blocks ${chests} chests ${who} creatures`); if (blocks < 500 || !chests || who < 3) bad.push(kind);
+      for (const e of [...dim.getEntities({ families: ["rw"] }), ...dim.getEntities({ type: "minecraft:item" })]) { mobs.delete(e.id); e.remove(); } forget(s);
+      for (let x = -28; x < 28; x += 14) for (let z = -28; z < 28; z += 14) for (let y = 0; y < 60; y += 20) dim.runCommand(`fill ${got.x + x} ${got.y + 1 + y} ${got.z + z} ${got.x + x + 13} ${got.y + 20 + y} ${got.z + z + 13} air`);
+      dim.runCommand(`fill ${got.x - 28} ${got.y} ${got.z - 28} ${got.x + 27} ${got.y} ${got.z + 27} grass_block`); await wait(4);
+    }
+    if (globalThis.RW_BAD.size) bad.push("blocks: " + [...globalThis.RW_BAD].join("; ")); say(!bad.length, "sites", out.join(" | ") + " " + bad.join(", "));
+  },
+  async sky(p, dim) {
+    const bad = [], out = [], base = { ...p.location }; globalThis.RW_BAD = new Set(); p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
+    await travel(p); await wait(60); if (p.dimension.id !== SKY) bad.push("not there"); const d = world.getDimension(SKY);
+    out.push("arrived " + JSON.stringify(p.location) + " ground " + p.isOnGround + " biome " + (d.getBiome ? quiet2(() => d.getBiome(p.location).id) : "?")); if (!p.isOnGround) bad.push("nothing underfoot");
+    for (let i = 0; i < 90; i++) { await wait(10); if ([[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => world.getDynamicProperty(`rw:k${a},${b}`))) break; }
+    const n = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (world.getDynamicProperty(`rw:k${i},${j}`)) n.push(`${i},${j}:${island(i, j).kind ?? island(i, j).realm}`); out.push(n.length + " islands " + n.join(" ")); if (n.length < 5) bad.push("few islands");
+    const mid = island(0, 1); let bridge = 0; for (let t = 34; t < Math.hypot(mid.x, mid.z) - mid.r; t += 2) { const x = Math.round(mid.x * t / Math.hypot(mid.x, mid.z)), z = Math.round(mid.z * t / Math.hypot(mid.x, mid.z)); const b = quiet2(() => d.getBlockBelow({ x, y: 125, z }, { maxDistance: 60 })); if (b) bridge++; else bad.push("gap at " + x + "," + z); } out.push("bridge " + bridge);
+    p.teleport({ x: 45, y: 36, z: 45 }, { dimension: d }); await wait(30); out.push("after falling y " + p.location.y.toFixed(0)); if (p.location.y < 80) bad.push("not caught");
+    await travel(p); await wait(10); if (p.dimension.id !== dim.id) bad.push("not home"); p.teleport(base); if (globalThis.RW_BAD.size) bad.push("blocks: " + [...globalThis.RW_BAD].join("; "));
+    say(!bad.length, "sky", out.join(" | ") + " " + bad.join(", "));
+  },
+  /** new land: which biomes grow, and what lies on them */
+  async biomes(p, dim) {
+    const c = {}, g = {}; let seen = 0;
+    for (let i = 0; i < 16; i++) { const X = 600 + (i % 4) * 420, Z = 600 + Math.floor(i / 4) * 420; dim.runCommand(`tickingarea add circle ${X} 64 ${Z} 4 bb${i}`); let ready = false; for (let k = 0; k < 40 && !ready; k++) { await wait(5); try { ready = !!dim.getTopmostBlock({ x: X + 44, z: Z + 44 }) && !!dim.getTopmostBlock({ x: X - 44, z: Z - 44 }); } catch { /* loading */ } }
+      for (let a = -40; a <= 40; a += 10) for (let b = -40; b <= 40; b += 10) { try { const t = dim.getTopmostBlock({ x: X + a, z: Z + b }), n = dim.getBiome ? dim.getBiome(t.location).id : "?"; seen++; c[n] = (c[n] ?? 0) + 1; if (n.startsWith("rw:") || n === "?") { const k = n + "/" + t.typeId.slice(10); g[k] = (g[k] ?? 0) + 1; } } catch { /* edge */ } } dim.runCommand(`tickingarea remove bb${i}`); }
+    const mine = Object.keys(c).filter((k) => k.startsWith("rw:")); say(mine.length >= 3 || c["?"], "biomes", `${seen} spots, mine ${mine.length}: ` + JSON.stringify(c) + " " + JSON.stringify(g));
   },
   /** how long one tick of the add-on takes with a crowd */
   async load(p, dim) {
@@ -187,6 +221,7 @@ const T = {
     for (const x of dim.getEntities({ families: ["rw"] })) { mobs.delete(x.id); x.remove(); }
   },
 };
+const quiet2 = (f) => { try { return f(); } catch (e) { return undefined; } };
 const quiet = (e) => { try { e.remove(); } catch { /* gone */ } };
 let q = Promise.resolve();
 system.afterEvents.scriptEventReceive.subscribe((ev) => {

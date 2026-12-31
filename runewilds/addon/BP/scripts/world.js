@@ -6,6 +6,7 @@ import { MOBS_OF } from "./realms.js";
 import { V, rnd, irnd, pick, clamp, ok, quiet, later, fx, sfx, near, shake, canHit } from "./util.js";
 import { mobs, adopt, crown, start, pos } from "./engine.js";
 import { putToSleep } from "./moves.js";
+import { KINDS } from "./sites.js";
 import { REALMS, BOSS_OF, treasure, fill, book } from "./loot.js";
 
 export const CELL = 288, MINI = 136;
@@ -23,6 +24,20 @@ export function shrine(cx, cz) {
   if (hash(cx, cz, salt + 5) > 0.6) return;
   const key = `rw:m${cx},${cz}`, v = quiet(() => flag(key));
   return { key, cx, cz, realm: REALMS[Math.floor(hash(cx, cz, salt + 6) * 5)], x: Math.round((cx + 0.15 + hash(cx, cz, salt + 7) * 0.7) * MINI), z: Math.round((cz + 0.15 + hash(cx, cz, salt + 8) * 0.7) * MINI), done: v !== undefined, mini: true };
+}
+// bigger places, one in most cells of their own grid
+export const SITE = 216, ORDER = ["castle", "wizard", "arena", "graveyard", "nest", "titan", "airship", "windmill", "mushrooms", "castle"];
+export function site(cx, cz) {
+  if (hash(cx, cz, salt + 15) > 0.85) return;
+  const key = `rw:p${cx},${cz}`, v = quiet(() => flag(key)), kind = ORDER[(Math.floor(hash(Math.floor(cx / 3), Math.floor(cz / 3), salt + 16) * 10) + (((cx % 3) + 3) % 3) * 3 + (((cz % 3) + 3) % 3)) % 10]; // every nine cells hold nine different places
+  const s = { key, cx, cz, kind, r: KINDS[kind].r, realm: KINDS[kind].realm, x: Math.round((cx + 0.25 + hash(cx, cz, salt + 17) * 0.5) * SITE), z: Math.round((cz + 0.25 + hash(cx, cz, salt + 18) * 0.5) * SITE), done: false };
+  if (typeof v === "string") { const [x, y, z] = v.split(",").map(Number); Object.assign(s, { x, y, z, done: true }); }
+  return s;
+}
+export function nearestSite(at, kind, fresh) {
+  const cx = Math.floor(at.x / SITE), cz = Math.floor(at.z / SITE); let best, bd = 1e9;
+  for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) { const s = site(cx + i, cz + j); if (!s || s.y === -999 || (kind && s.kind !== kind) || (fresh && s.done)) continue; const d = Math.hypot(s.x - at.x, s.z - at.z); if (d < bd) { bd = d; best = s; } }
+  return best && { ...best, dist: bd };
 }
 export function nearest(at, realm) {
   const cx = Math.floor(at.x / CELL), cz = Math.floor(at.z / CELL);
@@ -63,7 +78,7 @@ function survey(dim, x, z, r) {
     ys.push(b.location.y);
   }
   ys.sort((a, b) => a - b);
-  if (ys[Math.floor(ys.length * 0.9)] - ys[Math.floor(ys.length * 0.1)] > (r > 8 ? 12 : 6)) return "steep";
+  if (ys[Math.floor(ys.length * 0.9)] - ys[Math.floor(ys.length * 0.1)] > (r > 20 ? 14 : r > 8 ? 12 : 6)) return "steep";
   if (wet > ys.length * 0.35) return "wet";
   return ys[Math.floor(ys.length / 2)];
 }
@@ -154,39 +169,84 @@ function* raise(dim, s, y) {
   let lead = !s.mini;
   for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), r = s.mini ? 3 : rnd(5, 10), p = at(Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r)); const e = quiet(() => dim.spawnEntity("rw:" + pick(kinds), { x: p.x + 0.5, y: p.y + 0.1, z: p.z + 0.5 })); if (e) { e.triggerEvent("rw:stay"); const m = adopt(e); if (lead && m) { crown(m); lead = false; } } yield; }
 }
+/** the tools a place is built with */
+export function kit(dim, s, x0, y, z0) {
+  const h = (a, b, n) => hash(a + x0 * 7, b + z0 * 13, n + 131), at = (x, yy, z) => ({ x: x0 + x, y: y + yy, z: z0 + z });
+  const put = (x, yy, z, id, st) => { try { const p = at(x, yy, z); if (st || id.includes("leaves")) dim.setBlockPermutation(p, BlockPermutation.resolve(mc(id), st ?? { persistent_bit: true })); else dim.setBlockType(p, mc(id)); } catch (e) { if (globalThis.RW_DEBUG && !/Unloaded|unloaded|bounds/i.test(String(e))) globalThis.RW_BAD?.add(id + " " + String(e).slice(0, 90)); } };
+  const mob = (id, x, yy, z, champ) => { const e = quiet(() => dim.spawnEntity("rw:" + id, { x: x0 + x + 0.5, y: y + yy + 0.1, z: z0 + z + 0.5 })); if (!e) return; quiet(() => e.triggerEvent("rw:stay")); const m = adopt(e); if (champ && m) crown(m); return e; };
+  return {
+    h, put, mob,
+    chest: (x, yy, z, realm, big, extra) => { put(x, yy, z, "chest"); fill(dim, at(x, yy, z), [...treasure(realm === "star" ? pick(REALMS) : realm, big), ...(realm === "star" ? [["rw:essence_star", 3], ["rw:rift_key", 1]] : []), ...(extra ? [extra] : [])]); },
+    mimic: (x, yy, z) => { const e = mob("mimic", x, yy, z); if (e) putToSleep(e); },
+    low: (x, z) => { const b = quiet(() => surface(dim, x0 + x, z0 + z)); return b ? b.location.y - y : 1; },
+    *floor(R, round, pal, base, clear) {
+      for (let x = -R; x <= R; x++) {
+        for (let z = -R; z <= R; z++) {
+          const d = (round ? Math.hypot(x, z) : Math.max(Math.abs(x), Math.abs(z))) + h(x, z, 1) * 1.6; if (d > R) continue;
+          try { dim.fillBlocks(new BlockVolume(at(x, 1, z), at(x, clear - Math.max(0, Math.floor((d - R + 4) * 2.4)), z)), "minecraft:air"); } catch { /* unloaded */ }
+          if (d < R - 1.2 || h(x, z, 2) < 0.6) put(x, 0, z, pal[Math.floor(h(x, z, 3) * pal.length)]);
+          for (let k = 1; k <= 12; k++) { const b = quiet(() => dim.getBlock(at(x, -k, z))); if (!b || !(b.isAir || b.isLiquid || SOFT.test(b.typeId))) break; if (k < 12 - Math.max(0, d - R + 6) * 1.6) b.setType(mc(base)); }
+        }
+        yield;
+      }
+    },
+  };
+}
 const busy = new Set();
 export function build(dim, s, done) {
   if (busy.has(s.key)) return false;
   let y, x = s.x, z = s.z;
+  const R0 = s.mini ? 6 : s.r ?? 16, floats = s.kind === "airship";
   const tries = s.mini ? [[0, 0], [18, 6], [-14, 16]] : [[0, 0], [34, 10], [-30, 26], [12, -38], [-22, -34]];
   let why;
-  for (const [a, b] of tries) { try { y = survey(dim, s.x + a, s.z + b, s.mini ? 6 : 16); } catch (e) { return false; } if (y === undefined) { return false; } if (typeof y === "number") { x = s.x + a; z = s.z + b; break; } why = y; }
-  if (typeof y !== "number") { if ((why === "steep" || why === "wet") && !s.mini) { const b = surface(dim, s.x, s.z); if (!b) return false; y = b.location.y; } else { flag(s.key, s.mini ? 1 : `${s.x},-999,${s.z}`); return false; } }
+  for (const [a, b] of tries) { try { y = survey(dim, s.x + a, s.z + b, R0); } catch (e) { return false; } if (y === undefined) { return false; } if (floats && y !== "used") { const q = quiet(() => surface(dim, s.x + a, s.z + b)); if (!q) return false; y = q.location.y; } if (typeof y === "number") { x = s.x + a; z = s.z + b; break; } why = y; }
+  if (typeof y !== "number") { if ((why === "steep" || why === "wet") && !s.mini && !s.kind) { const b = surface(dim, s.x, s.z); if (!b) return false; y = b.location.y; } else { flag(s.key, s.mini ? 1 : `${s.x},-999,${s.z}`); return false; } }
   busy.add(s.key);
   const at = { ...s, x, y, z };
   flag(s.key, s.mini ? 1 : `${x},${y},${z}`);
-  system.runJob((function* () { try { yield* raise(dim, at, y); } catch (e) { if (globalThis.RW_DEBUG) console.error("[rw] build " + e + e.stack); } busy.delete(s.key); if (done) done(at); })());
+  system.runJob((function* () { try { if (s.kind) yield* KINDS[s.kind].make(kit(dim, s, x, y, z)); else yield* raise(dim, at, y); } catch (e) { if (globalThis.RW_DEBUG) console.error("[rw] build " + e + e.stack); } busy.delete(s.key); if (done) done(at); })());
   return at;
 }
 export function forget(s) { world.setDynamicProperty(s.key, undefined); }
 const loaded = (dim, x, z, r) => { try { return [[-r, -r], [r, -r], [-r, r], [r, r], [0, 0]].every(([a, b]) => dim.getTopmostBlock({ x: x + a, z: z + b }) !== undefined); } catch { return false; } };
+let areas = 0, serial = 0;
+/** keeps a piece of land loaded while f works on it. At most two at a time: the game allows ten for everyone. */
+export function hold(dim, x, z, r, f, ready = () => loaded(dim, x, z, Math.min(r, 60))) {
+  if (areas >= 2) return false;
+  const name = "rwb" + (++serial), cmd = (c) => quiet(() => dim.runCommand(c)); areas++;
+  const r1 = cmd(`tickingarea add circle ${x} 80 ${z} ${Math.min(4, Math.ceil(r / 16))} ${name}`);
+  const end = () => { areas--; cmd("tickingarea remove " + name); };
+  let t = 0; const id = system.runInterval(() => { t += 10; let ok1 = false; try { ok1 = ready(); } catch { /* not yet */ } if (!ok1 && t < 400) return; system.clearRun(id); if (!ok1) return end(); try { f(end); } catch { end(); } }, 10);
+  return !!r1 || true;
+}
 const greeted = new Map();
+const hello = (p, s, title, sub) => { if (greeted.get(p.id) === s.key) return; greeted.set(p.id, s.key); quiet(() => p.onScreenDisplay.setTitle({ translate: title }, { subtitle: { translate: sub }, fadeInDuration: 12, stayDuration: 50, fadeOutDuration: 16 })); quiet(() => p.playSound("beacon.activate", { pitch: 0.7 })); };
+const asked = new Map();
 export function scout(p) {
   if (p.dimension.id !== "minecraft:overworld") return;
-  const a = p.location, home = world.getDefaultSpawnLocation();
+  const a = p.location, home = world.getDefaultSpawnLocation(), dim = p.dimension, now = system.currentTick;
+  const go = (s, r) => { if (busy.has(s.key) || (asked.get(s.key) ?? 0) > now) return false; asked.set(s.key, now + 600); return hold(dim, s.x, s.z, r, (end) => { let n = 0; const attempt = () => { const b = build(dim, s, () => later(10, end)); if (!b) { if (n++ < 6 && !flag(s.key)) later(20, attempt); else end(); } }; attempt(); }); };
   const cx = Math.floor(a.x / CELL), cz = Math.floor(a.z / CELL);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     const s = sanctum(cx + i, cz + j), d = Math.hypot(s.x - a.x, s.z - a.z);
-    if (s.done && s.y !== -999 && d < 40) for (let k = 0; k < 3; k++) later(k * 10, () => fx(p.dimension, "wisp", { x: s.x + 0.5, y: s.y + 4.2, z: s.z + 0.5 }, s.realm, 1.6));
-    if (s.done) { if (d < 20 && s.y !== -999 && greeted.get(p.id) !== s.key) { greeted.set(p.id, s.key); quiet(() => p.onScreenDisplay.setTitle({ translate: `rw.realm.${s.realm}` }, { subtitle: { translate: "rw.sanctum" }, fadeInDuration: 12, stayDuration: 50, fadeOutDuration: 16 })); quiet(() => p.playSound("beacon.activate", { pitch: 0.7 })); } continue; }
-    if (d < 84 && d > 20 && loaded(p.dimension, s.x, s.z, 18) && Math.hypot(s.x - home.x, s.z - home.z) > 60) { if (build(p.dimension, s) && d < 60) { sfx(p.dimension, "random.explode", p.location, 0.7, 0.4); shake(p.dimension, p.location, 8, 0.35, 1.6); quiet(() => p.onScreenDisplay.setActionBar({ translate: "rw.rises" })); } return; }
+    if (s.done) { if (s.y !== -999 && d < 40) for (let k = 0; k < 3; k++) later(k * 10, () => fx(dim, "wisp", { x: s.x + 0.5, y: s.y + 4.2, z: s.z + 0.5 }, s.realm, 1.6)); if (d < 20 && s.y !== -999) hello(p, s, `rw.realm.${s.realm}`, "rw.sanctum"); continue; }
+    if (d < 120 && d > 20 && Math.hypot(s.x - home.x, s.z - home.z) > 60 && go(s, 56)) return;
+  }
+  const px = Math.floor(a.x / SITE), pz = Math.floor(a.z / SITE);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const s = site(px + i, pz + j); if (!s) continue;
+    const d = Math.hypot(s.x - a.x, s.z - a.z);
+    if (s.done) { if (d < s.r + 5 && s.y !== -999) hello(p, s, `rw.place.${s.kind}`, `rw.placeof.${s.kind}`); continue; }
+    if (d > 130 || d < s.r + 6 || Math.hypot(s.x - home.x, s.z - home.z) < 60) continue;
+    if (nearest({ x: s.x, z: s.z }).dist < s.r + 24) { flag(s.key, `${s.x},-999,${s.z}`); continue; }
+    if (go(s, Math.min(64, s.r + 40))) return;
   }
   const mx = Math.floor(a.x / MINI), mz = Math.floor(a.z / MINI);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     const s = shrine(mx + i, mz + j);
     if (!s || s.done) continue;
     const d = Math.hypot(s.x - a.x, s.z - a.z);
-    if (d < 70 && d > 16 && loaded(p.dimension, s.x, s.z, 7) && Math.hypot(s.x - home.x, s.z - home.z) > 40) { const b = nearest({ x: s.x, z: s.z }); if (b.dist < 40) { flag(s.key, 1); continue; } build(p.dimension, s); return; }
+    if (d < 90 && d > 16 && Math.hypot(s.x - home.x, s.z - home.z) > 40) { if (nearest({ x: s.x, z: s.z }).dist < 40 || (nearestSite({ x: s.x, z: s.z })?.dist ?? 99) < 38) { flag(s.key, 1); continue; } if (go(s, 24)) return; }
   }
 }
 system.runInterval(() => { for (const p of world.getAllPlayers()) quiet(() => scout(p)); }, 30);

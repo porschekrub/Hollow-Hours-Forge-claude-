@@ -1,0 +1,1 @@
+{"format_version":"1.21.40","minecraft:scatter_feature":{"description":{"identifier":"rw:ember_cluster"},"places_feature":"rw:ember_column","iterations":5,"x":{"distribution":"gaussian","extent":[-1,1]},"z":{"distribution":"gaussian","extent":[-1,1]},"y":"math.random_integer(-2, 0)"}}

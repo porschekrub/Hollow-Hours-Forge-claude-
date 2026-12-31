@@ -137,6 +137,9 @@ ALL["stag_charm"] = sigil("teal", lambda x, y: max(.95 - abs(abs(x) - 1.2 - max(
 def whistle():
     s = Icon(); s.part("rock", poly((-12, 3), (5, -8), (11, -9), (12, -4), (7, -1), (-9, 9), (-13, 7)), lambda x, y: .6 - (x + y * 1.5) * .03, True); s.part("lava", poly((-6, 1.6), (3, -4.4), (4.4, -2), (-4.6, 4)), lambda x, y: .85 - abs(y) * .04, True); s.part("gold", poly((6, -9), (9, -9.6), (10.6, -3.6), (8, -2)), None, True); s.part("bone", poly((-13, 3), (-10, 1), (-7, 7), (-11, 9.6)), None, True); s.part("lava", ell(-1.5, 9, 2.6, 2.6), lambda x, y: .9, True); s.part("gold", lambda x, y: .8 - abs(math.hypot(x - 11, y - 3) - 4), lambda x, y: .7, True); return s
 ALL["wyvern_whistle"] = whistle()
+def key():
+    s = Icon(); s.part("gold", lambda u, v: 1.1 - abs(math.hypot(u - 24, v) - 4.6)); s.part("pink", ell(24, 0, 2.8, 2.8), lambda u, v: .95 - math.hypot(u - 24, v) * .14); s.part("star", bar(3, 19.6, 1.1), lambda u, v: .75 - v * .2); s.part("star", poly((4, 0), (4, 5), (6.4, 5), (6.4, 3), (8, 3), (8, 6), (10.4, 6), (10.4, 0)), lambda u, v: .6); s.part("gold", bar(17.6, 19.4, 2)); return s
+ALL["rift_key"] = key()
 def armour(kind):
     s = Icon(); r, g, c = "dark", "gold", "teal"
     sh = lambda x, y: .6 - (x + y) * .035

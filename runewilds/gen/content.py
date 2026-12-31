@@ -34,6 +34,7 @@ for r in REALMS + ["star"]:
     if r != "star": item(f"heart_{r}", {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "epic"})
 item("wayfinder", {"minecraft:max_stack_size": 1, **use}, "equipment"); item("journal", {"minecraft:max_stack_size": 1, **use}, "equipment")
 item("rift_horn", {"minecraft:max_stack_size": 16, "minecraft:rarity": "rare", **use}); item("wild_heart", {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "epic", **use})
+item("rift_key", {"minecraft:max_stack_size": 1, "minecraft:glint": True, "minecraft:rarity": "epic", **use}, "equipment")
 for i in ("stag_charm", "wyvern_whistle"): item(i, {"minecraft:max_stack_size": 1, "minecraft:rarity": "epic" if i[0] == "w" else "rare", **use}, "equipment")
 for part, slot, prot, dur, es in (("helmet", "head", 3, 420, "armor_head"), ("chestplate", "chest", 8, 600, "armor_torso"), ("leggings", "legs", 6, 560, "armor_legs"), ("boots", "feet", 3, 480, "armor_feet")):
     item(f"runeguard_{part}", {"minecraft:max_stack_size": 1, "minecraft:wearable": {"slot": f"slot.armor.{slot}", "protection": prot}, "minecraft:durability": {"max_durability": dur}, "minecraft:enchantable": {"slot": es, "value": 15}, "minecraft:rarity": "rare", "minecraft:repairable": {"repair_items": [{"items": ["rw:essence_deep", "rw:essence_star"], "repair_amount": 120}]}}, "equipment")
@@ -121,6 +122,7 @@ shaped("geode_staff", [" EE", " AE", "S  "], dict(E=E["deep"], A="amethyst_shard
 shaped("grovebreaker", ["EHE", "EDE", " S "], dict(E=E["gloam"], H=H["gloam"], D="diamond", S="stick")); shaped("avalanche_maul", ["EHE", "EDE", " S "], dict(E=E["frost"], H=H["frost"], D="diamond", S="stick")); shaped("sun_disc", [" E ", "EHE", "DED"], dict(E=E["sun"], H=H["sun"], D="diamond"))
 shaped("crown_reaper", ["EEH", " DS", "S  "], dict(E=E["deep"], H=H["deep"], D="diamond", S="stick")); shaped("dragonmaw_cannon", ["EEE", "DHI", " I "], dict(E=E["ember"], H=H["ember"], D="diamond", I="iron_ingot"))
 shaped("stag_charm", ["ELE", "LDL", "ELE"], dict(E=E["gloam"], L="leather", D="gold_ingot")); shaped("wyvern_whistle", ["EDE", "BHB", "EDE"], dict(E=E["ember"], H=H["ember"], D="diamond", B="bone"))
+shaped("rift_key", [" F ", "GPU", " D "], dict(F=E["frost"], G=E["gloam"], U=E["sun"], D=E["deep"], P="ender_pearl"))
 shapeless("rift_horn", [E[r] for r in REALMS] + ["bone", "gold_ingot"])
 A = dict(I="iron_ingot", E=E["deep"], G=E["star"])
 shaped("runeguard_helmet", ["IEI", "I I"], A if 0 else dict(I="iron_ingot", E=E["deep"])); shaped("runeguard_chestplate", ["I I", "EEE", "IEI"], dict(I="iron_ingot", E=E["frost"])); shaped("runeguard_leggings", ["IEI", "I I", "E E"], dict(I="iron_ingot", E=E["ember"])); shaped("runeguard_boots", ["E E", "I I"], dict(I="iron_ingot", E=E["gloam"]))
@@ -138,6 +140,9 @@ for id, v in COMMON.items():
     if r == "deep": cond(wt * 3, tag("overworld"), 6, {"minecraft:spawns_underground": {}, "minecraft:height_filter": {"min": -63, "max": 30}, "minecraft:density_limit": {"underground": 4}})
     if r == "ember": cond(wt * 3, tag("nether"), 15, {"minecraft:spawns_underground": {}, "minecraft:spawns_on_surface": {}, "minecraft:density_limit": {"surface": 5, "underground": 5}}); cond(wt, tag("overworld"), 8, {"minecraft:spawns_underground": {}, "minecraft:height_filter": {"min": -63, "max": 0}, "minecraft:density_limit": {"underground": 2}})
     if r == "star": cond(wt * 3, tag("the_end"), 15, {"minecraft:spawns_on_surface": {}, "minecraft:density_limit": {"surface": 3}}); cond(wt, tag("overworld"), 5, {"minecraft:spawns_on_surface": {}, "minecraft:density_limit": {"surface": 1}})
+    # the new biomes belong to their realms, by day too in the two bare ones
+    for t, rs in (("rw_gloamwood", "gloam"), ("rw_fungal_glade", "gloam"), ("rw_frostmere", "frost"), ("rw_sunscar", "sun"), ("rw_amethyst_barrens", "deep"), ("rw_emberwaste", "ember")):
+        if rs == r or (r == "star" and t == "rw_amethyst_barrens"): cond(wt * (4 if r != "star" else 2), tag(t), 15 if r in ("deep", "ember") else 9, {"minecraft:spawns_on_surface": {}, "minecraft:density_limit": {"surface": 5}})
     w(f"{BP}/spawn_rules/{id}.json", {"format_version": "1.8.0", "minecraft:spawn_rules": {"description": {"identifier": f"rw:{id}", "population_control": "monster"}, "conditions": conds}})
 
 # ---- particles: one atlas of soft, glowing shapes
