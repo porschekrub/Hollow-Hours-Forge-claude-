@@ -54,7 +54,7 @@ const plain = () => { let r = Math.random() * WEIGHT; return PLAIN.find((x) => (
 const ARMOR_OF = { gloam: "thornweave", frost: "rimeplate", sun: "sunscale", deep: "voidwalker", ember: "emberlord" };
 /** call: what this place would call, when it is not the sigil of its realm */
 export function treasure(realm, big, call) {
-  const out = [], add = (id, n = 1) => out.push([id, n]), r = TIER1[realm] ? realm : pick(REALMS), seen = new Set();
+  const out = [], add = (id, n = 1) => out.push([id, n]), r = REALMS.includes(realm) ? realm : pick(REALMS), seen = new Set();
   for (let i = big ? irnd(5, 8) : irnd(3, 5); i > 0; i--) { const [id, , a, b] = plain(); if (seen.has(id)) continue; seen.add(id); add("minecraft:" + id, irnd(a, b)); }
   if (Math.random() < ODDS.apple) add("minecraft:golden_apple");
   if (Math.random() < ODDS.enchanted) add("minecraft:enchanted_golden_apple");
