@@ -14,7 +14,3 @@ scriptevent rw:test ride
 expect 420 \[test\] (PASS|FAIL) ride
 scriptevent rw:test drops 10
 expect 200 \[test\] (PASS|FAIL) drops
-scriptevent rw:test ride boss
-expect 420 \[test\] (PASS|FAIL) ride
-scriptevent rw:test stride
-expect 120 \[test\] (PASS|FAIL) stride

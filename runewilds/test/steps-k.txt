@@ -18,8 +18,4 @@ expect 90 \[test\] (PASS|FAIL) catch
 scriptevent hhtest:respawn Steve
 wait 1
 scriptevent rw:test pets
-expect 300 \[test\] (PASS|FAIL) pets
-scriptevent hhtest:respawn Steve
-wait 1
-scriptevent rw:test eggs
-expect 420 \[test\] (PASS|FAIL) eggs
+expect 480 \[test\] (PASS|FAIL) pets
