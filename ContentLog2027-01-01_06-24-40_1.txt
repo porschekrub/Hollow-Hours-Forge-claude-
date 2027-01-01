@@ -1,0 +1,18 @@
+06:24:41[Scripting][warning]-[hhtest] driver ready
+
+06:24:46[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":-60,"x":0}
+
+06:24:50[Scripting][warning]-[hhtest] respawn ok
+
+06:24:51[Scripting][warning]-[test] INFO player at {"z":0,"y":-60,"x":0}
+
+06:27:21[Scripting][warning]-[test] PASS moves 
+
+06:27:21[Scripting][warning]-[test] INFO no damage seen: needleback:burst t13 far 5.4 turn 0 dy 0.0 needle t6 7.1,-60.0,8.7 - needle t6 10.3,-60.0,7.7 - needle t6 13.0,-60.0,5.6 - needle t6 14.6,-60.0,2.5 - needle t6 14.9,-60.0,-0.9 - needle t6 13.9,-60.0,-4.1 - needle t6 11.8,-60.0,-6.8 - needle t6 8.7,-60.0,-8.4 - needle t6 5.3,-60.0,-8.7 - needle t6 2.1,-60.0,-7.7 - needle t6 -0.6,-60.0,-5.6 - needle t6 -2.2,-60.0,-2.5 - needle t6 -2.5,-60.0,0.9 - needle t6 3.7,-60.0,8.4 - needle t6 0.6,-60.0,6.8 - needle t6 -1.5,-60.0,4.1 -
+
+06:27:21[Scripting][warning]-[test] INFO damage at half resistance: tombjackal:thrust 4, tombjackal:whirl 5, tombjackal:curse 4, bombscarab:bombard 2, bombscarab:ram 3, dustdjinn:fist 4, dustdjinn:vortex 1, needleback:burst 0, needleback:hug 3, geodetortoise:bite 4, geodetortoise:spin 3, geodetortoise:crystals 3, lanternangler:chomp 6, lanternangler:lure 0, screech:claw 3, screech:scream 4, screech:leap 4, ribcrawler:bite 2, ribcrawler:rear 3, gazer:beam 4, gazer:lash 2, vaultsentinel:hammer 10, vaultsentinel:bash 4, vaultsentinel:guard 0, magmatoad:tongue 3, magmatoad:stomp 4, magmatoad:lavaspit 3, cinderknight:combo 11, cinderknight:firewave 4, ashwing:fireball 3, ashwing:dive 5, slagsnail:mortar 4, slagsnail:chomp 3
+
+06:27:21[Scripting][warning]-[hhtest] respawn ok
+
+06:27:39[Scripting][warning]-[test] PASS explore sanctum frost true 686,-61,662 rw:altar | shrine true 2 creatures 
+
