@@ -37,7 +37,7 @@ item("journal", {"minecraft:max_stack_size": 1, **use}, "equipment")
 item("rift_horn", {"minecraft:max_stack_size": 16, "minecraft:rarity": "rare", **use}); item("wild_heart", {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "epic", **use})
 item("rift_key", {"minecraft:max_stack_size": 1, "minecraft:glint": True, "minecraft:rarity": "epic", **use}, "equipment")
 item("soul_orb", {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "rare", **use}); item("bond_flute", {"minecraft:max_stack_size": 1, "minecraft:rarity": "rare", **use}, "equipment")
-for i in ("grave_bell", "storm_pearl", "silk_idol", "drowned_bell", "brass_key", "black_candle"): item(i, {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "epic", **use})
+for i in ("grave_bell", "storm_pearl", "silk_idol", "drowned_bell", "brass_key", "black_candle", "frozen_horn", "mountain_seed", "tide_shell", "eclipse_disc"): item(i, {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "epic", **use})
 for i in EGGS: item("dragon_egg_" + i, {"minecraft:max_stack_size": 1, "minecraft:glint": False, "minecraft:rarity": "epic", "minecraft:should_despawn": False, "minecraft:fire_resistant": {"value": True}, **use})
 for i in ("stag_charm", "wyvern_whistle"): item(i, {"minecraft:max_stack_size": 1, "minecraft:rarity": "epic" if i[0] == "w" else "rare", **use}, "equipment")
 # ---- magic: the Grimoire, the Focus and one picture to press for every spell
@@ -145,6 +145,7 @@ shaped("rift_key", [" F ", "GPU", " D "], dict(F=E["frost"], G=E["gloam"], U=E["
 shaped("soul_orb", [" A ", "GPG", " A "], dict(A="amethyst_shard", G="gold_ingot", P="ender_pearl"), n=2); shapeless("bond_flute", ["stick", "stick", "gold_ingot", "amethyst_shard"])
 shaped("grave_bell", ["BEB", "EGE", "BEB"], dict(B="bone", E=E["deep"], G="gold_ingot")); shaped("storm_pearl", ["CEC", "EPE", "CEC"], dict(C="copper_ingot", E=E["frost"], P="ender_pearl"))
 shaped("silk_idol", ["SES", "EGE", "SES"], dict(S="string", E=E["gloam"], G="gold_ingot")); shaped("drowned_bell", ["IEI", "EGE", "LEL"], dict(I="iron_ingot", E=E["frost"], G="gold_ingot", L="lapis_lazuli")); shaped("brass_key", ["CEC", "EGE", "CEC"], dict(C="copper_ingot", E=E["sun"], G="gold_ingot")); shaped("black_candle", ["CEC", "ESE", "CEC"], dict(C="coal", E=E["deep"], S="string"))
+shaped("frozen_horn", ["SES", "EDE", "SES"], dict(S="packed_ice", E=E["frost"], D="diamond")); shaped("mountain_seed", ["CEC", "EDE", "CEC"], dict(C="stone", E=E["sun"], D="diamond")); shaped("tide_shell", ["PEP", "EDE", "PEP"], dict(P="prismarine_shard", E=E["frost"], D="diamond")); shaped("eclipse_disc", ["OEO", "EDE", "OEO"], dict(O="obsidian", E=E["deep"], D="diamond"))
 shapeless("rift_horn", [E[r] for r in REALMS] + ["bone", "gold_ingot"])
 A = dict(I="iron_ingot", E=E["deep"], G=E["star"])
 shaped("runeguard_helmet", ["IEI", "I I"], A if 0 else dict(I="iron_ingot", E=E["deep"])); shaped("runeguard_chestplate", ["I I", "EEE", "IEI"], dict(I="iron_ingot", E=E["frost"])); shaped("runeguard_leggings", ["IEI", "I I", "E E"], dict(I="iron_ingot", E=E["ember"])); shaped("runeguard_boots", ["E E", "I I"], dict(I="iron_ingot", E=E["gloam"]))
@@ -215,6 +216,10 @@ if "--icons" in sys.argv: subprocess.run(["/home/claude/bp.sh", "/tmp/eggs", "64
 if os.path.isdir("/tmp/eggs"):
     for id in MOBS + BOSSES:
         im = Image.open(f"/tmp/eggs/{id}.png").convert("RGBA"); bb = im.getbbox(); im = im.crop(bb); m = max(im.size); sq = Image.new("RGBA", (m, m)); sq.paste(im, ((m - im.width) // 2, (m - im.height) // 2)); sq.resize((64, 64), Image.LANCZOS).save(f"{RP}/textures/items/rw/egg_{id}.png")
+if "--icons" in sys.argv:  # dragon eggs, photographed like the portraits
+    subprocess.run(["/home/claude/bp.sh", "/tmp/deggs", "64", "icons", *["egg_" + i for i in EGGS]])
+    for id in EGGS:
+        im = Image.open(f"/tmp/deggs/egg_{id}.png").convert("RGBA"); im = im.crop(im.getbbox()); m = max(im.size); sq = Image.new("RGBA", (m, m)); sq.paste(im, ((m - im.width) // 2, (m - im.height) // 2)); sq.resize((64, 64), Image.LANCZOS).save(f"{RP}/textures/items/rw/dragon_egg_{id}.png")
 for id in MOBS + BOSSES: tex[f"rw_egg_{id}"] = {"textures": f"textures/items/rw/egg_{id}"}
 q = Image.new("RGBA", (32, 32))
 for x in range(32):

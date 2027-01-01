@@ -11,6 +11,7 @@ const POISON = [["poison", 3, 0]], SLOW = [["slowness", 3, 1]], WITHER = [["with
 /** what each one strikes with: the mark on the ground, and what it throws */
 const ART = {
   eldroot: ["root", "thorn", { eff: POISON }], skarn: ["ice", "ice", { eff: SLOW }], khepra: ["sun", "needle", { fire: 3 }], umbrath: ["crystal", "void", { eff: WITHER }], ignarok: ["flame", "fire", { fire: 4 }], astraeon: ["star", "star", {}],
+  hrimvald: ["ice", "ice", { eff: SLOW }], terravok: ["stone", "rock", {}], pelagyr: ["water", "water", { eff: SLOW, col: "water" }], nyxoth: ["shadow", "void", { eff: WITHER }],
   silkhara: ["root", "thorn", { eff: POISON }], morvane: ["water", "water", { eff: SLOW, col: "water" }], brasshorn: ["sun", "disc", { fire: 3, col: "gold" }], nocthar: ["shadow", "shadow", { eff: WITHER }],
   vythra: ["root", "venom", { eff: POISON }], ossuron: ["crystal", "sonic", { eff: WITHER, col: "sonic" }], tempesta: ["star", "star", { col: "frost" }], aurelwyn: ["sun", "lance", { col: "gold" }],
 };
@@ -39,6 +40,7 @@ const STORM = {
 /** which storm comes at which broken bar. Two names run together */
 const PLAN = {
   eldroot: [["cage"], ["rings", "rain"]], skarn: [["light"], ["spiral", "rain"]], khepra: [["rings"], ["cross", "rain"]], umbrath: [["volleys"], ["light"], ["spiral", "volleys"]], ignarok: [["cross"], ["light"], ["spiral", "rain"]], astraeon: [["volleys"], ["spiral"], ["light", "volleys"], ["rings", "rain"]],
+  hrimvald: [["rings"], ["light"], ["spiral", "rain"]], terravok: [["cross"], ["rain", "rings"], ["cage", "light"]], pelagyr: [["volleys"], ["rings"], ["spiral", "light"]], nyxoth: [["cage"], ["volleys"], ["light", "rain"], ["spiral", "rings"]],
   silkhara: [["cage"], ["volleys", "rain"]], morvane: [["cross"], ["light"], ["rings", "rain"]], brasshorn: [["spiral"], ["rings"], ["light", "volleys"]], nocthar: [["volleys"], ["cage", "rain"], ["light", "spiral"]],
   vythra: [["rain"], ["cage", "rings"]], ossuron: [["volleys"], ["cage", "spiral"]], tempesta: [["light"], ["spiral"], ["rain", "volleys"]], aurelwyn: [["volleys"], ["light"], ["rings", "volleys"]],
 };

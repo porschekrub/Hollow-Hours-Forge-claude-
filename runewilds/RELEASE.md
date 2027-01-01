@@ -1,4 +1,24 @@
-# Runewilds 1.7.0 (Minecraft Bedrock)
+# Runewilds 1.8.0 (Minecraft Bedrock)
+
+**ใหม่ใน 1.8.0: มังกรธาตุ 4 ตัว**
+- **Hrimvald ธาตุน้ำแข็ง** ไวเวิร์นที่มีธารน้ำแข็งบนหลัง พ่นไอเย็นและกระทืบน้ำแข็งแตกเป็น 6 เส้น เรียกด้วย Frozen Horn
+- **Terravok ธาตุดิน** ภูเขามีชีวิต ไม่มีปีก ขว้างหินและกระทืบเป็นวง เรียกด้วย Mountain Seed
+- **Pelagyr ธาตุน้ำ** มังกรทะเลว่ายกลางอากาศ พ่นน้ำ ปล่อยฟองตามตัว และคลื่นเป็นวง เรียกด้วย Tide Shell
+- **Nyxoth ธาตุความมืด** มีสุริยุปราคาอยู่หลังหัว ดูดเราเข้าไปแล้วระเบิด เรียกด้วย Eclipse Disc
+- มีหลอดเลือด 4 ถึง 5 หลอด ฆ่าแล้วทิ้งไข่ให้ฟักและเลี้ยงเหมือนมังกรตัวอื่น โตแล้วขี่ได้ Terravok วิ่งกับกระโดด อีก 3 ตัวบินได้ ตอนขี่พ่นพลังธาตุของตัวเอง
+
+เวอร์ชันนี้เช็คแค่ว่าโหลดได้ ยังไม่ได้ลองในเกมจริง ติดตั้งทับของเดิมได้เลย ต้องใช้ Minecraft รุ่นล่าสุด
+
+**New in 1.8.0: four elemental dragons**
+- **Hrimvald, ice**: a wyvern with a glacier on its back. Call it with a Frozen Horn.
+- **Terravok, earth**: a mountain that got up. No wings. Call it with a Mountain Seed.
+- **Pelagyr, water**: it swims through the air, and its waves have one gap. Call it with a Tide Shell.
+- **Nyxoth, the dark**: an eclipse behind its head pulls you in before it bursts. Call it with an Eclipse Disc.
+- Four or five health bars. Each leaves an egg to hatch and raise, and carries you once grown. Terravok runs and leaps, the other three fly.
+
+This version was only checked to load. It installs over the older versions and needs an up-to-date Minecraft.
+
+---
 
 **ใหม่ใน 1.7.0: บอสใหม่ 4 ตัว**
 - **Silkhara, the Veil Matron** แมงมุมราชินี ยิงใย กระโจน และเรียกลูกน้อง เรียกด้วย Silk Idol
@@ -7,8 +27,6 @@
 - **Nocthar, the Headless Reaper** ยมทูตไร้หัว ลอยได้ วาร์ปมาข้างหลัง หมุนเคียวดูดเราเข้าไป เรียกด้วย Black Candle
 - มีหลอดเลือด 3 ถึง 4 หลอด เปลี่ยนท่าทุกหลอด ใช้ของเสกกลางแจ้งหรือที่แท่นบูชาก็ได้ ของเสกคราฟต์ได้หรือเจอในกล่อง
 - ฆ่าแล้วจับด้วย Rune Orb มาเลี้ยงกับขี่ได้ Nocthar บินได้ และดรอปอาวุธหนึ่งชิ้นกับเกราะหนึ่งชิ้นแน่นอน
-
-เวอร์ชันนี้เช็คแค่ว่าโหลดได้ ยังไม่ได้ลองในเกมจริง ติดตั้งทับของเดิมได้เลย ต้องใช้ Minecraft รุ่นล่าสุด
 
 **New in 1.7.0: four new bosses**
 - **Silkhara, the Veil Matron**: webs, a pounce and her brood. Call her with a Silk Idol.

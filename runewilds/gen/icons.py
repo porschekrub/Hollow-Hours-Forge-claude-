@@ -190,6 +190,20 @@ def brass_key(s):
 @icon
 def black_candle(s):
     s.part("gold", poly((-9, 9), (9, 9), (6, 13), (-6, 13)), None, True); s.part("dark", poly((-4.6, -3), (-1, -5), (4.6, -3.4), (4.8, 9.4), (-4.8, 9.4)), lambda x, y: .66 - x * .07, True); s.part("dark", bar_flat(-6.4, -3.6, 1, 7), lambda x, y: .8, True); s.part("violet", poly((0, -15), (3.6, -8.4), (2, -4.6), (-2, -4.6), (-3.4, -8)), lambda x, y: .6 + y * .0, True); s.part("pink", poly((0, -11), (1.8, -7.4), (0, -5), (-1.6, -7.4)), lambda x, y: .9, True); return s
+@icon
+def frozen_horn(s):
+    s.part("ice", poly((-13, -9), (-7, -12), (-2, -4), (6, 1), (13, 3), (13, 11), (2, 9), (-8, 2)), lambda x, y: .7 - (x * .3 + y) * .05, True); s.part("bone", poly((10, 1.6), (14, 2.4), (14, 12), (10, 11)), None, True); s.part("gold", poly((-5, -8.4), (-2, -5), (-6, 2.6), (-9, 0)), None, True)
+    for x, y, h in ((-1, 9, 4), (4, 11, 5), (8, 11, 3)): s.part("ice", poly((x - 1.4, y - 1), (x + 1.4, y - 1), (x, y + h)), lambda a, b: .9, True)
+    return s
+@icon
+def mountain_seed(s):
+    s.part("rock", poly((-9, 13), (-12, 5), (-6, -2), (0, -6), (6, -2), (12, 5), (9, 13)), lambda x, y: .62 - (x + y) * .03, True); s.part("leaf", poly((-12, 5), (-6, -2), (0, -6), (6, -2), (12, 5), (7, 3), (3, 6), (-2, 2), (-7, 6)), lambda x, y: .7 - y * .03, True); s.part("gold", poly((-3, -4), (0, -14), (3.4, -4), (0, 2)), lambda x, y: .9 - x * .06, True); s.part("gold", poly((5, -2), (9, -8), (9, 1)), lambda x, y: .8, True); return s
+@icon
+def tide_shell(s):
+    s.part("teal", poly((0, 13), (-12, 2), (-12, -5), (-7, -11), (0, -13), (7, -11), (12, -5), (12, 2)), lambda x, y: .62 + .24 * math.cos(math.atan2(x, 14 - y) * 13), True); s.part("pink", poly((-5, 14), (-3, 9), (3, 9), (5, 14)), None, True); s.part("star", ell(0, 1, 3.6, 3.6), lambda x, y: .9 - (x + y) * .05, True); return s
+@icon
+def eclipse_disc(s):
+    s.part("gold", lambda x, y: 13.4 - math.hypot(x, y) if math.cos(8 * math.atan2(y, x)) > .2 else 10.6 - math.hypot(x, y), lambda x, y: .86, True); s.part("dark", ell(0, 0, 8.6, 8.6), lambda x, y: .5 - (x + y) * .03, True); s.part("violet", poly((0, -4.6), (3.4, 0), (0, 4.6), (-3.4, 0)), lambda x, y: .8 - x * .06, True); return s
 def armour(kind):
     s = Icon(); r, g, c = "dark", "gold", "teal"
     sh = lambda x, y: .6 - (x + y) * .035

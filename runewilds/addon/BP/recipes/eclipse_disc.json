@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"rw:eclipse_disc"},"tags":["crafting_table"],"unlock":{"context":"AlwaysUnlocked"},"pattern":["OEO","EDE","OEO"],"key":{"O":{"item":"minecraft:obsidian"},"E":{"item":"rw:essence_deep"},"D":{"item":"minecraft:diamond"}},"result":{"item":"rw:eclipse_disc","count":1}}}

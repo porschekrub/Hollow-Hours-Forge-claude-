@@ -45,7 +45,8 @@ hooks.off = land;
 world.afterEvents.entityRemove.subscribe((ev) => { for (const m of pets.values()) if (m.rider && !ok(m.e)) land(m); });
 
 // ---- breath
-const BREATH = { vythra: ["venom", "venom", [["poison", 5, 1]]], ossuron: ["breath", "void", [["wither", 4, 0]]], tempesta: ["bolts", "sonic", [["slowness", 3, 1]]], aurelwyn: ["feathers", "star", undefined], ignarok: ["breath", "fire", undefined],
+const BREATH = { hrimvald: ["icebreath", "ice", [["slowness", 4, 2]]], terravok: ["boulders", "rock", undefined], pelagyr: ["bubbles", "water", [["slowness", 3, 1]]], nyxoth: ["voidbreath", "void", [["wither", 4, 1]]],
+  vythra: ["venom", "venom", [["poison", 5, 1]]], ossuron: ["breath", "void", [["wither", 4, 0]]], tempesta: ["bolts", "sonic", [["slowness", 3, 1]]], aurelwyn: ["feathers", "star", undefined], ignarok: ["breath", "fire", undefined],
   eldroot: ["roots", "thorn", [["poison", 5, 1]]], skarn: ["boulder", "rock", [["slowness", 3, 1]]], khepra: ["sunfall", "star", undefined], umbrath: ["volley", "void", [["wither", 4, 0]]], astraeon: ["lances", "lance", undefined],
   silkhara: ["webs", "thorn", [["poison", 5, 1]]], morvane: ["lantern", "water", [["slowness", 3, 1]]], brasshorn: ["cogs", "disc", undefined], nocthar: ["lanterns", "shadow", [["wither", 4, 0]]] };
 export function breath(m) {

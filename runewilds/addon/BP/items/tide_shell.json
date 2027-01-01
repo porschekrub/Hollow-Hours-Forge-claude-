@@ -1,0 +1,1 @@
+{"format_version":"1.21.100","minecraft:item":{"description":{"identifier":"rw:tide_shell","menu_category":{"category":"items"}},"components":{"minecraft:icon":"rw_tide_shell","minecraft:display_name":{"value":"item.rw:tide_shell"},"minecraft:max_stack_size":16,"minecraft:glint":true,"minecraft:rarity":"epic","minecraft:interact_button":true}}}

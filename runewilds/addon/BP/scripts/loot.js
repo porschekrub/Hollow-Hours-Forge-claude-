@@ -53,7 +53,7 @@ const PLAIN = [["iron_ingot", 15, 1, 5], ["gold_ingot", 12, 1, 4], ["bread", 15,
 const WEIGHT = PLAIN.reduce((a, x) => a + x[1], 0);
 const plain = () => { let r = Math.random() * WEIGHT; return PLAIN.find((x) => (r -= x[1]) < 0) ?? PLAIN[0]; };
 /** things that call the lords without a sanctum */
-const LORDS = { gloam: ["rw:silk_idol"], frost: ["rw:drowned_bell", "rw:storm_pearl"], sun: ["rw:brass_key"], deep: ["rw:black_candle", "rw:grave_bell"] };
+const LORDS = { gloam: ["rw:silk_idol"], frost: ["rw:drowned_bell", "rw:storm_pearl", "rw:frozen_horn", "rw:tide_shell"], sun: ["rw:brass_key", "rw:mountain_seed"], deep: ["rw:black_candle", "rw:grave_bell", "rw:eclipse_disc"] };
 const ARMOR_OF = { gloam: "thornweave", frost: "rimeplate", sun: "sunscale", deep: "voidwalker", ember: "emberlord" };
 /** call: what this place would call, when it is not the sigil of its realm */
 export function treasure(realm, big, call) {

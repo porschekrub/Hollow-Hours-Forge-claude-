@@ -94,7 +94,22 @@ def ex_aurelwyn(m):
 def ex_ignarok(m):
     m.r("body", 0, 3, 0, 9.6, 8, 9.6, Mat("glow", "lava", "lava"), (0, 22, 0), piv=(0, 0, 0))
     for k, (x, y, z, rx, rz) in enumerate(((5, 7, 0, 0, 58), (-5, 7, 0, 0, -58), (0, 7, 5, -58, 0), (3.4, 12.6, -1, 10, 34), (-3.4, 12.6, -1, 10, -34), (0, 16.4, 0, 0, 0))): m.r("body", x, y, z, 2.6, 5.4, 2.6, Mat("bone", "basalt", lift=.1), (rx, 0, rz), piv=(x, y, z))
+def ex_hrimvald(m):
+    for k, (x, y, z, rx, rz, h) in enumerate(((5, 5, 0, 0, 40, 9), (-5, 4, 1, 0, -44, 8), (1, 5, 5, -40, 0, 9), (-1, 4, -5, 42, 0, 7), (3, 13, 2, -14, 24, 8), (-3, 13, 0, 0, -20, 9))): m.r("body", x, y, z, 2.8, h, 2.8, Mat("crystal", "cyan" if k % 2 else "ice", "white", gi=.5), (rx, 20, rz), piv=(x, y, z))
+def ex_terravok(m):
+    for y, w_, a in ((-.2, 14, 10), (5.4, 13, -14), (11.4, 11, 20)): m.r("body", 0, y, 0, w_, 3, w_, Mat("stone", "slate" if y < 1 else "stone", top=Mat("leaf", "moss")), (0, a, 0), piv=(0, 0, 0))
+    for x, z, rz in ((3.4, -3, -30), (-4, 2, 34), (1, 4, 0)): m.r("body", x, 9, z, 2.4, 7, 2.4, Mat("crystal", "gold", "amber", gi=.7), (0, 30, rz), piv=(x, 9, z))
+def ex_pelagyr(m):
+    for a in (0, 90, 180, 270): m.r("body", 0, 2, 5, 0, 14, 7, plane(p_fin, "cyan", "cyan"), (0, a + 20, 0), piv=(0, 0, 0))
+    for k in range(4): m.b("body", 5.4 * math.cos(k * 1.57), 6 + k % 2 * 3, 5.4 * math.sin(k * 1.57), 3, 3, 3, Mat("glow", "star", "white"))
+    for s in (-1, 1): m.r("body", s * 2, 15, 0, 1.6, 7, 1.6, Mat("bone", "pink", lift=.06), (0, 0, -s * 30), piv=(s * 2, 15, 0))
+def ex_nyxoth(m):
+    for k in range(10): m.r("body", 0, 17.4, -1, 5, 1.8, 1.4, Mat("glow", "gold", "gold") if k % 2 else Mat("metal", "ash"), (0, 0, k * 36), piv=(0, 9.4, -1))
+    for s in (-1, 1): m.r("body", s * 4, 11, 0, 2, 9, 2, Mat("bone", "ash", lift=.1), (0, 0, -s * 36), piv=(s * 4, 11, 0))
+    m.r("body", 0, 7, -6, 3.4, 3.4, 1.6, Mat("crystal", "violet", "violet", gi=.8), (0, 0, 45), piv=(0, 8.7, -6))
 
 
+egg("hrimvald", Mat("scale", "snow", s=4, lift=-.06), ("cyan", "cyan"), ex_hrimvald); egg("terravok", Mat("scale", "terra", s=4, lift=-.06), ("gold", "amber"), ex_terravok)
+egg("pelagyr", Mat("scale", "teal", s=4), ("cyan", "cyan"), ex_pelagyr); egg("nyxoth", Mat("scale", "void", s=4, lift=.1), ("violet", "violet"), ex_nyxoth)
 egg("vythra", Mat("scale", "moss", s=4, lift=.05), ("green", "lime"), ex_vythra); egg("ossuron", Mat("bone", "basalt", lift=.25), ("cyan", "cyan"), ex_ossuron); egg("tempesta", Mat("scale", "deep", s=4, lift=.12), ("star", "white"), ex_tempesta)
 egg("aurelwyn", Mat("scale", "snow", s=4, lift=.1), ("gold", "gold"), ex_aurelwyn); egg("ignarok", Mat("magma", "basalt", "lava", wide=1), ("lava", "lava"), ex_ignarok)
