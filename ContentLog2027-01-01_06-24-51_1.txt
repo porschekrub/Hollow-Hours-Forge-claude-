@@ -1,0 +1,18 @@
+06:24:52[Scripting][warning]-[hhtest] driver ready
+
+06:24:56[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":-60,"x":0}
+
+06:25:01[Scripting][warning]-[hhtest] respawn ok
+
+06:25:02[Scripting][warning]-[test] INFO player at {"z":0,"y":-60,"x":0}
+
+06:27:30[Scripting][warning]-[test] PASS moves 
+
+06:27:30[Scripting][warning]-[test] INFO no damage seen: snowlurker:spit t11 far 7.0 turn 0 dy 0.0 ice t5 6.9,-58.5,0.0 - ice t6 -0.4,-60.0,0.9 - ice t6 -0.4,-60.0,-0.6 -
+
+06:27:30[Scripting][warning]-[test] INFO damage at half resistance: mossback:slam 5, mossback:swipe 4, mossback:roar 1, thornling:poke 2, thornling:leap 2, briarstalker:slash 4, briarstalker:lunge 5, sporecap:puff 1, sporecap:bonk 2, gloamwing:swoop 3, gloamwing:dust 1, hollowstag:stomp 3, hollowstag:gore 4, frostfang:bite 3, frostfang:pounce 4, frostfang:howl 0, iciclewraith:shards 2, iciclewraith:nova 2, glaciercrab:snap 4, glaciercrab:pound 4, glaciercrab:guard 0, snowlurker:chomp 5, snowlurker:spit 0, snowlurker:erupt 5, rimeharpy:talon 3, rimeharpy:gust 1, hoarram:headbutt 4, hoarram:charge 5, dunescorpion:sting 5, dunescorpion:pinch 3, dunescorpion:venom 3, sandserpent:strike 4, sandserpent:spit 4, sandserpent:coil 4
+
+06:27:30[Scripting][warning]-[hhtest] respawn ok
+
+06:28:07[Scripting][warning]-[test] PASS wild rw:briarstalker 1, rw:sporecap 1, rw:mossback 1
+
