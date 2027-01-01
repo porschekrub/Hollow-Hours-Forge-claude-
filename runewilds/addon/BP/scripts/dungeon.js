@@ -135,7 +135,7 @@ export function raiseTower(realm, tier, done) {
         run.ready = f.k; if (f.k === 0) done?.(run);
       }
     } catch (e) { if (globalThis.RW_DEBUG) console.error("[rw] tower " + e + e.stack); run.state = "broken"; }
-    end();
+    run.end = end; if (run.state !== "up") end(); // the tower stays awake for as long as it stands
   })()), ready, () => { run.state = "broken"; runs.delete(slot); });
   if (!go) { runs.delete(slot); return; }
   return run;
@@ -220,7 +220,8 @@ system.runInterval(() => {
 }, 5);
 function close(run) {
   run.state = "gone"; runs.delete(run.slot); closing.add(run.slot); later(900, () => closing.delete(run.slot)); for (const g of quiet(() => world.getDimension("overworld").getEntities({ type: "rw:gate" })) ?? []) if (gates.get(g.id)?.run === run) sink(g);
-  hold(run.dim, run.x, 0, 48, (end) => system.runJob((function* () { for (const e of quiet(() => run.dim.getEntities({ location: { x: run.x, y: BASE + 30, z: 0 }, maxDistance: 120 })) ?? []) if (e.typeId !== "minecraft:player") { mobs.delete(e.id); quiet(() => e.remove()); } yield* wipe(run.dim, run.x); world.setDynamicProperty(clearKey(run.slot), undefined); closing.delete(run.slot); end(); })()), () => !!run.dim.getBlock({ x: run.x + 24, y: BASE, z: 24 })?.typeId && !!run.dim.getBlock({ x: run.x - 24, y: BASE, z: -24 })?.typeId);
+  const sweep = (end) => system.runJob((function* () { for (const e of quiet(() => run.dim.getEntities({ location: { x: run.x, y: BASE + 30, z: 0 }, maxDistance: 120 })) ?? []) if (e.typeId !== "minecraft:player") { mobs.delete(e.id); quiet(() => e.remove()); } yield* wipe(run.dim, run.x); world.setDynamicProperty(clearKey(run.slot), undefined); closing.delete(run.slot); end(); })());
+  if (run.end) sweep(run.end);
 }
 quiet(() => world.beforeEvents.playerBreakBlock.subscribe((ev) => { if (ev.dimension.id === SPIRE && canHit(ev.player)) ev.cancel = true; }));
 

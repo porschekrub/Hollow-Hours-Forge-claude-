@@ -153,6 +153,8 @@ export function build(dim, s, done) {
 export function forget(s) { world.setDynamicProperty(s.key, undefined); }
 const loaded = (dim, x, z, r) => { try { return [[-r, -r], [r, -r], [-r, r], [r, r], [0, 0]].every(([a, b]) => { const t = dim.getTopmostBlock({ x: x + a, z: z + b }); return t && t.typeId && t.location.y < dim.heightRange.max - 4; }); } catch { return false; } };
 let areas = 0, serial = 0;
+// a world that was closed in the middle of something keeps its piece of land awake: let go of ours, and only ours
+world.afterEvents.worldLoad.subscribe(() => later(5, () => { for (const d of ["overworld", "rw:skylands", "rw:spire"]) quiet(() => { const dim = world.getDimension(d); for (let i = 1; i <= 40; i++) quiet(() => dim.runCommand("tickingarea remove rwb" + i)); }); }));
 /** keeps a piece of land loaded while f works on it. At most two at a time: the game allows ten for everyone. */
 export function hold(dim, x, z, r, f, ready = () => loaded(dim, x, z, r > 61 ? 71 : Math.min(r, 60)), late) {
   if (areas >= 2) return false;
