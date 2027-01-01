@@ -1,12 +1,12 @@
 {
  "format_version": 2,
  "header": {
-  "name": "Runewilds v1.8.0 (BP)",
+  "name": "Runewilds v1.9.0 (BP)",
   "description": "Adventure in 5 realms: 33 creatures, 10 bosses and dragons to befriend, the Skylands, 6 biomes and 14 kinds of places.",
   "uuid": "3e04fafb-9014-463b-ad0d-8d182b3dfdad",
   "version": [
    1,
-   8,
+   9,
    0
   ],
   "min_engine_version": [
@@ -21,7 +21,7 @@
    "uuid": "86538aa3-a085-43e9-9ef9-c4247cf136c9",
    "version": [
     1,
-    8,
+    9,
     0
    ]
   },
@@ -31,7 +31,7 @@
    "uuid": "cf55fdbb-c2a2-4238-bbae-823861f01272",
    "version": [
     1,
-    8,
+    9,
     0
    ],
    "entry": "scripts/main.js"
@@ -50,7 +50,7 @@
    "uuid": "fae9007e-976b-41e2-9b05-0b084cab8af6",
    "version": [
     1,
-    8,
+    9,
     0
    ]
   }

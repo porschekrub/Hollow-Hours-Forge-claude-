@@ -23,6 +23,10 @@ def main():
     w(f"{BP}/biomes/skylands.biome.json", {"format_version": "1.21.120", "minecraft:biome": {"description": {"identifier": "rw:skylands"}, "components": {"minecraft:climate": {"downfall": 0.0, "temperature": .8}, **surface("grass_block", "dirt", "stone", "gravel"), "minecraft:tags": {"tags": ["rw_skylands"]}}}})
     client("skylands", "#6a4ad0", "#c79af0", "#7a6af0", "#6ac07a", "#c070d0", 0, 0)
     w(f"{BP}/dimensions/skylands.json", {"format_version": "1.26.50", "minecraft:dimension": {"description": {"identifier": "rw:skylands"}, "components": {"minecraft:dimension_height": {"min_y": 0, "height_range": 256}, "minecraft:generation": {"generator_type": "void"}, "minecraft:default_biome": {"biome": "rw:skylands"}, "minecraft:clouds": {"height": 52}}}})
+    # the Spire: where the dungeons stand
+    w(f"{BP}/biomes/spire.biome.json", {"format_version": "1.21.120", "minecraft:biome": {"description": {"identifier": "rw:spire"}, "components": {"minecraft:climate": {"downfall": 0.0, "temperature": .8}, **surface("stone", "stone", "stone", "gravel"), "minecraft:tags": {"tags": ["rw_spire"]}}}})
+    client("spire", "#120a2a", "#1d1238", "#4a3aa0", "#6a8a7a", "#7a60a0", 0, 0)
+    w(f"{BP}/dimensions/spire.json", {"format_version": "1.26.50", "minecraft:dimension": {"description": {"identifier": "rw:spire"}, "components": {"minecraft:dimension_height": {"min_y": 0, "height_range": 256}, "minecraft:generation": {"generator_type": "void"}, "minecraft:default_biome": {"biome": "rw:spire"}, "minecraft:clouds": {"height": 20}}}})
     # columns of stone that stand in the two bare biomes, and small things on the ground
     def block(id, b, on, att=None): w(f"{BP}/features/{id}_block.json", {"format_version": "1.21.40", "minecraft:single_block_feature": {"description": {"identifier": f"rw:{id}_block"}, "places_block": b if isinstance(b, dict) else m(b), "enforce_placement_rules": False, "enforce_survivability_rules": False, "may_replace": ["minecraft:air", "minecraft:short_grass", "minecraft:snow_layer"]}})
     def column(id, b, h):

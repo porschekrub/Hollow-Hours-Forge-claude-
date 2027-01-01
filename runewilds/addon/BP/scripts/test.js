@@ -1,4 +1,5 @@
 // Automatic checks, run on a real server by an operator command:  scriptevent rw:test <name>
+import { SPIRE, openGate, raiseTower, enter, tower } from "./dungeon.js";
 import { world, system, ItemStack } from "@minecraft/server";
 import { DATA } from "./data.js";
 import { mobs, pets, bolts, adopt, start, hp, hooks } from "./engine.js";
@@ -283,6 +284,27 @@ const T = {
       wipe(dim, got, 100); await wait(4);
     }
     if (globalThis.RW_BAD.size) bad.push("blocks: " + [...globalThis.RW_BAD].join("; ")); say(!bad.length, "sites", out.join(" | ") + " " + bad.join(", "));
+  },
+  /** a gate, the tower behind it, every floor and its lord, and home again */
+  async spire(p, dim, only) {
+    const bad = [], out = [], base = { ...p.location }; globalThis.RW_BAD = new Set(); globalThis.RW_ONEBAR = true; p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false }); const [realm, rank] = (only || "deep,3").split(",");
+    const g = openGate(dim, V.add(base, { x: 8, y: 0, z: 0 }), realm); if (!ok(g)) bad.push("no gate"); await wait(40); let run = raiseTower(realm, Number(rank), () => {}); for (let i = 0; i < 20 && !run; i++) { await wait(20); run = raiseTower(realm, Number(rank), () => {}); }
+    if (!run) return say(false, "spire", "no tower"); let n = 0; for (; n < 200 && run.ready < run.floors.length - 1; n++) await wait(5); out.push(`${run.floors.map((f) => f.t)} ready after ${n * 5} ticks`); if (run.ready < run.floors.length - 1) bad.push("only " + run.ready + " floors " + run.state);
+    enter(p, run); await wait(30); if (p.dimension.id !== SPIRE) return say(false, "spire", "not inside " + out); if (!world.gameRules.keepInventory) bad.push("things not kept");
+    for (const f of run.floors) {
+      if (f.k) { p.teleport({ x: run.x + 12 * f.a + 0.5, y: f.y - 2.9, z: 6.5 }, { dimension: run.dim }); await wait(6); const y0 = p.location.y; if (y0 < f.y - 7) bad.push(`floor ${f.k}: no stairs (${(y0 - f.y).toFixed(1)})`); } // on the stairs below it
+      p.teleport(tower.spot(run, f), { dimension: run.dim }); await wait(14); if (!p.isOnGround || Math.abs(p.location.y - f.y - 1) > 0.6) bad.push(`floor ${f.k} ${f.t}: stands at ${(p.location.y - f.y).toFixed(1)}`); if (f.s === "new") bad.push(`floor ${f.k} ${f.t} asleep`);
+      if (f.t === "crown") break; let t = 0; const was = f.mobs.length;
+      for (; t < 90 && f.s !== "open"; t++) {
+        if (f.t === "maze") p.teleport({ x: run.x + f.key.x + 1.5, y: f.y + 1, z: f.key.z + 0.5 }); if (f.t === "leap") p.teleport({ x: run.x - 7 * f.a + 0.5, y: f.y + 1, z: 11.5 }); if (f.t === "runes" && f.show === undefined) { const [u, z] = tower.PADS[f.say[f.at]]; p.teleport({ x: run.x + 0.5, y: f.y + 1, z: 4.5 }); await wait(6); p.teleport({ x: run.x + u * f.a + 0.5, y: f.y + 1, z: z + 0.5 }); await wait(6); }
+        if (f.t === "hall" || f.t === "elite") for (const e of f.mobs) if (ok(e)) quiet2(() => e.applyDamage(9999)); await wait(10);
+      }
+      out.push(`${f.t} ${f.s} after ${t * 10}, ${f.mobs.length} monsters`); if (f.s !== "open") bad.push(`floor ${f.k} ${f.t} never opened`); await wait(40); if (quiet2(() => run.dim.getBlock({ x: run.x - 10 * f.a, y: f.y + 1, z: 11 }).typeId) !== "minecraft:air") bad.push(`floor ${f.k} bars stay`);
+      for (const e of f.mobs) if (ok(e)) quiet2(() => e.remove());
+    }
+    const top = run.floors[run.floors.length - 1]; await wait(140); const b = [...mobs.values()].find((m) => m.id === run.boss && m.dim.id === SPIRE); if (!b) bad.push("no lord " + run.boss); else { b.e.applyDamage(99999, { cause: "entityAttack", damagingEntity: p }); await wait(200); if (!run.won) bad.push("not won"); const c = quiet2(() => run.dim.getBlock({ x: run.x, y: top.y + 1, z: 9 }).typeId); if (c !== "minecraft:chest") bad.push("no reward " + c); }
+    p.teleport({ x: run.x + 0.5, y: top.y + 1, z: 14.5 }); await wait(90); if (p.dimension.id !== dim.id) bad.push("did not leave"); await wait(30); if (world.gameRules.keepInventory && world.getDynamicProperty("rw:rule") !== undefined) bad.push("rule not put back"); tower.close(run); await wait(80); globalThis.RW_ONEBAR = false; p.teleport(base);
+    if (globalThis.RW_BAD.size) bad.push("blocks: " + [...globalThis.RW_BAD].join("; ")); say(!bad.length, "spire", out.join(" | ") + " " + bad.join(", "));
   },
   async sky(p, dim) {
     const bad = [], out = [], base = { ...p.location }; globalThis.RW_BAD = new Set(); p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });

@@ -362,6 +362,17 @@ def eggs():
         w(f"{BP}/entities/{n}.json", {"format_version": "1.20.80", "minecraft:entity": dict(description=dict(identifier=f"rw:{n}", is_spawnable=False, is_summonable=True, is_experimental=False, properties={"rw:warm": dict(type="int", range=[0, 3], default=0, client_sync=True)}), components={"minecraft:collision_box": dict(width=.8, height=1), "minecraft:physics": {}, "minecraft:persistent": {}, "minecraft:fire_immune": {}, "minecraft:pushable": dict(is_pushable=False, is_pushable_by_piston=False), "minecraft:knockback_resistance": dict(value=1), "minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)]), "minecraft:type_family": dict(family=["rw_egg", "inanimate"]), "minecraft:breathable": dict(breathes_water=True, breathes_lava=True, suffocate_time=0, total_supply=15), "minecraft:health": dict(value=20, max=20)})})
 
 
+def gate():
+    """the Rune Gate: it grows out of the ground, turns while it stands, and sinks back when its time is up (rw:going)"""
+    n = "gate"; r = prop(n); r["size"] = [5, 6]; w(f"{RP}/models/entity/rw/{n}.geo.json", {"format_version": "1.12.0", "minecraft:geometry": [geometry(r)]}); o = "v.o"
+    b = dict(root=dict(position=["(1 - v.o) * math.sin(v.t * 2200) * 0.8", "(v.o - 1) * 70", 0]), wheel1=dict(rotation=[0, 0, "math.mod(v.t * 26, 360)"]), wheel2=dict(rotation=[0, 0, "math.mod(v.t * -48, 360)"]), eye=dict(rotation=[0, 0, "math.mod(v.t * 90, 360)"], scale="v.o * (1 + math.sin(v.t * 200) * 0.25)"))
+    for i in range(3): b[f"veil{i}"] = dict(rotation=[0, 0, f"math.mod(v.t * {(34, -22, 46)[i]}, 360)"], scale=f"math.max(0.01, v.o) * (0.94 + math.sin(v.t * {90 + i * 30} + {i * 120}) * 0.06)")
+    for k in range(6): b[f"chip{k}"] = dict(rotation=[0, 0, f"math.mod(v.t * 9, 360)"], position=[0, f"math.sin(v.t * 110 + {k * 60}) * 2 - (1 - v.o) * 30", 0])
+    w(f"{RP}/animations/rw/{n}.animation.json", {"format_version": "1.8.0", "animations": {f"animation.rw.{n}": dict(loop=True, bones=b)}})
+    w(f"{RP}/entity/rw/{n}.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": dict(identifier=f"rw:{n}", materials=dict(default="entity_emissive_alpha"), textures=dict(default=f"textures/entity/rw/{n}"), geometry=dict(default=f"geometry.rw.{n}"), animations=dict(go=f"animation.rw.{n}"), scripts=dict(initialize=["v.t = 0;", "v.o = 0;"], pre_animation=["v.t = q.life_time;", "v.o = v.o + ((q.property('rw:going') ? 0 : 1) - v.o) * math.min(1, q.delta_time * 1.6);"], animate=["go"], scale="1.15"), render_controllers=["controller.render.rw"])}})
+    w(f"{BP}/entities/{n}.json", {"format_version": "1.20.80", "minecraft:entity": dict(description=dict(identifier=f"rw:{n}", is_spawnable=False, is_summonable=True, is_experimental=False, properties={"rw:going": dict(type="bool", default=False, client_sync=True)}), components={"minecraft:collision_box": dict(width=.2, height=.2), "minecraft:physics": {}, "minecraft:persistent": {}, "minecraft:fire_immune": {}, "minecraft:pushable": dict(is_pushable=False, is_pushable_by_piston=False), "minecraft:knockback_resistance": dict(value=1), "minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)]), "minecraft:type_family": dict(family=["rw_gate", "inanimate"]), "minecraft:health": dict(value=20, max=20)})})
+
+
 def tame():
     """beaten bosses and dragons that follow you: the same body, smaller, on your side"""
     for id, k in PET.items():
@@ -395,7 +406,7 @@ def tame():
 
 
 if __name__ == "__main__":
-    LIST = {i: creature(i) for i in S}; bolts(); hazards(); pets(); tame(); eggs()
+    LIST = {i: creature(i) for i in S}; bolts(); hazards(); pets(); tame(); eggs(); gate()
     w(f"{RP}/render_controllers/rw.json", {"format_version": "1.8.0", "render_controllers": {"controller.render.rw": dict(geometry="Geometry.default", materials=[{"*": "Material.default"}], textures=["Texture.default"])}})
     # what the scripts need to know: clip order, lengths and hit frames, and the creatures' numbers
     data = {i: dict(clips={c: [n + 1, round(BAKED[i][c]["clen"] * 20), [max(1, round(h * 20)) for h in BAKED[i][c]["hits"]]] for n, c in enumerate(LIST[i])}, **{k: round(S[i][k] * BIG.get(i, 1), 2) if k in "wh" else S[i][k] for k in ("realm", "w", "h", "hp", "dmg", "speed", "xp", "voice", "pitch", "body")}, **({"big": BIG[i]} if i in BIG else {}), keep=S[i].get("keep", 0) + (2 if i in BIG and S[i].get("keep") else 0), hover=S[i].get("hover", 0), boss=bool(S[i].get("boss")), **({"lie": round(S[i]["lie"] * BIG.get(i, 1), 2)} if "lie" in S[i] else {}), **({"bars": BARS[i]} if i in BARS else {}), **({"pet": round(PET[i] / BIG[i], 4), "ride": "fly" if i in FLIES else "run"} if i in PET else {}), **({"dragon": True} if S[i].get("dragon") else {}), **({"egg": True} if i in EGGS else {})) for i in S}

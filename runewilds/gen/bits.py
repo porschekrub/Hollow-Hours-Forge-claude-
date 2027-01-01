@@ -113,3 +113,26 @@ egg("hrimvald", Mat("scale", "snow", s=4, lift=-.06), ("cyan", "cyan"), ex_hrimv
 egg("pelagyr", Mat("scale", "teal", s=4), ("cyan", "cyan"), ex_pelagyr); egg("nyxoth", Mat("scale", "void", s=4, lift=.1), ("violet", "violet"), ex_nyxoth)
 egg("vythra", Mat("scale", "moss", s=4, lift=.05), ("green", "lime"), ex_vythra); egg("ossuron", Mat("bone", "basalt", lift=.25), ("cyan", "cyan"), ex_ossuron); egg("tempesta", Mat("scale", "deep", s=4, lift=.12), ("star", "white"), ex_tempesta)
 egg("aurelwyn", Mat("scale", "snow", s=4, lift=.1), ("gold", "gold"), ex_aurelwyn); egg("ignarok", Mat("magma", "basalt", "lava", wide=1), ("lava", "lava"), ex_ignarok)
+
+
+def gate():
+    """the Rune Gate: a ring of carved stone that stands on its own, two wheels of runes turning in it, and a way through"""
+    m = M("gate", (3.2, 4.6)); m.bone("body", "root", (0, 0, 0)); Y = 32
+    st = Mat("stone", "slate", lift=.1); dk = Mat("stone", "basalt", lift=.08); gd = Mat("metal", "gold", lift=.06); ru = Mat("glow", "violet", "violet"); cy = Mat("crystal", "violet", "violet", gi=.8); vo = Mat("glow", "purple", "violet"); pl = plane(p_membrane, "purple", "violet")
+    for k in range(3): m.b("body", 0, k * 2.6, 0, 46 - k * 8, 2.8, 22 - k * 4, (dk, st, dk)[k])
+    for s in (-1, 1):
+        m.b("body", s * 24, 0, 0, 9, 15, 12, st); m.b("body", s * 24, 14, 0, 11, 3, 14, dk); m.r("body", s * 24, 17, 0, 5, 14, 5, cy, (0, 20, -s * 6)); m.b("body", s * 24, 5, -6.4, 3, 6, 1, ru)
+    for k in range(16):
+        a = k * 22.5; m.r("body", 0, Y + 23, 0, 12, 8, 9, st if k % 2 else dk, (0, 0, a), piv=(0, Y, 0)); m.r("body", 0, Y + 22.4, 0, 8.6, 1.4, 10, gd, (0, 0, a), piv=(0, Y, 0))
+        if k % 2 == 0: m.r("body", 0, Y + 25, -4.8, 3, 4, .8, ru, (0, 0, a), piv=(0, Y, 0)); m.r("body", 0, Y + 25, 4.8, 3, 4, .8, ru, (0, 0, a), piv=(0, Y, 0))
+        if k % 4 == 0 and k != 8: m.r("body", 0, Y + 30, 0, 4, 9, 4, cy, (0, 0, a), piv=(0, Y, 0))
+    for n, r, c, w_ in (("wheel1", 18, 10, 2.2), ("wheel2", 12.6, 7, 2)):
+        m.bone(n, "body", (0, Y, 0))
+        for k in range(c): a = k * 360 / c; m.r(n, 0, Y + r, 0, w_ * 2.3, w_, 1.6, gd if k % 2 else ru, (0, 0, a), piv=(0, Y, 0)); m.r(n, 0, Y + r + 1.6, 0, 1.2, 3, 1.2, ru, (0, 0, a), piv=(0, Y, 0))
+    for i in range(3):
+        m.bone(f"veil{i}", "body", (0, Y, 0))
+        for k in range(4): m.r(f"veil{i}", 0, Y - 23 + i * 3, (i - 1) * .7, 46 - i * 6, 46 - i * 6, 0, pl, (0, 0, k * 22.5 + i * 11), piv=(0, Y, (i - 1) * .7))
+    m.bone("eye", "body", (0, Y, 0)); m.b("eye", 0, Y - 3, 0, 6, 6, 3, vo); m.r("eye", 0, Y - 3, 0, 6, 6, 3.2, ru, (0, 0, 45), piv=(0, Y, 0))
+    for k in range(6): a = k * 60; m.bone(f"chip{k}", "body", (0, Y, 0), (0, 0, a)); m.b(f"chip{k}", 0, Y + 36, 0, 3.4, 5, 3.4, (st, cy)[k % 2])
+    m.roles = {}; m.save()
+gate.__name__ = "gate"; ALL.append(gate)

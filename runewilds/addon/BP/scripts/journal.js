@@ -17,7 +17,7 @@ const next = (p) => { const b = book(p); return REALMS.find((r) => !b[BOSS_OF[r]
 export async function openJournal(p) {
   const b = book(p), n = Object.keys(DATA).filter((k) => b[k]).length, realm = next(p);
   const f = new ActionFormData().title(tr("item.rw:journal")).body(mix(tr("rw.j.goal"), " ", tr(`rw.goal.${b.astraeon ? "done" : realm}`), "\n\n", tr("rw.j.found", [String(n), String(Object.keys(DATA).length)])))
-    .button(tr("rw.j.how"), "textures/items/rw/journal").button(tr("rw.j.weapons"), "textures/items/rw/starfall").button(tr("rw.j.bosses"), "textures/items/rw/sigil_star").button(tr("rw.j.mounts"), "textures/items/rw/wyvern_whistle").button(tr("rw.j.places"), "textures/items/rw/rift_key").button(tr("rw.j.dragons"), "textures/items/rw/dragon_egg_vythra").button(tr("rw.j.pets"), "textures/items/rw/soul_orb").button(tr("rw.g.open"), "textures/items/rw/guild_badge").button(tr("rw.j.sets"), "textures/items/rw/emberlord_chestplate");
+    .button(tr("rw.j.how"), "textures/items/rw/journal").button(tr("rw.j.weapons"), "textures/items/rw/starfall").button(tr("rw.j.bosses"), "textures/items/rw/sigil_star").button(tr("rw.j.mounts"), "textures/items/rw/wyvern_whistle").button(tr("rw.j.places"), "textures/items/rw/rift_key").button(tr("rw.j.dragons"), "textures/items/rw/dragon_egg_vythra").button(tr("rw.j.pets"), "textures/items/rw/soul_orb").button(tr("rw.g.open"), "textures/items/rw/guild_badge").button(tr("rw.j.sets"), "textures/items/rw/emberlord_chestplate").button(tr("rw.j.towers"), "textures/items/rw/eclipse_disc");
   for (const r of [...REALMS, "star", "none"]) f.button(tr(`rw.realm.${r}`), r === "none" ? "textures/items/rw/egg_mimic" : `textures/items/rw/essence_${r}`);
   const r = await show(p, f);
   if (r.canceled) return;
@@ -30,7 +30,8 @@ export async function openJournal(p) {
   if (r.selection === 6) return page(p, tr("rw.j.pets"), tr("rw.pets"));
   if (r.selection === 7) return hooks.guild?.(p);
   if (r.selection === 8) return page(p, tr("rw.j.sets"), tr("rw.sets"));
-  const realmId = [...REALMS, "star", "none"][r.selection - 9];
+  if (r.selection === 9) return page(p, tr("rw.j.towers"), tr("rw.towers"));
+  const realmId = [...REALMS, "star", "none"][r.selection - 10];
   return list(p, Object.keys(DATA).filter((k) => DATA[k].realm === realmId && !DATA[k].boss), tr(`rw.realm.${realmId}`));
 }
 async function page(p, title, body, back = openJournal) { const r = await show(p, new ActionFormData().title(title).body(body).button(tr("rw.back"))); if (!r.canceled) return back(p); }

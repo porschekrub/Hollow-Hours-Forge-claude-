@@ -20,5 +20,9 @@ expect 40 \[test\] (PASS|FAIL) guild
 scriptevent hhtest:respawn Steve
 wait 1
 time set 18000
-scriptevent rw:test moves hrimvald,terravok,pelagyr,nyxoth
-expect 260 \[test\] (PASS|FAIL) moves
+scriptevent rw:test spire deep,3
+expect 150 \[test\] (PASS|FAIL) spire
+scriptevent hhtest:respawn Steve
+wait 1
+scriptevent rw:test spire ember,2
+expect 150 \[test\] (PASS|FAIL) spire

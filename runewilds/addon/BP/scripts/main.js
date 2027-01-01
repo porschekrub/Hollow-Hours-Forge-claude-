@@ -15,4 +15,5 @@ import "./mounts.js";
 import "./pets.js";
 import "./ride.js";
 import "./sky.js";
+import "./dungeon.js";
 import "./test.js";

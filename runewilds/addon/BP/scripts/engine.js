@@ -411,4 +411,4 @@ const hears = new Map();
 function music(m) { for (const p of near(m.dim, pos(m), 48)) { if (!hears.has(p.id)) quiet(() => p.playMusic("music.game.endboss", { fade: 1, loop: true, volume: 0.8 })); hears.set(p.id, system.currentTick); } }
 system.runInterval(() => { for (const [id, t] of hears) if (system.currentTick - t > 70) { hears.delete(id); const p = world.getAllPlayers().find((q) => q.id === id); if (p) quiet(() => p.stopMusic()); } }, 20);
 world.afterEvents.entityLoad.subscribe((ev) => { if (ok(ev.entity) && ev.entity.typeId.startsWith("rw:")) adopt(ev.entity); });
-world.afterEvents.worldLoad.subscribe(() => { for (const d of ["overworld", "nether", "the_end", "rw:skylands"]) quiet(() => { for (const e of world.getDimension(d).getEntities({ families: ["rw"] })) adopt(e); }); });
+world.afterEvents.worldLoad.subscribe(() => { for (const d of ["overworld", "nether", "the_end", "rw:skylands", "rw:spire"]) quiet(() => { for (const e of world.getDimension(d).getEntities({ families: ["rw"] })) adopt(e); }); });
