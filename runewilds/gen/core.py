@@ -285,7 +285,20 @@ class M:
                 out[one] = ks
         s.clips[name] = dict(len=length, hits=hits, tracks=out)
 
+    def reel(s):
+        """knocked off balance: every boss sinks, sways and hangs its head, open to whoever is near"""
+        R = s.roles; L = 3.6; t = {"root.ty": "0:0 .18:3o .5:-5i .7:-4 2.9:-4.4 3.6:0", "root.rz": "0:0 .2:-7o .5:5 .9:-4 1.4:4 1.9:-3 2.4:3 2.9:0 3.6:0"}
+        if R.get("float"): t["root.ty"] = "0:0 .18:3o .7:-9i .9:-8 2.9:-8.6 3.6:0"
+        t[R["body"] + ".rx"] = "0:0 .15:-12o .55:15i .8:12 2.9:13 3.6:0"; t[R["head"] + ".rx"] = "0:0 .15:-34o .55:30i .8:24 1.3:28 1.8:23 2.3:28 2.9:24 3.2:-14 3.6:0"; t[R["head"] + ".rz"] = "0:0 .6:10 1.1:-10 1.6:9 2.1:-9 2.6:7 3:0 3.6:0"
+        if R.get("neck"): t[R["neck"] + ".rx"] = "0:0 .15:-16o .6:20i 2.9:18 3.6:0"
+        if R.get("jaw"): t[R["jaw"] + ".rx"] = "0:0 .15:30 .6:16 1.2:22 1.8:14 2.4:22 2.9:10 3.6:0"
+        for i, a in enumerate(R.get("arms", [])): k = -1 if i % 2 else 1; t[a[0] + ".rx"] = "0:0 .2:-50o .6:16i 2.9:14 3.6:0"; t[a[0] + ".rz"] = f"0:0 .2:{k*36}o .6:{k*8}i 1.4:{k*14} 2.2:{k*8} 2.9:{k*12} 3.6:0"
+        for l in R.get("legs", []):
+            if len(l["b"]) > 1: t[l["b"][0] + ".rx"] = "0:0 .5:-20i 2.9:-18 3.6:0"; t[l["b"][1] + ".rx"] = "0:0 .5:34i 2.9:31 3.6:0"
+        s.clip("stun", L, [], {k: v for k, v in t.items() if k.split(".")[0] in s.bones})
+
     def save(s):
+        if s.meta.get("boss") and "stun" not in s.clips: s.reel()
         rects = []
         for i, c in enumerate(s.cubes):
             W, H, Dp = math.ceil(c["w"] - 1e-6), math.ceil(c["h"] - 1e-6), math.ceil(c["d"] - 1e-6)

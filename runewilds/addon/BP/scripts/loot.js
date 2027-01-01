@@ -31,7 +31,7 @@ hooks.boss.push((m, at) => {
     sfx(m.dim, "random.levelup", a, 1.4, 1);
     if (BOSS_OF[r] === m.id && r !== "star") drop(m.dim, `rw:heart_${r}`, 1, a);
     if (!m.d.egg) drop(m.dim, "rw:soul_orb", 1, a); // a dragon leaves its egg instead: pets.js
-    drop(m.dim, `rw:essence_${r}`, irnd(8, 12), a); drop(m.dim, "minecraft:diamond", irnd(3, 6), a); drop(m.dim, "minecraft:golden_apple", 2, a); drop(m.dim, "rw:wild_heart", 1, a);
+    drop(m.dim, `rw:essence_${r}`, irnd(6, 8) + (m.most ?? 1) * 3, a); drop(m.dim, "minecraft:diamond", irnd(3, 6), a); drop(m.dim, "minecraft:golden_apple", 2, a); drop(m.dim, "rw:wild_heart", 1, a);
     if (m.d.dragon) { drop(m.dim, "rw:essence_star", irnd(3, 5), a); drop(m.dim, "minecraft:netherite_scrap", 2, a); }
     if (m.id === "astraeon") { drop(m.dim, "rw:starfall", 1, a); drop(m.dim, "minecraft:netherite_ingot", 2, a); }
     for (let i = 0; i < 24; i++) later(i * 3, () => fx(m.dim, "burst", V.add(a, { x: rnd(-4, 4), y: rnd(0, 5), z: rnd(-4, 4) }), pick([r, "gold", "white"]), rnd(1, 2.4)));

@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core import ASSETS
-from spec import S, MOBS, BOSSES, PET, EGGS
+from spec import S, MOBS, BOSSES, PET, EGGS, BARS, FLIES
 HERE = os.path.dirname(os.path.abspath(__file__)); RP = os.path.join(HERE, "..", "addon", "RP"); BP = os.path.join(HERE, "..", "addon", "BP")
 BAKED = json.load(open("/tmp/baked.json"))
 
@@ -187,7 +187,7 @@ def creature(id):
     comp = {"minecraft:type_family": dict(family=["rw", "rw_" + s["realm"], "monster", "mob"] + (["rw_boss"] if boss else [])), "minecraft:collision_box": dict(width=s["w"], height=s["h"]), "minecraft:health": dict(value=s["hp"], max=s["hp"]),
             "minecraft:movement": dict(value=s["speed"] if walk else .05), "minecraft:follow_range": dict(value=48 if boss else 28, max=48 if boss else 28), "minecraft:knockback_resistance": dict(value=s["knock"]), "minecraft:physics": {} if walk or s["body"] == "burrow" else dict(has_gravity=False, has_collision=True),
             "minecraft:pushable": dict(is_pushable=not boss, is_pushable_by_piston=True), "minecraft:nameable": {}, "minecraft:conditional_bandwidth_optimization": {}, "minecraft:breathable": dict(total_supply=15, suffocate_time=0, breathes_water=True), "minecraft:attack": dict(damage=0),
-            "minecraft:damage_sensor": dict(triggers=[dict(on_damage=dict(filters=dict(test="has_damage", value="fatal"), event="rw:dying", target="self"), deals_damage=False), dict(cause="fall", deals_damage=False)] + ([dict(cause=c, deals_damage=False) for c in ("suffocation", "drowning", "projectile" if 0 else "contact")] if boss else [])),
+            "minecraft:damage_sensor": dict(triggers=[dict(on_damage=dict(filters=dict(test="has_damage", value="fatal"), event="rw:fatal" if boss else "rw:dying", target="self"), deals_damage=False), dict(cause="fall", deals_damage=False)] + ([dict(cause=c, deals_damage=False) for c in ("suffocation", "drowning", "projectile" if 0 else "contact")] if boss else [])),
             "minecraft:experience_reward": dict(on_death="0"), "minecraft:hurt_on_condition": dict(damage_conditions=[] if s.get("fire") else [dict(filters=dict(test="in_lava", subject="self", operator="==", value=True), cause="lava", damage_per_tick=4)])}
     if s.get("fire"): comp["minecraft:fire_immune"] = {}
     brain, chase = {}, {}   # chase is taken away while a move plays, so nothing fights the aim
@@ -197,10 +197,14 @@ def creature(id):
     else: comp.update({"minecraft:movement.basic": {}, "minecraft:navigation.walk": {}})
     brain.update({"minecraft:behavior.nearest_attackable_target": dict(priority=2, must_see=not boss, reselect_targets=True, within_radius=48 if boss else 24, entity_types=[dict(filters=dict(test="is_family", subject="other", value="player"), max_dist=48 if boss else 24)]), "minecraft:behavior.hurt_by_target": dict(priority=1)})
     if boss: comp["minecraft:persistent"] = {}
-    groups = {**({"rw:bar": {"minecraft:boss": dict(should_darken_sky=True, hud_range=56, name=f"entity.rw:{id}.name")}} if boss else {}), "rw:brain": brain, "rw:chase": chase, "rw:move": {"minecraft:movement": comp["minecraft:movement"]}, "rw:mortal": {"minecraft:damage_sensor": comp["minecraft:damage_sensor"]}, "rw:hold": {"minecraft:movement": dict(value=0)}, "rw:dying": {"minecraft:movement": dict(value=0), "minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)]), "minecraft:knockback_resistance": dict(value=1), "minecraft:pushable": dict(is_pushable=False, is_pushable_by_piston=False), "minecraft:body_rotation_blocked": {}},
+    bars = [f"rw:bar{k}" for k in range(1, BARS[id])] if boss else []; called = lambda k: {"minecraft:boss": dict(should_darken_sky=True, hud_range=56, name=f"rw.bar.{id}.{k}")}
+    groups = {**({"rw:bar": called(BARS[id]), **{b: called(k + 1) for k, b in enumerate(bars)}} if boss else {}), "rw:brain": brain, "rw:chase": chase, "rw:move": {"minecraft:movement": comp["minecraft:movement"]}, "rw:mortal": {"minecraft:damage_sensor": comp["minecraft:damage_sensor"]}, "rw:hold": {"minecraft:movement": dict(value=0)}, "rw:dying": {"minecraft:movement": dict(value=0), "minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)]), "minecraft:knockback_resistance": dict(value=1), "minecraft:pushable": dict(is_pushable=False, is_pushable_by_piston=False), "minecraft:body_rotation_blocked": {}},
               "rw:wild": {"minecraft:despawn": dict(despawn_from_distance={})}, "rw:shield": {"minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)])}}
     ev = {"minecraft:entity_spawned": dict(add=dict(component_groups=["rw:brain", "rw:chase"] + (["rw:bar"] if boss or id == "mimic" else ["rw:wild"]))), "rw:hold": dict(remove=dict(component_groups=["rw:move", "rw:chase"]), add=dict(component_groups=["rw:hold"])), "rw:free": dict(remove=dict(component_groups=["rw:hold"]), add=dict(component_groups=["rw:move", "rw:chase"])), "rw:shield_on": dict(remove=dict(component_groups=["rw:mortal"]), add=dict(component_groups=["rw:shield"])), "rw:shield_off": dict(remove=dict(component_groups=["rw:shield"]), add=dict(component_groups=["rw:mortal"])),
-          "rw:sleep": dict(remove=dict(component_groups=["rw:brain", "rw:chase", "rw:wild"])), "rw:wake": dict(add=dict(component_groups=["rw:brain", "rw:chase"])), "rw:stay": dict(remove=dict(component_groups=["rw:wild"])), "rw:dying": dict(remove=dict(component_groups=(["rw:bar"] if boss else []) + ["rw:brain", "rw:chase", "rw:hold", "rw:wild", "rw:shield", "rw:move", "rw:mortal"]), add=dict(component_groups=["rw:dying"]))}
+          "rw:sleep": dict(remove=dict(component_groups=["rw:brain", "rw:chase", "rw:wild"])), "rw:wake": dict(add=dict(component_groups=["rw:brain", "rw:chase"])), "rw:stay": dict(remove=dict(component_groups=["rw:wild"])), "rw:dying": dict(remove=dict(component_groups=(["rw:bar"] + bars if boss else []) + ["rw:brain", "rw:chase", "rw:hold", "rw:wild", "rw:shield", "rw:move", "rw:mortal"]), add=dict(component_groups=["rw:dying"]))}
+    if boss: # no single blow takes more than one bar: the script decides whether this was the last
+        ev["rw:fatal"] = {}
+        for b in bars: ev[b] = dict(remove=dict(component_groups=["rw:bar"] + [x for x in bars if x != b]), add=dict(component_groups=[b]))
     if not boss and id != "mimic": ev["rw:born"] = dict(ev["minecraft:entity_spawned"], set_property={"rw:born": True}) # the game's own spawning says so (spawn_event), see scripts/day.js
     props = {"rw:act": dict(type="int", range=[0, 20], default=0, client_sync=True), "rw:asleep": dict(type="bool", default=False, client_sync=True), "rw:born": dict(type="bool", default=False, client_sync=False)}
     w(f"{BP}/entities/{id}.json", {"format_version": "1.20.80", "minecraft:entity": dict(description=dict(identifier=f"rw:{id}", is_spawnable=True, is_summonable=True, is_experimental=False, properties=props), component_groups=groups, components=comp, events=ev)})
@@ -264,7 +268,7 @@ FOOD = [m + c for m in ("beef", "porkchop", "chicken", "mutton", "rabbit", "cod"
 
 
 RIDE = 1.7  # how much larger a dragon stands while it carries someone
-BACK = dict(vythra=(32, 5), ossuron=(35, 3), tempesta=(37, 0), aurelwyn=(36, 3), ignarok=(40, 2))  # where the rider sits, on the model: height, and how far behind the shoulders
+BACK = dict(eldroot=(57, 9), skarn=(53, 1), khepra=(35, -1), umbrath=(54, 7), astraeon=(55, 7), vythra=(32, 5), ossuron=(35, 3), tempesta=(37, 0), aurelwyn=(36, 3), ignarok=(40, 2))  # where the rider sits, on the model: height, and how far behind the shoulders
 SEAT = lambda id, k: [0, round(BACK[id][0] / 16 * k * RIDE - .24, 2), round(-BACK[id][1] / 16 * k * RIDE, 2)]
 
 
@@ -284,6 +288,25 @@ def riding(id):
     return X.anim()
 
 
+TOUCH = dict(on_interact=dict(filters=dict(all_of=[dict(test="is_family", subject="other", value="player"), dict(test="is_owner", subject="other", value=True), dict(test="is_sneak_held", subject="other", operator="!=", value=True), dict(test="has_equipment", domain="hand", subject="other", operator="!=", value="rw:bond_flute")]), event="rw:up", target="self"), swing=False, interact_text="action.interact.ride.horse", cooldown=.5)
+SADDLE = lambda id, k: {"minecraft:rideable": dict(seat_count=1, family_types=["player"], interact_text="action.interact.ride.horse", seats=[dict(position=SEAT(id, k))]), "minecraft:is_saddled": {}, "minecraft:behavior.player_ride_tamed": dict(priority=0), "minecraft:interact": dict(interactions=[TOUCH])}
+
+
+def bound(id, k, d, C, G, walk):
+    """a boss bound with a rune orb carries its owner too: the winged and floating ones fly, the two giants run and leap"""
+    fly = id in FLIES; sc = d["scripts"]; sc["scale"] = "v.g"; sc["initialize"] = sc["initialize"] + [f"v.g = {f(k)};", "v.r = 0;", "v.air = 0;", "v.rf = 0;"]
+    pre = ["v.r = v.r + (q.has_rider - v.r) * math.min(1, q.delta_time * 3);", f"v.air = v.air + (q.has_rider * (1 - q.is_on_ground) - v.air) * math.min(1, q.delta_time * 4);" if fly else "v.air = 0;", "v.rf = math.mod(v.rf + math.min(q.delta_time, 0.05) * 270 * (1 + math.clamp(q.vertical_speed * 0.12, -0.6, 0.7)), 36000);"] + sc["pre_animation"] + [f"v.g = {f(k)} * (1 + {f(RIDE - 1)} * v.r);"]
+    i = next(i for i, x in enumerate(pre) if x.startswith("v.amt = ")); pre.insert(i + 1, "v.amt = v.amt * (1 - v.air);"); sc["pre_animation"] = pre
+    if fly:
+        w(f"{RP}/animations/rw/young_{id}.animation.json", {"format_version": "1.8.0", "animations": {f"animation.rw.{id}.ride": riding(id)}}); d["animations"]["ride"] = f"animation.rw.{id}.ride"; sc["animate"] = sc["animate"] + ["ride"]
+        if walk: G["rw:ground"] = {"minecraft:physics": dict(has_gravity=True, has_collision=True)}
+        G["rw:aloft"] = {"minecraft:physics": dict(has_gravity=False, has_collision=True)} if walk else {}
+    else:
+        C["minecraft:variable_max_auto_step"] = dict(base_value=1.5, controlled_value=2.5625)
+        G["rw:trot"] = {"minecraft:movement": dict(value=.42), "minecraft:input_ground_controlled": {}, "minecraft:can_power_jump": {}, "minecraft:horse.jump_strength": dict(value=1.15 if id == "skarn" else .95)}
+    G["rw:saddle"] = SADDLE(id, k)
+
+
 def young(id, k, d, C, G, walk):
     """raised from an egg: small, big-headed and harmless until it is grown. rw:grow runs from 0 to 10 and the body follows it smoothly"""
     sc = d["scripts"]; sc["scale"] = "v.g"; sc["initialize"] = sc["initialize"] + ["v.g = 0;"]; sc["pre_animation"] = sc["pre_animation"] + [f"v.gt = {f(k)} * (0.44 + 0.056 * q.property('rw:grow'));", "v.g = v.g < 0.01 ? v.gt : v.g + (v.gt - v.g) * math.min(1, v.d * 2);"]
@@ -293,8 +316,7 @@ def young(id, k, d, C, G, walk):
     sc["initialize"] += ["v.r = 0;", "v.air = 0;", "v.rf = 0;"]; sc["pre_animation"] = ["v.r = v.r + (q.has_rider - v.r) * math.min(1, q.delta_time * 3);", "v.air = v.air + (q.has_rider * (1 - q.is_on_ground) - v.air) * math.min(1, q.delta_time * 4);", "v.rf = math.mod(v.rf + math.min(q.delta_time, 0.05) * 270 * (1 + math.clamp(q.vertical_speed * 0.12, -0.6, 0.7)), 36000);"] + [x.replace("0.056 * q.property('rw:grow'))", f"0.056 * q.property('rw:grow')) * (1 + {f(RIDE - 1)} * v.r)") for x in sc["pre_animation"]]; i = next(i for i, x in enumerate(sc["pre_animation"]) if x.startswith("v.amt = ")); sc["pre_animation"].insert(i + 1, "v.amt = v.amt * (1 - v.air);")
     P = f"{RP}/animations/rw/young_{id}.animation.json"; a = json.load(open(P)); a["animations"][f"animation.rw.{id}.ride"] = riding(id); w(P, a); d["animations"]["ride"] = f"animation.rw.{id}.ride"; sc["animate"] = sc["animate"] + ["ride"]
     if walk: G["rw:ground"] = {"minecraft:physics": dict(has_gravity=True, has_collision=True)}
-    G["rw:saddle"] = {"minecraft:rideable": dict(seat_count=1, family_types=["player"], interact_text="action.interact.ride.horse", seats=[dict(position=SEAT(id, k))]), "minecraft:is_saddled": {}, "minecraft:behavior.player_ride_tamed": dict(priority=0),
-                      "minecraft:interact": dict(interactions=[dict(on_interact=dict(filters=dict(all_of=[dict(test="is_family", subject="other", value="player"), dict(test="is_owner", subject="other", value=True), dict(test="is_sneak_held", subject="other", operator="!=", value=True), dict(test="has_equipment", domain="hand", subject="other", operator="!=", value="rw:bond_flute")]), event="rw:up", target="self"), swing=False, interact_text="action.interact.ride.horse", cooldown=.5)])}
+    G["rw:saddle"] = SADDLE(id, k)
     G["rw:aloft"] = {"minecraft:physics": dict(has_gravity=False, has_collision=True)} if walk else {}
     box = lambda q: dict(width=round(S[id]["w"] * k * q, 2), height=round(S[id]["h"] * k * q, 2)); G["rw:big"] = {"minecraft:collision_box": box(1)}
     held = dict(any_of=[dict(test="has_equipment", domain="hand", subject="other", value=("cooked_" + m[:-2]) if m.endswith("_c") else m) for m in FOOD])
@@ -323,9 +345,9 @@ def tame():
         C.update({"minecraft:type_family": dict(family=["rw_pet", "mob"]), "minecraft:collision_box": dict(width=round(s["w"] * k, 2), height=round(s["h"] * k, 2)), "minecraft:health": dict(value=hp, max=hp), "minecraft:movement": dict(value=.3 if walk else .05), "minecraft:pushable": dict(is_pushable=True, is_pushable_by_piston=True), "minecraft:damage_sensor": dict(triggers=safe + [fatal]),
                   "minecraft:knockback_resistance": dict(value=.7), "minecraft:follow_range": dict(value=20, max=20), "minecraft:fire_immune": {}, "minecraft:tameable": dict(probability=0.0, tame_items="rw:bond_flute", tame_event=dict(event="rw:tamed", target="self"))})
         foes = [dict(filters=dict(all_of=[dict(test="is_family", subject="other", value="monster"), dict(test="is_family", subject="other", operator="!=", value="rw_pet")]), max_dist=16)]
-        if id in EGGS: young(id, k, d, C, G, walk)
+        young(id, k, d, C, G, walk) if id in EGGS else bound(id, k, d, C, G, walk)
         w(f"{RP}/entity/rw/pet_{id}.entity.json", c)
-        G.pop("rw:bar"); G["rw:move"] = {"minecraft:movement": C["minecraft:movement"]}; G["rw:mortal"] = {"minecraft:damage_sensor": C["minecraft:damage_sensor"]}
+        [G.pop(b) for b in list(G) if b.startswith("rw:bar")]; [e["events"].pop(b) for b in list(e["events"]) if b.startswith("rw:bar") or b == "rw:fatal"]; G["rw:move"] = {"minecraft:movement": C["minecraft:movement"]}; G["rw:mortal"] = {"minecraft:damage_sensor": C["minecraft:damage_sensor"]}
         G["rw:brain"] = {**({"minecraft:behavior.float": dict(priority=0)} if walk else {}), "minecraft:behavior.nearest_attackable_target": dict(priority=2, must_see=True, reselect_targets=True, within_radius=16, entity_types=foes)}
         G["rw:mine"] = {"minecraft:is_tamed": {}, **({"minecraft:behavior.follow_owner": dict(priority=4, speed_multiplier=1.25, start_distance=7, stop_distance=3)} if walk else {})}
         if walk: G["rw:chase"]["minecraft:behavior.random_stroll"] = dict(priority=6, speed_multiplier=.6, interval=160)
@@ -333,8 +355,10 @@ def tame():
         if id in EGGS:
             e["description"]["properties"]["rw:grow"] = dict(type="int", range=[0, 10], default=0, client_sync=True)
             E["rw:young"] = dict(remove=dict(component_groups=["rw:brain", "rw:chase", "rw:mortal"]), add=dict(component_groups=["rw:baby"])); E["rw:grown"] = dict(remove=dict(component_groups=["rw:baby"]), add=dict(component_groups=["rw:big", "rw:mortal", "rw:brain", "rw:chase"])); E["rw:fed"] = {}
+        if id in FLIES:
             fly = ["rw:ground"] if walk else []; E["rw:saddle"] = dict(add=dict(component_groups=["rw:saddle"])) # grown ones only, the scripts see to that
             E["rw:mounted"] = dict(remove=dict(component_groups=["rw:brain", "rw:chase"] + fly), add=dict(component_groups=["rw:aloft"])); E["rw:alone"] = dict(remove=dict(component_groups=["rw:aloft"]), add=dict(component_groups=["rw:brain", "rw:chase"])); E["rw:feet"] = dict(add=dict(component_groups=fly)); E["rw:up"] = {} # its feet come back a moment later: taking and giving physics in one event leaves it with none
+        else: E["rw:saddle"] = dict(add=dict(component_groups=["rw:saddle"])); E["rw:mounted"] = dict(remove=dict(component_groups=["rw:brain", "rw:chase", "rw:move", "rw:hold"])); E["rw:trot"] = dict(add=dict(component_groups=["rw:trot"])); E["rw:alone"] = dict(remove=dict(component_groups=["rw:trot"])); E["rw:feet"] = dict(add=dict(component_groups=["rw:move", "rw:brain", "rw:chase"])); E["rw:up"] = {}
         w(f"{BP}/entities/pet_{id}.json", b)
     # the rune orb in flight
     id = "bolt_orb"; r = prop(id); r["size"] = [1.5, 1.5]; w(f"{RP}/models/entity/rw/{id}.geo.json", {"format_version": "1.12.0", "minecraft:geometry": [geometry(r)]})
@@ -347,6 +371,6 @@ if __name__ == "__main__":
     LIST = {i: creature(i) for i in S}; bolts(); hazards(); pets(); tame(); eggs()
     w(f"{RP}/render_controllers/rw.json", {"format_version": "1.8.0", "render_controllers": {"controller.render.rw": dict(geometry="Geometry.default", materials=[{"*": "Material.default"}], textures=["Texture.default"])}})
     # what the scripts need to know: clip order, lengths and hit frames, and the creatures' numbers
-    data = {i: dict(clips={c: [n + 1, round(BAKED[i][c]["clen"] * 20), [max(1, round(h * 20)) for h in BAKED[i][c]["hits"]]] for n, c in enumerate(LIST[i])}, **{k: S[i][k] for k in ("realm", "w", "h", "hp", "dmg", "speed", "xp", "voice", "pitch", "body") if k in S[i]}, keep=S[i].get("keep", 0), hover=S[i].get("hover", 0), boss=bool(S[i].get("boss")), **({"lie": S[i]["lie"]} if "lie" in S[i] else {}), **({"pet": PET[i]} if i in PET else {}), **({"dragon": True} if S[i].get("dragon") else {}), **({"egg": True} if i in EGGS else {})) for i in S}
+    data = {i: dict(clips={c: [n + 1, round(BAKED[i][c]["clen"] * 20), [max(1, round(h * 20)) for h in BAKED[i][c]["hits"]]] for n, c in enumerate(LIST[i])}, **{k: S[i][k] for k in ("realm", "w", "h", "hp", "dmg", "speed", "xp", "voice", "pitch", "body") if k in S[i]}, keep=S[i].get("keep", 0), hover=S[i].get("hover", 0), boss=bool(S[i].get("boss")), **({"lie": S[i]["lie"]} if "lie" in S[i] else {}), **({"bars": BARS[i]} if i in BARS else {}), **({"pet": PET[i], "ride": "fly" if i in FLIES else "run"} if i in PET else {}), **({"dragon": True} if S[i].get("dragon") else {}), **({"egg": True} if i in EGGS else {})) for i in S}
     os.makedirs(f"{BP}/scripts", exist_ok=True); open(f"{BP}/scripts/data.js", "w").write("// made by gen/bedrock.py\nexport const DATA = " + json.dumps(data, separators=(",", ":")) + ";\n")
     print("creatures", len(LIST))

@@ -1,0 +1,1 @@
+{"format_version":"1.8.0","animations":{"animation.rw.umbrath.ride":{"loop":true,"animation_length":1,"bones":{"root":{"position":[0,"(math.sin(v.t * 103.132) * 3 + math.sin(v.t * 41.826) * 1.2) * v.alive * v.r * 0.8",0]}}}}}

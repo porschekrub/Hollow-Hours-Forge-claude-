@@ -41,7 +41,7 @@ async function list(p, ids, title) {
   const id = ids[r.selection];
   if (!id) return openJournal(p);
   const d = DATA[id];
-  return page(p, b[id] || d.boss ? tr(`entity.rw:${id}.name`) : "???", b[id] || d.boss ? mix(tr(`rw.lore.${id}`), "\n\n", tr("rw.j.stats", [String(d.hp), String(d.dmg)])) : tr("rw.j.unmet_long", undefined), () => list(p, ids, title));
+  return page(p, b[id] || d.boss ? tr(`entity.rw:${id}.name`) : "???", b[id] || d.boss ? mix(tr(`rw.lore.${id}`), "\n\n", tr("rw.j.stats", [d.bars ? `${d.hp} x ${d.bars}` : String(d.hp), String(d.dmg)])) : tr("rw.j.unmet_long", undefined), () => list(p, ids, title));
 }
 async function weapons(p) {
   const ids = Object.keys(WEAPONS), f = new ActionFormData().title(tr("rw.j.weapons"));

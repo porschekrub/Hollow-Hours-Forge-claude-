@@ -33,6 +33,7 @@ export function adopt(e) {
   if (!d || mobs.has(e.id)) return mobs.get(e.id);
   if (d.boss && quiet(() => e.getDynamicProperty("rw:fallen"))) { quiet(() => e.remove()); return; } // beaten before the world was closed: it has given what it had
   const m = { e, id, d, dim: e.dimension, act: "", t: 0, cd: {}, gcd: irnd(10, 25), n: irnd(0, 19), tgt: undefined, home: { ...e.location }, seed: rnd(0, 100), hitby: new Map(), age: 0, shield: false };
+  if (d.bars) { m.most = globalThis.RW_ONEBAR ? 1 : d.bars; m.bars = Math.min(m.most, quiet(() => e.getDynamicProperty("rw:bars")) ?? m.most); m.phase = m.most - m.bars; m.base = d.dmg; if (m.phase) { m.d = { ...d, dmg: d.dmg * (1 + 0.13 * m.phase) }; quiet(() => e.triggerEvent("rw:bar" + m.bars)); } }
   mobs.set(e.id, m);
   if (quiet(() => e.getDynamicProperty("rw:elite"))) crown(m);
   quiet(() => { if (e.getProperty("rw:act") === 1) return finish(m); e.setProperty("rw:act", 0); });
@@ -69,10 +70,10 @@ export const VOICES = {
 };
 export { voice };
 
-export function start(m, name) {
+export function start(m, name, over) {
   const c = m.d.clips[name];
   if (!c || !ok(m.e) || m.rider) return false;
-  const mv = (MOVES[m.id] ?? []).find((x) => x.c === name) ?? {};
+  const mv = over ?? (MOVES[m.id] ?? []).find((x) => x.c === name) ?? {};
   m.act = name; m.t = 0; m.clip = c; m.mv = mv; m.hit1 = c[2][0] ?? 8;
   m.cd[name] = system.currentTick + (mv.cd ?? 60);
   m.e.setProperty("rw:act", c[0]);
@@ -87,12 +88,14 @@ export function stop(m) {
   if (!m.act) return;
   const mv = m.mv ?? {};
   if (mv.end) quiet(() => mv.end(m));
-  m.act = ""; m.gcd = m.d.boss ? (rage(m) ? irnd(5, 12) : irnd(10, 20)) : irnd(14, 30);
+  m.act = ""; if (!m.d.boss) m.gcd = irnd(14, 30);
+  else if (m.phase && (m.chain ?? 0) < m.phase && Math.random() < 0.2 + 0.1 * m.phase) { m.chain = (m.chain ?? 0) + 1; m.gcd = 1; } // one move flows into the next
+  else { m.chain = 0; const k = Math.min(3, m.phase ?? 0); m.gcd = rage(m) ? irnd(7 - k * 2, 14 - k * 2) : irnd(10, 20); }
   if (!ok(m.e)) return;
   quiet(() => { m.e.setProperty("rw:act", 0); m.e.triggerEvent("rw:free"); if (m.shield) { m.shield = false; m.e.triggerEvent("rw:shield_off"); } });
 }
 export const hp = (m) => { const h = m.e.getComponent("minecraft:health"); return h ? h.currentValue / h.effectiveMax : 1; };
-export const rage = (m) => m.d.boss && hp(m) < 0.5;
+export const rage = (m) => m.d.boss && (m.phase > 0 || (m.most === 1 && hp(m) < 0.5));
 
 // ---- aiming helpers the moves use
 export const reach = (m, p) => V.flat(pos(m), p.location) - m.d.w / 2 - 0.3;
@@ -303,6 +306,7 @@ function step(m) {
   if (m.elite && m.n % 6 === 0) fx(m.dim, "wisp", V.up(pos(m), rnd(0.2, m.d.h)), m.n % 12 ? m.d.realm : "gold", m.d.w * 1.3);
   if (m.d.boss && m.n % 40 === 0) music(m);
   if (m.leap && m.leap(m, ++m.lt)) m.leap = undefined;
+  if (m.channel) { hooks.channel(m); if (m.d.body === "fly" || m.d.body === "float") fly(m); return; }
   if (m.act) {
     m.t++;
     const c = m.clip, mv = m.mv;
@@ -357,7 +361,7 @@ function lie(m) {
 }
 export function vanish(m) { mobs.delete(m.e.id); fx(m.dim, "burst", V.up(pos(m), 0.6), m.d.realm, 5); sfx(m.dim, "random.fizz", pos(m), 0.7, 1.2); quiet(() => m.e.remove()); }
 // ---- death: the body plays its own ending, then leaves loot
-function die(m) {
+export function die(m) {
   if (m.pet) { hooks.faint?.(m); return; }
   if (m.dead !== undefined || m.fallen) return;
   if (m.act) { m.act = ""; }
@@ -379,7 +383,7 @@ function finish(m) {
   for (const f of hooks.boss) quiet(() => f(m, a));
   quiet(() => m.e.remove());
 }
-world.afterEvents.dataDrivenEntityTrigger.subscribe((ev) => { if (ev.eventId !== "rw:dying") return; const m = mobs.get(ev.entity.id) ?? adopt(ev.entity); if (m) die(m); });
+world.afterEvents.dataDrivenEntityTrigger.subscribe((ev) => { if (ev.eventId === "rw:fatal") { const m = mobs.get(ev.entity.id) ?? adopt(ev.entity); if (m) hooks.fatal?.(m); return; } if (ev.eventId !== "rw:dying") return; const m = mobs.get(ev.entity.id) ?? adopt(ev.entity); if (m) die(m); });
 world.afterEvents.entityHurt.subscribe((ev) => {
   const m = mobs.get(quiet(() => ev.hurtEntity.id));
   if (!m) return;
@@ -388,6 +392,7 @@ world.afterEvents.entityHurt.subscribe((ev) => {
   fx(m.dim, "burst", V.up(pos(m), m.d.h * 0.5), m.d.realm, 0.7);
   if (ok(s) && pets.has(s.id) && !m.pet) { const o = pets.get(s.id).owner; if (ok(o)) m.killer = o; if (Math.random() < 0.3) m.tgt = s; }
   if (ok(s) && s.typeId === "minecraft:player") { m.killer = s; if (canHit(s)) m.tgt = s; if (m.asleep) hooks.wake?.(m); }
+  hooks.struck?.(m, ev);
   // a hard hit during the wind-up of a small creature breaks its move
   if (m.act && !m.d.boss && !m.mv?.shield && m.t < m.hit1 - 3 && ev.damage >= Math.max(8, m.d.hp * 0.28) && m.act !== "wake") { stop(m); fx(m.dim, "glint", eye(m), "white", 1.6); sfx(m.dim, "random.anvil_land", pos(m), 0.4, 1.8); }
 });

@@ -29,6 +29,8 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
     else if (op === "move") p.navigateToLocation({ x: num(1, 0), y: num(2, 0), z: num(3, 0) });
     else if (op === "use") p.useItemInSlot(num(1, 0));
     else if (op === "jump") p.jump();
+    else if (op === "walk") p.moveRelative(num(1, 0), num(2, 1), num(3, 1));
+    else if (op === "halt") p.stopMoving();
     else if (op === "respawn") p.respawn();
     else if (op === "break") p.breakBlock({ x: num(1, 0), y: num(2, 0), z: num(3, 0) });
     else if (op === "touch") { const e = p.dimension.getEntities({ type: a[1], location: p.location, closest: 1 })[0]; if (e) { p.lookAtEntity(e); log("touched " + p.interactWithEntity(e)); } }

@@ -50,3 +50,5 @@ for k, v in dict(umbrath=1.7, astraeon=1.9, tempesta=1.38, aurelwyn=1.38).items(
 PET = dict(eldroot=.4, skarn=.42, khepra=.44, umbrath=.48, ignarok=.42, astraeon=.48, vythra=.44, ossuron=.44, tempesta=.46, aurelwyn=.46)  # how big a tamed one is
 EGGS = ["vythra", "ossuron", "tempesta", "aurelwyn", "ignarok"]  # every dragon leaves an egg; the other five are bound where they fall
 MOBS = [k for k, v in S.items() if not v.get("boss")]; BOSSES = [k for k, v in S.items() if v.get("boss")]
+BARS = dict(eldroot=3, skarn=3, khepra=3, umbrath=4, ignarok=4, astraeon=5, vythra=3, ossuron=3, tempesta=4, aurelwyn=4)  # health bars; each holds the boss's hp, and every broken one makes it angrier (scripts/wrath.js)
+FLIES = ["khepra", "umbrath", "astraeon"] + EGGS  # these carry their rider through the air, the others run and jump

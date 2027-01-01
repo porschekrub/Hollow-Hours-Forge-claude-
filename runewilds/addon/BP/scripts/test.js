@@ -299,14 +299,14 @@ const T = {
     say(!bad.length, "eggs", out.join(" | ") + " " + bad.join(", "));
   },
   /** every grown dragon carries its owner: up, there, down, off, home. A young one does not, nor does it carry anyone else */
-  async ride(p, dim) {
+  async ride(p, dim, which = "egg") {
     const base = { ...p.location }, bad = [], out = [], h = p.getComponent("minecraft:health"), seat = (m) => quiet2(() => m.e.getComponent("minecraft:rideable")), on = (m) => ridden(p)?.id === m.e.id; const other = world.getAllPlayers().find((u) => u.id !== p.id), hurts = [], ear = world.afterEvents.entityHurt.subscribe((ev) => { if (ev.hurtEntity.id === p.id) hurts.push(`${ev.damageSource.cause} ${quiet2(() => ev.damageSource.damagingEntity?.typeId) ?? ""} ${ev.damage.toFixed(1)} at ${(p.location.y - base.y).toFixed(1)} slow ${quiet2(() => p.getEffect("slow_falling")?.duration)}`); });
     let f = { x: 0, y: 0, z: 1 }; const look = (pitch, yaw) => { const c = Math.cos(pitch / 57.2958), w = V.yaw(yaw); f = { x: w.x * c, y: -Math.sin(pitch / 57.2958), z: w.z * c }; globalThis.RW_STEER = { x: 0, y: 0, f }; }, go = async (x, y, climb, n) => { globalThis.RW_STEER = { x, y, climb, f }; await wait(n); globalThis.RW_STEER = { x: 0, y: 0, f }; };
-    for (const id of Object.keys(DATA).filter((k) => DATA[k].egg)) {
+    for (const id of Object.keys(DATA).filter((k) => DATA[k].ride === "fly" && !!DATA[k].egg === (which === "egg"))) {
       const no = (t) => bad.push(id + " " + t); p.teleport(base); look(0, 0); alone(dim); hurts.length = 0;
-      p.setDynamicProperty("rw:pets", JSON.stringify({ ids: { [id]: 0 }, out: null, age: { [id]: 100 } })); let m = callPet(p, id); await wait(12); if (seat(m) || ride(p)) no("carries someone as a baby"); home(p); await wait(4);
+      let m; if (DATA[id].egg) { p.setDynamicProperty("rw:pets", JSON.stringify({ ids: { [id]: 0 }, out: null, age: { [id]: 100 } })); m = callPet(p, id); await wait(12); if (seat(m) || ride(p)) no("carries someone as a baby"); home(p); await wait(4); }
       p.setDynamicProperty("rw:pets", JSON.stringify({ ids: { [id]: 0 }, out: null })); m = callPet(p, id); await wait(30); if (!seat(m)) { no("has no seat"); continue; } // one raised before this version
-      if (id === "vythra" || id === "tempesta") { p.getComponent("minecraft:inventory").container.setItem(0, undefined); p.selectedSlotIndex = 0; m.e.teleport(V.add(p.location, { x: 0, y: 0, z: 2 })); await wait(2); dim.runCommand("scriptevent hhtest:touch Steve rw:pet_" + id); await wait(8); if (!on(m)) { no("touch does not mount"); ride(p); } } else if (!ride(p)) no("menu does not mount");
+      if (id === "vythra" || id === "tempesta" || id === "khepra") { p.getComponent("minecraft:inventory").container.setItem(0, undefined); p.selectedSlotIndex = 0; m.e.teleport(V.add(p.location, { x: 0, y: 0, z: 2 })); await wait(2); dim.runCommand("scriptevent hhtest:touch Steve rw:pet_" + id); await wait(8); if (!on(m)) { no("touch does not mount"); ride(p); } } else if (!ride(p)) no("menu does not mount");
       await wait(20); if (!on(m) || !m.rider) { no("not riding"); continue; } const sit = p.location.y - m.e.location.y;
       look(0, 0); await go(0, 0, true, 30); const y1 = m.e.location.y - base.y; if (y1 < 6) no("does not climb " + y1.toFixed(1)); const a = { ...m.e.location }; await go(0, 1, false, 40); const far = V.flat(a, m.e.location), dz = m.e.location.z - a.z; if (far < 15 || dz < far * 0.8) no(`does not fly ${far.toFixed(1)}, ahead ${dz.toFixed(1)}`);
       const y2 = m.e.location.y; await wait(40); if (Math.abs(m.e.location.y - y2) > 2) no("does not hover " + (m.e.location.y - y2).toFixed(1)); if (!on(m)) no("fell off");
@@ -321,6 +321,36 @@ const T = {
       out.push(`${id}: seat ${sit.toFixed(2)}, climbed ${y1.toFixed(1)}, flew ${far.toFixed(0)} in 2 s, husk ${Math.round(hz)} of 20, landed at ${low.toFixed(1)}, got off at ${high.toFixed(0)}, husks after ${Math.round(left)} of 60`);
     }
     world.afterEvents.entityHurt.unsubscribe(ear); globalThis.RW_STEER = undefined; say(!bad.length, "ride", out.join(" | ") + " " + bad.join(", "));
+  },
+  /** the two giants: up, run, throw something, off; they fight again afterwards */
+  async stride(p, dim) {
+    const base = { ...p.location }, bad = [], out = []; p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false });
+    for (const id of ["eldroot", "skarn"]) {
+      const no = (t) => bad.push(id + " " + t); alone(dim); p.teleport(base, { rotation: { x: 0, y: 0 } }); p.setDynamicProperty("rw:pets", JSON.stringify({ ids: { [id]: 0 }, out: null })); const m = callPet(p, id); await wait(30);
+      if (!ride(p)) { no("does not carry"); continue; } await wait(20); if (ridden(p)?.id !== m.e.id || !m.rider) { no("not riding"); continue; } const sit = p.location.y - m.e.location.y, a = { ...m.e.location };
+      dim.runCommand("scriptevent hhtest:walk Steve 0 1 1"); await wait(60); const far = V.flat(a, m.e.location), up = m.e.location.y - base.y; dim.runCommand("scriptevent hhtest:halt Steve"); await wait(10); if (ridden(p)?.id !== m.e.id) no("lost its rider"); if (far < 8) no("does not run " + far.toFixed(1)); if (up > 1.5) no("leaves the ground");
+      const z = dim.spawnEntity("minecraft:husk", V.add(p.location, { x: 0, y: -sit, z: 9 })); z.addEffect("slowness", 400, { amplifier: 9 }); await wait(6); const d = V.norm(V.sub(V.up(z.location, 1), p.getHeadLocation())); globalThis.RW_STEER = { x: 0, y: 0, f: d }; if (!breath(m)) no("throws nothing"); await wait(80); const hz = ok(z) ? z.getComponent("minecraft:health").currentValue : 0; if (hz >= 20) no("misses"); if (ok(z)) z.remove(); globalThis.RW_STEER = undefined;
+      m.e.getComponent("minecraft:rideable").ejectRider(p); await wait(30); if (m.rider || !ok(m.e)) no("still up"); const hs = [0, 1, 2].map((i) => dim.spawnEntity("minecraft:husk", V.add(p.location, { x: i * 1.6 - 2, y: 0, z: 6 }))); await wait(200); const left = hs.filter(ok).reduce((n, e) => n + e.getComponent("minecraft:health").currentValue, 0); if (left > 50) no("no longer fights " + left); for (const e of hs) if (ok(e)) e.remove(); home(p);
+      out.push(`${id}: seat ${sit.toFixed(2)}, ran ${far.toFixed(1)} in 3 s, husk ${Math.round(hz)} of 20, husks after ${Math.round(left)}`);
+    }
+    say(!bad.length, "stride", out.join(" | ") + " " + bad.join(", "));
+  },
+  /** health bars: none can be skipped, each broken one brings its storm, hard blows stagger, running away does not help, and the last one is the last */
+  async wrath(p, dim, which) {
+    const base = { ...p.location }, bad = [], out = [], h = p.getComponent("minecraft:health"); p.addEffect("health_boost", 99999, { amplifier: 24, showParticles: false });
+    for (const id of which.split(",")) {
+      const no = (t) => bad.push(id + " " + t), d = DATA[id]; alone(dim); p.teleport(base); h.setCurrentValue(h.effectiveMax); const e = dim.spawnEntity("rw:" + id, V.add(base, { x: 6, y: 0.2 + (d.hover ?? 0), z: 0 })), m = adopt(e), eh = e.getComponent("minecraft:health"); m.tgt = p; await wait(20); const notes = [];
+      if (m.bars !== d.bars) no("starts with " + m.bars); m.gcd = 9999; const blow = (n) => e.applyDamage(n, { cause: "entityAttack", damagingEntity: p });
+      for (let i = 0; i < 12 && !m.reeling; i++) { blow(d.hp * 0.05); await wait(11); m.gcd = 9999; } if (!m.reeling) no("never staggers"); else { const a = eh.currentValue; await wait(11); blow(10); await wait(2); const lost = a - eh.currentValue; if (lost < 13) no("no opening " + lost.toFixed(1)); notes.push("staggered"); } for (let i = 0; i < 90 && m.reeling; i++) await wait(1); if (m.reeling || m.act === "stun") no("never gets up");
+      for (let k = d.bars; k > 1; k--) {
+        blow(99999); await wait(3); if (m.bars !== k - 1 || m.dead !== undefined) { no(`bar ${k} gives ${m.bars}`); break; } if (!m.channel) no("no storm"); if (eh.currentValue < d.hp - 1) no("bar not full " + eh.currentValue); const names = m.channel?.names.join("+"); blow(50); await wait(2); if (eh.currentValue < d.hp - 1) no("hurt in the storm"); const at = { ...e.location };
+        hits = 0; let marks = 0, t = 0, most = 0; for (; t < 200 && m.channel; t++) { await wait(1); h.setCurrentValue(h.effectiveMax); const n = dim.getEntities({ families: ["rw_hazard"] }).length; most = Math.max(most, n); marks = Math.max(marks, n + bolts.size); } if (m.channel) no("storm never ends"); if (V.dist(at, e.location) > 3.5) no(`drifts ${V.dist(at, e.location).toFixed(1)} in the storm`); if (!hits) no(names + " cannot hurt"); notes.push(`${names} ${t} ticks, ${Math.round(hits)} damage, ${marks} marks`); p.teleport(base); await wait(8);
+        const acts = new Set(); let n = 0, was = ""; hits = 0; for (let i = 0; i < 160; i++) { await wait(1); h.setCurrentValue(h.effectiveMax); if (m.act && m.act !== was) { n++; acts.add(m.act); } was = m.act; } notes.push(`then ${n} moves, ${Math.round(hits)} damage`); if (n < 2) no("idle after the storm"); if (e.getProperty("rw:act") > 0 && !m.act) no("stuck in a clip");
+      }
+      for (let i = 0; i < 80 && m.act; i++) await wait(1); m.gcd = 9999; m.last = system.currentTick; p.teleport(V.add(base, { x: -34, y: 0, z: 0 })); let near1 = 99; for (let i = 0; i < 160; i++) { await wait(1); near1 = Math.min(near1, V.flat(p.location, e.location)); } if (near1 > 14) no("lets you run " + near1.toFixed(0)); p.teleport(base); await wait(5);
+      blow(99999); await wait(3); if (m.dead === undefined) no("does not fall"); await wait(d.clips.death[1] + 30); if (d.egg ? ok(e) : !m.fallen) no("does not end"); out.push(`${id}: ${notes.join("; ")}; ran ${near1.toFixed(0)}`);
+    }
+    p.removeEffect("health_boost"); alone(dim); for (const x of [...dim.getEntities({ families: ["rw"] }), ...dim.getEntities({ type: "minecraft:item" })]) { mobs.delete(x.id); x.remove(); } say(!bad.length, "wrath", out.join(" | ") + " " + bad.join(", "));
   },
   /** off a dragon in mid-air and sent home from under its rider, again and again: never a scratch */
   async drops(p, dim, times = "8") {
@@ -415,6 +445,6 @@ let q = Promise.resolve();
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
   if (ev.id !== "rw:test") return;
   globalThis.RW_DEBUG = true;
-  const [name, arg] = ev.message.trim().split(/\s+/); globalThis.RW_STILL = /^(items|weapons|places|load|mounts|moves|catch|pets|eggs|court|sites|census|day|ride|drops)$/.test(name); // no place may rise in the middle of these
-  q = q.then(async () => { const p = world.getAllPlayers()[0]; if (!p || !T[name]) return say(false, name, "no player or test"); try { await T[name](p, p.dimension, arg); } catch (e) { say(false, name, e + " " + e.stack); } });
+  const [name, arg] = ev.message.trim().split(/\s+/); globalThis.RW_STILL = /^(wrath|stride|items|weapons|places|load|mounts|moves|catch|pets|eggs|court|sites|census|day|ride|drops)$/.test(name); // no place may rise in the middle of these
+  q = q.then(async () => { globalThis.RW_ONEBAR = name !== "wrath"; const p = world.getAllPlayers()[0]; if (!p || !T[name]) return say(false, name, "no player or test"); try { await T[name](p, p.dimension, arg); } catch (e) { say(false, name, e + " " + e.stack); } });
 });

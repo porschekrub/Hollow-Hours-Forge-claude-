@@ -66,6 +66,7 @@ function body(e, p, id) {
     d: { ...d, boss: false, w: d.w * k, h: d.h * k, dmg: d.dmg * 0.6, speed: Math.max(d.speed, 0.3), pitch: d.pitch * 1.5, keep: d.keep ? 3.4 : 0, hover: d.hover ? 1 : 0, lie: undefined } };
   const a = roster(p).age[id]; if (a !== undefined) { m.young = true; m.grown = a; m.d.pitch *= 1.5; quiet(() => { e.setProperty("rw:grow", stage(a)); e.triggerEvent("rw:young"); }); }
   else if (d.egg) quiet(() => { e.setProperty("rw:grow", 10); e.triggerEvent("rw:saddle"); }); // it swells to its full size as it arrives, and lets you up
+  else quiet(() => e.triggerEvent("rw:saddle"));
   mobs.set(e.id, m); pets.set(e.id, m); return m;
 }
 // ---- raising one: eight minutes at your side, or sooner for every piece of meat
@@ -117,7 +118,7 @@ export async function flute(p) {
   sfx(p.dimension, "note.flute", p.location, 0.8, 1);
   if (p.isSneaking) { if (mine(p)) home(p); else call(p, r.last && ids.includes(r.last) ? r.last : ids[0]); return; } // quick: the last one, in or out
   const out = mine(p), f = new ActionFormData().title(tr("item.rw:bond_flute")).body(tr("rw.pet.pick"));
-  const up = out?.d.egg && !out.young ? 1 : 0; if (up) f.button(mix(tr("rw.ride.up"), "\n", name(out.id)), `textures/items/rw/egg_${out.id}`);
+  const up = out?.d.ride && !out.young ? 1 : 0; if (up) f.button(mix(tr("rw.ride.up"), "\n", name(out.id)), `textures/items/rw/egg_${out.id}`);
   if (out) f.button(mix(tr("rw.pet.home"), "\n", name(out.id)), "textures/items/rw/bond_flute");
   const rest = ids.filter((k) => k !== out?.id);
   for (const k of rest) { const w = r.ids[k] - now(); f.button(r.age[k] !== undefined ? mix(name(k), "\n", tr("rw.young.pct", [String(Math.floor((r.age[k] / RAISE) * 100))])) : w > 0 && w <= REST ? mix(name(k), "\n", tr("rw.pet.rest", [String(Math.ceil(w / 20))])) : name(k), `textures/items/rw/egg_${k}`); }
