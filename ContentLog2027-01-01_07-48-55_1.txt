@@ -1,0 +1,14 @@
+07:48:55[Scripting][warning]-[hhtest] driver ready
+
+07:49:00[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":-60,"x":0}
+
+07:49:04[Scripting][warning]-[hhtest] respawn ok
+
+07:50:13[Scripting][warning]-[hhtest] use ok
+
+07:51:16[Scripting][warning]-[hhtest] touched true
+
+07:51:16[Scripting][warning]-[hhtest] touch ok
+
+07:52:31[Scripting][warning]-[test] PASS eggs ignarok: warm 3, hatched after 540, stage 0, grown after 10 meals, husks 3 of 60 | vythra: warm 1, hatched after 1190, stage 0, grown after 9 meals, husks 22 of 60 | ossuron: warm 3, hatched after 540, stage 0, grown after 10 meals, husks 22 of 60 
+
