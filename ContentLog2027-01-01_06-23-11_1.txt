@@ -1,0 +1,6 @@
+06:23:12[Scripting][warning]-[hhtest] driver ready
+
+06:23:12[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":100,"x":0}
+
+06:24:41[Scripting][warning]-[test] PASS roam 5 of 8 | 21 cells, nearest 366 | castle y63 after 90 ticks, 533 of 2541 filled, 11 creatures, worst tick 94ms, floor minecraft:moss_block | castle no room: wet | castle y78 after 100 ticks, 536 of 2541 filled, 10 creatures, worst tick 93ms, floor minecraft:moss_block | castle y70 after 100 ticks, 528 of 2541 filled, 10 creatures, worst tick 87ms, floor minecraft:moss_block | castle no room: wet | castle no room: wet | castle y109 after 100 ticks, 530 of 2541 filled, 10 creatures, worst tick 72ms, floor minecraft:grass_block | castle y63 after 90 ticks, 532 of 2541 filled, 10 creatures, worst tick 74ms, floor minecraft:grass_path 
+
