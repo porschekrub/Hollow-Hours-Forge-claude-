@@ -1,0 +1,8 @@
+errors: 0
+
+warnings: 0
+
+failed steps:
+
+tests:
+[2027-01-01 07:52:04:972 WARN] [Scripting] [test] PASS eggs terravok: warm 3, hatched after 540, stage 0, grown after 10 meals, husks 0 of 60 | pelagyr: warm 3, hatched after 540, stage 0, grown after 10 meals, husks 7 of 60 | nyxoth: warm 3, hatched after 540, stage 0, grown after 10 meals, husks 38 of 60 
