@@ -1,0 +1,130 @@
+07:23:21[Scripting][warning]-[hhtest] driver ready
+
+07:23:25[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":-60,"x":0}
+
+07:23:30[Scripting][warning]-[hhtest] spawned Bob id=-8589934583 at {"z":20,"y":-60,"x":20}
+
+07:24:10[Scripting][warning]-[hhtest] touched true
+
+07:24:10[Scripting][warning]-[hhtest] touch ok
+
+07:24:11[Scripting][warning]-[hhtest] touched true
+
+07:24:11[Scripting][warning]-[hhtest] touch ok
+
+07:24:19[Scripting][warning]-[hhtest] touched true
+
+07:24:19[Scripting][warning]-[hhtest] touch ok
+
+07:24:55[Scripting][warning]-[hhtest] touched true
+
+07:24:55[Scripting][warning]-[hhtest] touch ok
+
+07:24:55[Scripting][warning]-[hhtest] touched true
+
+07:24:55[Scripting][warning]-[hhtest] touch ok
+
+07:25:39[Scripting][warning]-[hhtest] touched true
+
+07:25:39[Scripting][warning]-[hhtest] touch ok
+
+07:25:39[Scripting][warning]-[hhtest] touched true
+
+07:25:39[Scripting][warning]-[hhtest] touch ok
+
+07:25:47[Scripting][warning]-[hhtest] touched true
+
+07:25:47[Scripting][warning]-[hhtest] touch ok
+
+07:26:23[Scripting][warning]-[hhtest] touched true
+
+07:26:23[Scripting][warning]-[hhtest] touch ok
+
+07:26:24[Scripting][warning]-[hhtest] touched true
+
+07:26:24[Scripting][warning]-[hhtest] touch ok
+
+07:27:08[Scripting][warning]-[hhtest] touched true
+
+07:27:08[Scripting][warning]-[hhtest] touch ok
+
+07:27:09[Scripting][warning]-[hhtest] touched true
+
+07:27:09[Scripting][warning]-[hhtest] touch ok
+
+07:27:52[Scripting][warning]-[hhtest] touched true
+
+07:27:52[Scripting][warning]-[hhtest] touch ok
+
+07:27:52[Scripting][warning]-[hhtest] touched true
+
+07:27:52[Scripting][warning]-[hhtest] touch ok
+
+07:28:36[Scripting][warning]-[hhtest] touched true
+
+07:28:36[Scripting][warning]-[hhtest] touch ok
+
+07:28:37[Scripting][warning]-[hhtest] touched true
+
+07:28:37[Scripting][warning]-[hhtest] touch ok
+
+07:29:19[Scripting][warning]-[hhtest] touched true
+
+07:29:19[Scripting][warning]-[hhtest] touch ok
+
+07:29:20[Scripting][warning]-[hhtest] touched true
+
+07:29:20[Scripting][warning]-[hhtest] touch ok
+
+07:29:26[Scripting][warning]-[test] PASS ride ignarok: seat 2.48, climbed 20.4, flew 35 in 2 s, husk 9 of 20, landed at 0.0, got off at 25, husks after 8 of 60 | vythra: seat 1.73, climbed 20.6, flew 35 in 2 s, husk 12 of 20, landed at 0.0, got off at 25, husks after 5 of 60 | ossuron: seat 2.09, climbed 20.4, flew 35 in 2 s, husk 10 of 20, landed at 0.0, got off at 25, husks after 16 of 60 | tempesta: seat 2.25, climbed 21.9, flew 35 in 2 s, husk 11 of 20, landed at 0.0, got off at 25, husks after 26 of 60 | aurelwyn: seat 2.17, climbed 23.8, flew 35 in 2 s, husk 11 of 20, landed at 0.0, got off at 25, husks after 17 of 60 | hrimvald: seat 2.80, climbed 20.4, flew 35 in 2 s, husk 11 of 20, landed at 0.0, got off at 25, husks after 12 of 60 | pelagyr: seat 2.41, climbed 23.3, flew 35 in 2 s, husk 11 of 20, landed at 0.0, got off at 25, husks after 36 of 60 | nyxoth: seat 2.72, climbed 20.4, flew 35 in 2 s, husk 9 of 20, landed at 0.0, got off at 25, husks after 2 of 60 
+
+07:30:25[Scripting][warning]-[test] PASS drops 10 times 
+
+07:30:27[Scripting][warning]-[hhtest] touched true
+
+07:30:27[Scripting][warning]-[hhtest] touch ok
+
+07:31:03[Scripting][warning]-[hhtest] touched true
+
+07:31:03[Scripting][warning]-[hhtest] touch ok
+
+07:31:03[Scripting][warning]-[hhtest] touched false
+
+07:31:03[Scripting][warning]-[hhtest] touch ok
+
+07:31:46[Scripting][warning]-[hhtest] touched true
+
+07:31:46[Scripting][warning]-[hhtest] touch ok
+
+07:31:46[Scripting][warning]-[hhtest] touched false
+
+07:31:46[Scripting][warning]-[hhtest] touch ok
+
+07:32:28[Scripting][warning]-[hhtest] touched true
+
+07:32:28[Scripting][warning]-[hhtest] touch ok
+
+07:32:29[Scripting][warning]-[hhtest] touched false
+
+07:32:29[Scripting][warning]-[hhtest] touch ok
+
+07:33:11[Scripting][warning]-[hhtest] touched true
+
+07:33:11[Scripting][warning]-[hhtest] touch ok
+
+07:33:12[Scripting][warning]-[hhtest] touched false
+
+07:33:12[Scripting][warning]-[hhtest] touch ok
+
+07:33:17[Scripting][error]-[test] FAIL ride khepra: seat 1.00, climbed 20.5, flew 35 in 2 s, husk 10 of 20, landed at 0.0, got off at 25, husks after 7 of 60 | umbrath: seat 2.11, climbed 22.9, flew 35 in 2 s, husk 10 of 20, landed at 0.0, got off at 25, husks after 7 of 60 | astraeon: seat 2.16, climbed 23.0, flew 35 in 2 s, husk 11 of 20, landed at 0.0, got off at 25, husks after 0 of 60 | nocthar: seat 2.22, climbed 23.2, flew 35 in 2 s, husk 10 of 20, landed at 0.0, got off at 25, husks after 0 of 60 khepra touch does not mount, khepra a stranger's touch works, umbrath a stranger's touch works, astraeon a stranger's touch works, nocthar a stranger's touch works
+
+07:33:20[Scripting][warning]-[hhtest] walk ok
+
+07:33:23[Scripting][warning]-[hhtest] halt ok
+
+07:33:42[Scripting][warning]-[hhtest] walk ok
+
+07:33:45[Scripting][warning]-[hhtest] halt ok
+
+07:34:01[Scripting][error]-[test] FAIL stride eldroot: seat 1.78, ran 0.0 in 3 s, husk 0 of 20, husks after 6 | skarn: seat 1.73, ran 0.0 in 3 s, husk 0 of 20, husks after 0 eldroot does not run 0.0, skarn does not run 0.0
+
