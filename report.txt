@@ -1,0 +1,10 @@
+errors: 0
+
+warnings: 0
+
+failed steps:
+
+tests:
+[2027-01-01 06:14:46:709 WARN] [Scripting] [test] PASS magic gale_blades:4 updraft:5 wind_step:5 cyclone:5 feather_veil:ok storm_eye:5 
+[2027-01-01 06:15:13:410 WARN] [Scripting] [test] PASS magic rock_shot:5 stone_spikes:5 stoneskin:ok earthquake:5 bulwark:4 titan_fall:5 
+[2027-01-01 06:15:40:160 WARN] [Scripting] [test] PASS magic shadow_orb:5 grasp:5 shade_step:5 soul_drain:5 night_veil:ok black_sun:5 

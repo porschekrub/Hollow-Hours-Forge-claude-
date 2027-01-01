@@ -1,0 +1,10 @@
+06:14:11[Scripting][warning]-[hhtest] driver ready
+
+06:14:15[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":-60,"x":0}
+
+06:14:46[Scripting][warning]-[test] PASS magic gale_blades:4 updraft:5 wind_step:5 cyclone:5 feather_veil:ok storm_eye:5 
+
+06:15:13[Scripting][warning]-[test] PASS magic rock_shot:5 stone_spikes:5 stoneskin:ok earthquake:5 bulwark:4 titan_fall:5 
+
+06:15:40[Scripting][warning]-[test] PASS magic shadow_orb:5 grasp:5 shade_step:5 soul_drain:5 night_veil:ok black_sun:5 
+
