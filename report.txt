@@ -1,0 +1,9 @@
+errors: 0
+
+warnings: 0
+
+failed steps:
+
+tests:
+[2027-01-01 06:23:35:619 WARN] [Scripting] [test] PASS sites castle 11735 blocks 4 chests 10 creatures | wizard 2306 blocks 3 chests 4 creatures | arena 8236 blocks 2 chests 5 creatures | graveyard 30410 blocks 1 chests 6 creatures | nest 4729 blocks 2 chests 5 creatures | titan 5256 blocks 2 chests 5 creatures | airship 3434 blocks 2 chests 6 creatures | windmill 2694 blocks 2 chests 5 creatures | mushrooms 3896 blocks 4 chests 6 creatures | isle 5294 blocks 3 chests 5 creatures | roost 11499 blocks 2 chests 0 creatures | den 3063 blocks 2 chests 3 creatures | boneyard 1517 blocks 2 chests 6 creatures | stormgate 2944 blocks 2 chests 5 creatures 
+[2027-01-01 06:23:46:221 WARN] [Scripting] [test] PASS sky arrived {"z":30.5,"y":101,"x":0.5} ground true biome rw:skylands | 8 islands -1,0:nest -1,1:titan 0,-1:boneyard 0,0:castle 0,1:sun 0,2:mushrooms 1,0:windmill 1,1:graveyard | bridge 19 | after falling y 103 
