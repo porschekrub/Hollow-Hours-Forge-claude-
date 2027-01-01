@@ -35,7 +35,8 @@ def geode_staff(m, b, r):
     for x in (-1, 1):
         for z in (-1, 1): b(x * 2.9, 15, z * 2.9, 2, 4 if x * z > 0 else 2.6, 2, rock)
     b(0, 14, 0, 3, 10, 3, cr); b(0, 24, 0, 1.6, 2, 1.6, cr2); r(1.6, 14.6, .6, 2, 6, 2, cr2, (0, 0, -22)); r(-1.6, 14.6, .8, 2, 5, 2, cr2, (0, 0, 22)); r(0, 14.6, -1.6, 2, 5.4, 2, cr, (22, 0, 0)); r(0, 14.6, 1.8, 1.8, 4, 1.8, cr, (-22, 0, 0))
-    for x, y, z in ((4.6, 21, 0), (-4.4, 19.6, 1), (.6, 27.6, -1)): b(x, y, z, 1.2, 1.2, 1.2, lit("purple", "pink"))
+    m.bone("motes", "w", (0, 21, 0))
+    for x, y, z in ((4.6, 21, 0), (-4.4, 19.6, 1), (.6, 27.6, -1)): m.b("motes", x, y, z, 1.2, 1.2, 1.2, lit("purple", "pink"))
 
 
 @arm
@@ -47,7 +48,7 @@ def grovebreaker(m, b, r):
     b(0, 19, 0, 12.4, 1.6, 8.4, moss); b(-7, 19.6, 0, 3.4, 1.6, 9.6, moss); b(7, 19.6, 0, 3.4, 1.6, 9.6, moss); b(-7.2, 17.6, -2, 3.2, 2, 5.8, moss); b(7.2, 17, 2.2, 3.2, 2.6, 5.4, moss)
     for x in (-3.6, 3.6): b(x, 11.6, 0, 1.4, 9.6, 8.8, WOOD)
     b(0, 20, 0, 3, 2, 3, WOOD); b(0, 14.4, 0, 3, 3, 9, glow)
-    for x, z in ((-5.6, 2), (6.4, -2)): r(x, 21, z, 1, 3, 2, vine, (0, 30, 18)); r(x + 1, 21, z, 1, 2, 2, vine, (0, -20, -24))
+    for i, (x, z) in enumerate(((-5.6, 2), (6.4, -2))): n = m.bone(f"sprout{i}", "w", (x, 21, z)); m.b(n, x, 21, z, 1, 3, 2, vine); m.b(n, x + 1, 21, z, 1, 2, 2, vine)
 
 
 @arm
@@ -101,11 +102,11 @@ def scorpion_glaive(m, b, r):
 @arm
 def sun_disc(m, b, r):
     """a small noon, held by its rim"""
-    ray = Mat("metal", "gold", lift=.16); teal = Mat("metal", "teal", lift=.14); hot = lit("lava", "lava"); C = 8
+    ray = Mat("metal", "gold", lift=.16); teal = Mat("metal", "teal", lift=.14); hot = lit("lava", "lava"); C = 8; m.bone("ring", "w", (0, C, 0))
     for i in range(8): # eight sides, eight rays
         a = i * 45; rad = math.radians(a); x, y = 6.2 * math.sin(rad), C + 6.2 * math.cos(rad)
-        m.r("w", x, y - .9, 0, 5.4, 2.4, 2.2, GOLD, (0, 0, -a), piv=(x, y, 0))
-        x, y = 8.3 * math.sin(rad), C + 8.3 * math.cos(rad); n = m.r("w", x, y - 1, 0, 2.6, 2.6, 1.6, ray, (0, 0, -a), piv=(x, y, 0))
+        m.r("ring", x, y - .9, 0, 5.4, 2.4, 2.2, GOLD, (0, 0, a), piv=(x, y, 0))
+        x, y = 8.3 * math.sin(rad), C + 8.3 * math.cos(rad); n = m.r("ring", x, y - 1, 0, 2.6, 2.6, 1.6, ray, (0, 0, a), piv=(x, y, 0))
         m.b(n, x, y + 1.6, 0, 1.3, 2 if i % 2 else 3, 1.2, ray)
     b(0, C - 4.6, 0, 9.2, 9.2, 1.2, teal); b(0, C - 3, 0, 6, 6, 2.2, GOLD); b(0, C - 2, 0, 4, 4, 3.4, hot)
     for x, y in ((-4, 0), (4, 0), (0, 4), (0, -4)): b(x, C + y - .6, 0, 1.2, 1.2, 2, hot)
@@ -121,8 +122,8 @@ def crown_reaper(m, b, r):
     for x, y, w, h in ((3.6, 19, 4, 4.4), (7, 18.4, 4, 4), (10.2, 17, 3.4, 3.6), (12.8, 14.8, 2.8, 3.4), (14.4, 12.2, 2, 3.2), (15.2, 10, 1.2, 2.6)): b(x, y, 0, w, h, 1.6, blade)
     for x, y, w in ((3.8, 18, 3.6), (7, 17.2, 3.4), (10, 15.8, 2.8), (12.4, 13.8, 2)): b(x, y, 0, w, 1.4, .9, edge)
     b(-3.6, 19.4, 0, 3, 3, 1.6, blade); b(-5.6, 20.4, 0, 1.6, 3, 1.4, blade)
-    b(0, 23, 0, 4.8, 1.4, 4.8, GOLD)
-    for x, z in ((-1.9, -1.9), (1.9, -1.9), (-1.9, 1.9), (1.9, 1.9)): b(x, 24.2, z, 1, 1.8, 1, GOLD)
+    m.bone("crown", "w", (0, 25, 0)); m.b("crown", 0, 24.4, 0, 4.8, 1.4, 4.8, GOLD)
+    for x, z in ((-1.9, -1.9), (1.9, -1.9), (-1.9, 1.9), (1.9, 1.9)): m.b("crown", x, 25.6, z, 1, 1.8, 1, GOLD)
 
 
 @arm
@@ -145,11 +146,12 @@ def dragonmaw_cannon(m, b, r):
     for y in (-7, -1, 5): b(6, y, 0, 8, 2, 8, GOLD)
     b(6, 1.4, 0, 3, 3, 8.4, hot); b(6, -4.6, 0, 3, 3, 8.4, hot)
     b(6, 9, 0, 8.6, 3, 8.6, black); b(6, 11.6, 0, 5, 4, 5.4, hot) # the throat
-    b(2.6, 11.6, 0, 3, 9, 7.6, black); b(1.6, 17, 0, 2.6, 2.6, 6, black); b(9.2, 11.6, 0, 2.4, 7.4, 6.8, black) # jaws
+    m.bone("top", "w", (2.6, 11.6, 0)); m.bone("low", "w", (9.2, 11.6, 0))
+    m.b("top", 2.6, 11.6, 0, 3, 9, 7.6, black); m.b("top", 1.6, 17, 0, 2.6, 2.6, 6, black); m.b("low", 9.2, 11.6, 0, 2.4, 7.4, 6.8, black) # jaws
     for s in (-1, 1):
-        for y in (13, 15.6, 18.2): b(4.6, y, s * 2.9, 1.6, 1.2, 1.2, bone)
-        for y in (14, 16.6): b(7.6, y, s * 2.6, 1.4, 1.2, 1.2, bone)
-        b(1.4, 13, s * 3.6, 1.6, 1.8, 1.4, hot); b(.6, 8, s * 3.6, 2, 4, 2, bone); b(-.6, 5, s * 4.2, 1.6, 3.6, 1.6, bone)
+        for y in (13, 15.6, 18.2): m.b("top", 4.6, y, s * 2.9, 1.6, 1.2, 1.2, bone)
+        for y in (14, 16.6): m.b("low", 7.6, y, s * 2.6, 1.4, 1.2, 1.2, bone)
+        m.b("top", 1.4, 13, s * 3.6, 1.6, 1.8, 1.4, hot); b(.6, 8, s * 3.6, 2, 4, 2, bone); b(-.6, 5, s * 4.2, 1.6, 3.6, 1.6, bone)
     for y in (-6, 0, 7): b(10.4, y, 0, 1.6, 2.6, 2, black)
 
 
@@ -157,11 +159,28 @@ def dragonmaw_cannon(m, b, r):
 def rift_dagger(m, b, r):
     """a splinter of somewhere else"""
     gl = Mat("crystal", "pink", "pink", lift=.16, gi=.5); pale = Mat("crystal", "star", lift=.14); void = Mat("metal", "void", lift=.2); eye = lit("violet", "violet")
-    b(-.9, 2, 0, 2.6, 7, 1.6, pale); b(1.2, 2, 0, 2.2, 9, 1.4, gl); b(-.4, 9, 0, 1.8, 3, 1.6, pale); b(.9, 11, 0, 1.6, 3.4, 1.4, gl); b(.6, 15.4, 0, 1.2, 1.6, 1.2, lit("pink", "pink")) # the tip has already left
-    b(-1, 13, .2, 1, 1, 1, lit("star", "white")); b(0, 2.4, 0, .9, 6, 2.2, eye)
+    b(-.9, 2, 0, 2.6, 7, 1.6, pale); b(1.2, 2, 0, 2.2, 9, 1.4, gl); b(-.4, 9, 0, 1.8, 3, 1.6, pale); b(.9, 11, 0, 1.6, 3.4, 1.4, gl); m.bone("tip", "w", (.6, 15.4, 0)); m.b("tip", .6, 15.4, 0, 1.2, 1.6, 1.2, lit("pink", "pink")) # the tip has already left
+    m.bone("chip", "w", (-1, 13, 0)); m.b("chip", -1, 13, .2, 1, 1, 1, lit("star", "white")); b(0, 2.4, 0, .9, 6, 2.2, eye)
     b(0, .2, 0, 7, 2, 2.4, void); b(-3.6, 1.4, 0, 1.6, 3, 1.8, void); b(3.6, -1, 0, 1.6, 2.6, 1.8, void); b(-4, 4, 0, 1, 1.6, 1.2, pale); b(4, -2.6, 0, 1, 1.8, 1.2, gl)
     b(0, .5, 0, 1.6, 1.6, 3.4, eye); b(0, -4.6, 0, 1.7, 5, 1.7, Mat("cloth", "void", lift=.3)); b(0, -3.2, 0, 2.1, .8, 2.1, void); b(0, -7, 0, 2.6, 2.6, 2.6, lit("pink", "pink"))
 
+
+@arm
+def focus(m, b, r):
+    """the first thing an element gives you: a wand with a caught spark"""
+    pale = Mat("crystal", "star", lift=.16); spark = lit("star", "white")
+    b(0, -7, 0, 1.6, 20, 1.6, Mat("bark", "darkwood", lift=.16)); b(0, -8, 0, 2.2, 2, 2.2, GOLD); b(0, -3, 0, 2.1, 5, 2.1, LEATHER); b(0, 10, 0, 2.6, 1.6, 2.6, GOLD); b(0, 11.4, 0, 4.2, 1.4, 2.2, GOLD)
+    for s in (-1, 1): b(s * 2.9, 12, 0, 1.4, 4.6, 1.8, GOLD); b(s * 2.3, 16.4, 0, 1.4, 1.8, 1.6, GOLD)
+    m.bone("spark", "w", (0, 15, 0)); m.b("spark", 0, 13.4, 0, 2.4, 3.2, 2.4, spark); m.bone("halo", "w", (0, 15, 0))
+    for x, z in ((3.6, 0), (-3.6, 0), (0, 3.6), (0, -3.6)): m.b("halo", x, 14.6, z, 1, 1, 1, pale)
+
+
+# what moves by itself: v.e is the skill's afterglow (1 when it goes off, then down to 0), v.a a turn that runs faster with it
+SW = lambda hz, amp, ph=0: f"math.sin(q.life_time * {hz * 360:g} + {ph}) * {amp}"
+PARTS = dict(focus=dict(spark=dict(position=[0, SW(.5, .5), 0], rotation=[0, "v.a", 0]), halo=dict(rotation=[0, "-v.a * 0.7", SW(.3, 12)])), geode_staff=dict(motes=dict(rotation=[0, "v.a", 0], position=[0, SW(.4, .7), 0], scale=["1 + v.e * 0.6"] * 3)), grovebreaker=dict(sprout0=dict(rotation=[SW(.5, 8), 0, SW(.37, 10, 40) + " + v.e * 30"]), sprout1=dict(rotation=[SW(.45, 8, 90), 0, SW(.41, 10) + " - v.e * 30"])),
+             sun_disc=dict(ring=dict(rotation=[0, 0, "v.a"])), crown_reaper=dict(crown=dict(rotation=[0, "v.a", 0], position=[0, SW(.35, .6) + " + v.e * 2.5", 0])),
+             dragonmaw_cannon=dict(top=dict(rotation=[0, 0, "-(" + SW(.3, 2) + " + 2) - v.e * 26"]), low=dict(rotation=[0, 0, "(" + SW(.3, 2) + " + 2) + v.e * 18"])),
+             rift_dagger=dict(tip=dict(position=[SW(.7, .4), SW(.45, .6, 60) + " + v.e * 6", SW(.6, .4, 130)], rotation=[0, "v.a", 0]), chip=dict(position=[SW(.5, .5, 200) + " - v.e * 3", SW(.6, .7), 0], rotation=["v.a", "v.a * 0.6", 0])))
 
 # how each one sits in the hand: (offset, rotation, size) for other people's eyes and for your own; the grip is the hinge.
 # For your own eyes the numbers are worked out from where it should stand on the screen: right is +x, up is +y, ahead is +z
@@ -172,13 +191,52 @@ def seen(grip, up, edge, size):
     hand = np.array([8.5, 12, 12.]) + moves.ARM @ np.array([-1, -7, 1.])
     return [round(float(x), 2) for x in moves.ARM.T @ (np.array(grip, float) - hand)], [round(x, 1) for x in moves.euler(moves.ARM.T @ np.stack([e, u, np.cross(e, u)], 1))], size
 BLADE = seen((14, 13, 19), (-.3, .84, .46), (-.35, -.4, .85), .8); HEAVY = seen((14, 9, 20), (-.24, .86, .46), (-.8, -.1, .55), .7); POLE = seen((13, 12, 20), (-.3, .84, .46), (-.5, -.3, .8), .72)
-HOLD = dict(grovebreaker=(([0, -1.5, -1], [66, 0, 90], .9), HEAVY), avalanche_maul=(([0, -1.5, -1], [66, 0, 90], .9), HEAVY), cinder_cleaver=(([0, -1.5, -1], [70, 0, 90], .95), seen((14, 12, 19), (-.26, .86, .46), (-.3, -.4, .86), .78)),
+HOLD = dict(focus=(([0, -1.5, -1], [66, 0, 90], .9), seen((13.5, 13.5, 19), (-.28, .86, .44), (-.6, -.2, .75), .85)), grovebreaker=(([0, -1.5, -1], [66, 0, 90], .9), HEAVY), avalanche_maul=(([0, -1.5, -1], [66, 0, 90], .9), HEAVY), cinder_cleaver=(([0, -1.5, -1], [70, 0, 90], .95), seen((14, 12, 19), (-.26, .86, .46), (-.3, -.4, .86), .78)),
             scorpion_glaive=(([0, -1.5, -1], [80, 0, 90], 1), POLE), crown_reaper=(([0, -1.5, -1], [62, 0, 90], .95), seen((13, 10, 21), (-.1, .9, .42), (-.55, -.2, .8), .68)), geode_staff=(([0, -1.5, -1], [64, 0, 90], .95), POLE),
             sun_disc=(([0, -1.5, -1], [74, 0, 90], .9), seen((14, 14, 20), (-.3, .9, .3), (-.75, 0, .6), .8)), dragonmaw_cannon=(([0, 0, -1], [100, 0, 90], .8), seen((15, 17, 22), (-.12, .1, 1), (0, -1, 0), .8)),
             rift_dagger=(([0, -1.5, -1], [72, 0, 90], .9), seen((13.5, 14, 18), (-.3, .8, .5), (-.35, -.4, .85), .9)), frostfang_blades=(([0, -1.5, -1], [72, 0, 90], .95), seen((14, 13, 19), (-.3, .84, .46), (-.75, -.3, .6), .8)))
 def hold(k): return HOLD.get(k, (([0, -1.5, -1], [70, 0, 90], .95), BLADE))
 
 
+def write(only=None):
+    """bake every weapon into the pack: model, picture, hold, inventory icon"""
+    import json, os, subprocess, bedrock as B
+    from PIL import Image
+    os.makedirs(f"{B.RP}/models/entity/rw_arm", exist_ok=True); os.makedirs(f"{B.RP}/textures/entity/rw_arm", exist_ok=True); anims = {}
+    for k, g in ARMS.items():
+        if only and k not in only: continue
+        g(); id = "arm_" + k; r = json.load(open(f"{B.ASSETS}/rigs/{id}.json")); B.texture(id); geo = B.geometry(r); geo["description"]["identifier"] = f"geometry.rw.{id}"; geo["description"].update(visible_bounds_width=6, visible_bounds_height=6)
+        for b in geo["bones"]:
+            b["pivot"][1] += 24
+            for c in b.get("cubes", []): c["origin"][1] += 24
+            b["name"] = "rw_" + b["name"]; 
+            if "parent" in b: b["parent"] = "rw_" + b["parent"]
+        root = geo["bones"][0]; assert "parent" not in root; root["pivot"] = [0, 24, 0]; root["binding"] = "q.item_slot_to_bone_name(c.item_slot)" # the game hangs it in the hand, 24 up
+        json.dump({"format_version": "1.16.0", "minecraft:geometry": [geo]}, open(f"{B.RP}/models/entity/rw_arm/{k}.geo.json", "w"), separators=(",", ":"))
+        os.replace(f"{B.RP}/textures/entity/rw/{id}.png", f"{B.RP}/textures/entity/rw_arm/{k}.png"); im = Image.open(f"{B.RP}/textures/entity/rw_arm/{k}.png").convert("RGBA"); full = im.copy(); full.putalpha(im.getchannel("A").point(lambda a: 255 if a else 0)); full.save(f"{B.RP}/textures/entity/rw_arm/{k}_plain.png", optimize=True) # the enchanted look cuts holes where light is stored
+        far, own = hold(k); pick = lambda i: [f"c.is_first_person ? {a} : {b}" for a, b in zip(own[i], far[i])]; bones = {root["name"]: {"position": pick(0), "rotation": pick(1), "scale": f"c.is_first_person ? {own[2]} : {far[2]}"}}
+        for n, t in PARTS.get(k, {}).items(): bones["rw_" + n] = t
+        anims[f"animation.rw.arm.{k}"] = {"loop": True, "bones": bones}
+    if not only: json.dump({"format_version": "1.10.0", "animations": anims}, open(f"{B.RP}/animations/rw_arms.animation.json", "w"), separators=(",", ":"))
+def attachable(k): return {"format_version": "1.10.0", "minecraft:attachable": {"description": {"identifier": f"rw:{k}", "materials": {"default": "entity_emissive_alpha", "enchanted": "entity_alphatest_glint"}, "textures": {"default": f"textures/entity/rw_arm/{k}", "plain": f"textures/entity/rw_arm/{k}_plain", "enchanted": "textures/misc/enchanted_item_glint"},
+    "geometry": {"default": f"geometry.rw.arm_{k}"}, "animations": {"hold": f"animation.rw.arm.{k}"}, "scripts": {"pre_animation": ["v.e = q.cooldown_time('slot.weapon.mainhand') > 0 ? math.pow(math.clamp(q.cooldown_time_remaining('slot.weapon.mainhand') / q.cooldown_time('slot.weapon.mainhand'), 0, 1), 2) : 0;", "v.a = math.mod((v.a ?? 0) + q.delta_time * (40 + 900 * v.e), 360);"], "animate": ["hold"]}, "render_controllers": ["controller.render.rw_arm"]}}}
+RENDER = {"format_version": "1.8.0", "render_controllers": {"controller.render.rw_arm": {"geometry": "Geometry.default", "materials": [{"*": "variable.is_enchanted ? Material.enchanted : Material.default"}], "textures": ["variable.is_enchanted ? Texture.plain : Texture.default", "Texture.enchanted"]}}}
+def icons(out):
+    """pictures for the inventory, taken from the models"""
+    import json, math, os, subprocess, bedrock as B
+    from PIL import Image
+    os.makedirs("/tmp/armic", exist_ok=True)
+    def shot(k, mid, size):
+        subprocess.run(["bash", "/tmp/bp2.sh", "/tmp/armic", "64", f"armicon:{24 - mid:.2f}:{size:.3f}:14", k], env={**os.environ, "RPX": "/tmp/armrp"}, stdout=subprocess.DEVNULL); return Image.open(f"/tmp/armic/{k}.png")
+    os.makedirs("/tmp/armrp/models/entity", exist_ok=True); os.makedirs("/tmp/armrp/textures/entity", exist_ok=True)
+    for a, b in (("models/entity/rw", "models/entity/rw_arm"), ("textures/entity/rw", "textures/entity/rw_arm")):
+        if os.path.islink(f"/tmp/armrp/{a}"): os.unlink(f"/tmp/armrp/{a}")
+        os.symlink(f"{os.path.abspath(B.RP)}/{b}", f"/tmp/armrp/{a}")
+    for k in ARMS:
+        ys = [y for b in json.load(open(f"{B.RP}/models/entity/rw_arm/{k}.geo.json"))["minecraft:geometry"][0]["bones"] for c in b.get("cubes", []) for y in (c["origin"][1], c["origin"][1] + c["size"][1])]; mid = (min(ys) + max(ys)) / 2; size = (max(ys) - min(ys)) / 9
+        for _ in range(3): bb = shot(k, mid, size).getbbox(); size *= max(bb[2] - bb[0], bb[3] - bb[1]) / 58
+        im = shot(k, mid, size); bb = im.getbbox(); c = im.crop(bb); o = Image.new("RGBA", (64, 64)); o.paste(c, ((64 - c.width) // 2, (64 - c.height) // 2)); o.save(f"{out}/{k}.png", optimize=True)
+
 if __name__ == "__main__":
-    for g in ARMS.values(): g()
+    write()
     print("arms", len(ARMS))

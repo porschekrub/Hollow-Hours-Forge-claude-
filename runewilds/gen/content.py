@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from spec import S, MOBS, BOSSES, EGGS
-import icons
+import icons, arms
 BP, RP = f"{HERE}/../addon/BP", f"{HERE}/../addon/RP"
 def w(p, o):
     os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(o, open(p, "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
@@ -22,13 +22,10 @@ for id, (dmg, dur, cd) in W.items():
     r = next((k for k in REALMS if id in {"gloam": "briarfang grovebreaker", "frost": "frostfang_blades avalanche_maul", "sun": "scorpion_glaive sun_disc", "deep": "geode_staff crown_reaper", "ember": "cinder_cleaver dragonmaw_cannon"}[k]), "star")
     item(id, {"minecraft:max_stack_size": 1, "minecraft:hand_equipped": True, "minecraft:damage": dmg, "minecraft:durability": {"max_durability": dur}, "minecraft:enchantable": {"slot": "sword", "value": 18}, "minecraft:cooldown": {"category": "rw_" + id, "duration": cd}, "minecraft:can_destroy_in_creative": False,
               "minecraft:repairable": {"repair_items": [{"items": [f"rw:essence_{r}"], "repair_amount": 180}]}, "minecraft:rarity": "epic" if id == "starfall" else "rare", "minecraft:tags": {"tags": ["minecraft:is_sword"]}, **({"minecraft:fire_resistant": {}} if 0 else {}), **use}, "equipment")
-    im = Image.open(f"{RP}/textures/items/rw/{id}.png")
-    w(f"{RP}/attachables/{id}.json", {"format_version": "1.10.0", "minecraft:attachable": {"description": {"identifier": f"rw:{id}", "materials": {"default": "entity_alphatest", "enchanted": "entity_alphatest_glint"}, "textures": {"default": f"textures/items/rw/{id}", "enchanted": "textures/misc/enchanted_item_glint"},
-        "geometry": {"default": "geometry.rw.held"}, "animations": {"hold": "animation.rw.held"}, "scripts": {"animate": ["hold"]}, "render_controllers": ["controller.render.item_default"]}}})
-w(f"{RP}/models/entity/rw_held.geo.json", {"format_version": "1.16.0", "minecraft:geometry": [{"description": {"identifier": "geometry.rw.held", "texture_width": 16, "texture_height": 16, "visible_bounds_width": 4, "visible_bounds_height": 4, "visible_bounds_offset": [0, 1, 0]},
-    "bones": [{"name": "rightitem", "pivot": [0, 0, 0], "texture_meshes": [{"texture": "default", "position": [0, 0, 0], "local_pivot": [8, 0, 8]}]}]}]})
-fp = lambda a, b: f"c.is_first_person ? {a} : {b}"
-w(f"{RP}/animations/rw_held.animation.json", {"format_version": "1.10.0", "animations": {"animation.rw.held": {"loop": True, "bones": {"rightitem": {"position": [fp(-6, 1), fp(0, -1), fp(-1, -6)], "rotation": [fp(45, 15), fp(-15, 0), fp(30, -165)], "scale": [fp(1, .62)] * 3}}}}})
+    w(f"{RP}/attachables/{id}.json", arms.attachable(id))
+w(f"{RP}/attachables/focus.json", arms.attachable("focus")); arms.write(); w(f"{RP}/render_controllers/rw_arm.json", arms.RENDER)
+for old in ("models/entity/rw_held.geo.json", "animations/rw_held.animation.json"):
+    if os.path.exists(f"{RP}/{old}"): os.remove(f"{RP}/{old}")
 for r in REALMS + ["star"]:
     item(f"essence_{r}", {}); item(f"sigil_{r}", {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "rare"})
     if r != "star": item(f"heart_{r}", {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "epic"})
@@ -190,24 +187,12 @@ particle("trail", (0, 0), 2, "math.random(0.25, 0.5)", f"(0.1 + variable.k * 0.1
 particle("wisp", (0, 0), 3, "math.random(0.6, 1.3)", f"(0.07 + v.particle_random_1 * 0.08) * (1 - {T})", sph("0.3 * variable.k"), .3, (0, 1.6, 0), 1)
 particle("flame", (0, 0), 14, "math.random(0.45, 0.75)", f"0.16 + ({T}) * 0.95 * (0.7 + v.particle_random_1 * 0.5)", {"minecraft:emitter_shape_point": {"direction": ["variable.dx + math.random(-0.24, 0.24)", "variable.dy + math.random(-0.13, 0.13)", "variable.dz + math.random(-0.24, 0.24)"]}}, "math.random(11, 18)", (0, 1.5, 0), .9, fade=f"0.8 * (1 - {T})")
 
-# ---- the player's body joins in when a weapon skill is used (only seen from outside, so the first-person hand stays as it is)
-g = "(1 - (variable.is_first_person ?? 0))"
-def anim(length, bones): return {"animation_length": length, "bones": {b: {ch: {str(t): [f"({x}) * {g}" if x else 0 for x in v] for t, v in keys.items()} for ch, keys in chs.items()} for b, chs in bones.items()}}
-def ease(keys, n=5):
-    """fill in between keys with a smooth curve"""
-    ts = sorted(keys); out = {}
-    for a, b in zip(ts, ts[1:]):
-        for i in range(n): k = i / n; s = k * k * (3 - 2 * k); out[round(a + (b - a) * k, 3)] = [round(p + (q - p) * s, 2) for p, q in zip(keys[a], keys[b])]
-    out[ts[-1]] = keys[ts[-1]]; return out
-Z = [0, 0, 0]
-w(f"{RP}/animations/rw_player.animation.json", {"format_version": "1.10.0", "animations": {
-    "animation.rw.use_slash": anim(.5, {"rightArm": {"rotation": ease({0: Z, .1: [-95, 45, 30], .22: [-55, -70, -20], .5: Z})}, "leftArm": {"rotation": ease({0: Z, .1: [20, 0, -25], .24: [-30, 0, -10], .5: Z})}, "body": {"rotation": ease({0: Z, .1: [0, 28, 0], .22: [8, -34, 0], .5: Z})}}),
-    "animation.rw.use_slam": anim(.75, {"rightArm": {"rotation": ease({0: Z, .22: [-170, 12, 0], .36: [-35, -14, 0], .75: Z})}, "leftArm": {"rotation": ease({0: Z, .22: [-165, -12, 0], .36: [-32, 22, 0], .75: Z})}, "body": {"rotation": ease({0: Z, .22: [-14, 0, 0], .36: [26, 0, 0], .75: Z})}}),
-    "animation.rw.use_spin": anim(.6, {"root": {"rotation": ease({0: Z, .1: [0, 25, 0], .5: [0, -360, 0], .6: [0, -360, 0]}, 8)}, "rightArm": {"rotation": ease({0: Z, .1: [-20, 0, 80], .48: [-20, 0, 85], .6: Z})}, "leftArm": {"rotation": ease({0: Z, .1: [-20, 0, -80], .48: [-20, 0, -85], .6: Z})}}),
-    "animation.rw.use_cast": anim(.7, {"rightArm": {"rotation": ease({0: Z, .12: [-60, -25, 0], .22: [-108, 4, 0], .5: [-98, 0, 0], .7: Z})}, "leftArm": {"rotation": ease({0: Z, .22: [-45, 25, 0], .5: [-40, 22, 0], .7: Z})}, "body": {"rotation": ease({0: Z, .12: [-6, 14, 0], .22: [5, -8, 0], .7: Z})}}),
-    "animation.rw.use_roll": anim(.45, {"root": {"rotation": ease({0: Z, .14: [18, 0, 0], .32: [10, 0, 0], .45: Z}), "position": ease({0: Z, .14: [0, -3, 0], .45: Z})}, "rightArm": {"rotation": ease({0: Z, .12: [45, 0, 25], .45: Z})}, "leftArm": {"rotation": ease({0: Z, .12: [45, 0, -25], .45: Z})}})}})
+# ---- swings, skills and spells on the player (moves.py)
+import moves
+w(f"{RP}/animations/rw_player.animation.json", {"format_version": "1.10.0", "animations": moves.animations()})
 
 # ---- portraits (spawn eggs + the journal) and icons
+if "--icons" in sys.argv: arms.icons(f"{RP}/textures/items/rw")
 if "--icons" in sys.argv: subprocess.run(["/home/claude/bp.sh", "/tmp/eggs", "64", "icons", *MOBS, *BOSSES])
 if os.path.isdir("/tmp/eggs"):
     for id in MOBS + BOSSES:

@@ -366,6 +366,10 @@ function lie(m) {
   if (--m.fallen <= 0) vanish(m);
 }
 export function vanish(m) { mobs.delete(m.e.id); fx(m.dim, "burst", V.up(pos(m), 0.6), m.d.realm, 5); sfx(m.dim, "random.fizz", pos(m), 0.7, 1.2); quiet(() => m.e.remove()); }
+/** whoever hits it last has killed it. The blow that kills is never reported as harm, so every hit says it here as well */
+export const blame = (e, p) => { const m = mobs.get(quiet(() => e.id)); if (m && !m.pet && ok(p)) m.killer = p; };
+world.afterEvents.entityHitEntity.subscribe((ev) => { const p = ev.damagingEntity; if (ok(p) && p.typeId === "minecraft:player") blame(ev.hitEntity, p); });
+world.afterEvents.projectileHitEntity.subscribe((ev) => { const p = ev.source, e = quiet(() => ev.getEntityHit().entity); if (e && ok(p) && p.typeId === "minecraft:player") blame(e, p); });
 // ---- death: the body plays its own ending, then leaves loot
 export function die(m) {
   if (m.pet) { hooks.faint?.(m); return; }
