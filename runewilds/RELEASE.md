@@ -1,4 +1,26 @@
-# Runewilds 1.8.0 (Minecraft Bedrock)
+# Runewilds 1.9.0 (Minecraft Bedrock)
+
+**ใหม่ใน 1.9.0: ดันเจี้ยน และมังกรตัวใหญ่**
+- **มังกรทุกตัวใหญ่ขึ้นและยังขี่ได้** ครบทุกธาตุ ดิน Terravok, น้ำ Pelagyr, ลม Tempesta กับ Aurelwyn, ไฟ Ignarok, ความมืด Nyxoth รวมถึง Hrimvald, Vythra และ Ossuron มังกรที่เลี้ยงโตแล้วสูงกว่าเดิมเกินสองเท่า ตัวที่มีอยู่แล้วใหญ่ขึ้นเอง มังกรป่าก็ตัวใหญ่ขึ้นด้วย กล้องมุมมองที่สามถอยออกให้ตอนขี่
+- **Rune Gate** ประตูหินที่โผล่ขึ้นจากพื้นใกล้ๆ เป็นบางครั้ง เฉลี่ยประมาณครึ่งชั่วโมงต่อหนึ่งบาน มองหาลำแสง อยู่ได้ 12 นาทีแล้วจมกลับลงไป
+- **หอคอยหลังประตู** อยู่ในมิติของตัวเอง สร้างใหม่ทุกครั้งที่เข้า มี 6 ธีม สูง 4, 6 หรือ 7 ชั้นตามเลเวลของเรา เพื่อนเดินตามเข้าไปได้
+- **แต่ละชั้นไม่เหมือนกัน** ห้องสู้เป็นเวฟ ห้องแชมเปี้ยน ห้องกระโดดข้ามพื้นกระจกที่หายได้ เขาวงกตหารูน ห้องจำลำดับแสง และห้องพัก เคลียร์แล้วลูกกรงที่บันไดจะหลุด
+- **ยอดหอคอย** มีบอสหรือมังกรรออยู่ ชนะแล้วได้ของจากบอสกับกล่องอีกสูงสุด 3 กล่อง
+- ตายในหอคอยของไม่หาย ออกได้ที่วงแสงในชั้นแรก ห้องพัก และยอดหอคอย
+
+เวอร์ชันนี้เช็คแค่ว่าโหลดได้และหอคอยทำงานบนเซิร์ฟเวอร์ ยังไม่ได้ลองในเกมจริง ติดตั้งทับของเดิมได้เลย ต้องใช้ Minecraft รุ่นล่าสุด อยากลองเลยไม่ต้องรอ พิมพ์ `/summon rw:gate`
+
+**New in 1.9.0: dungeons, and big dragons**
+- **Every dragon is bigger, and still carries you**: earth, water, wind, fire, the dark and the rest. Grown ones stand more than twice as tall as before, the ones you already have included. Wild ones are larger too. The third-person camera moves back while you ride.
+- **Rune Gates** rise out of the ground near you now and then, about one in half an hour. Look for the pillar of light. A gate stays for twelve minutes.
+- **The tower behind it** stands in a dimension of its own and is built anew for every visit. Six themes, and 4, 6 or 7 floors by your level. Friends can follow you in.
+- **Every floor is different**: waves, champions, jumps over glass that does not stay, a maze with a rune to find, lights to repeat, and a place to rest. When a floor is done, the bars to the stairs fall.
+- **At the top** a boss or a dragon is waiting. It drops its usual treasure, and up to three chests appear.
+- You keep your things if you fall in there. Rings of light on the first floor, the resting floor and the top lead home.
+
+This version was only checked on a server, not in the game. It installs over the older versions and needs an up-to-date Minecraft. To try a tower at once, type `/summon rw:gate`.
+
+---
 
 **ใหม่ใน 1.8.0: มังกรธาตุ 4 ตัว**
 - **Hrimvald ธาตุน้ำแข็ง** ไวเวิร์นที่มีธารน้ำแข็งบนหลัง พ่นไอเย็นและกระทืบน้ำแข็งแตกเป็น 6 เส้น เรียกด้วย Frozen Horn
@@ -6,8 +28,6 @@
 - **Pelagyr ธาตุน้ำ** มังกรทะเลว่ายกลางอากาศ พ่นน้ำ ปล่อยฟองตามตัว และคลื่นเป็นวง เรียกด้วย Tide Shell
 - **Nyxoth ธาตุความมืด** มีสุริยุปราคาอยู่หลังหัว ดูดเราเข้าไปแล้วระเบิด เรียกด้วย Eclipse Disc
 - มีหลอดเลือด 4 ถึง 5 หลอด ฆ่าแล้วทิ้งไข่ให้ฟักและเลี้ยงเหมือนมังกรตัวอื่น โตแล้วขี่ได้ Terravok วิ่งกับกระโดด อีก 3 ตัวบินได้ ตอนขี่พ่นพลังธาตุของตัวเอง
-
-เวอร์ชันนี้เช็คแค่ว่าโหลดได้ ยังไม่ได้ลองในเกมจริง ติดตั้งทับของเดิมได้เลย ต้องใช้ Minecraft รุ่นล่าสุด
 
 **New in 1.8.0: four elemental dragons**
 - **Hrimvald, ice**: a wyvern with a glacier on its back. Call it with a Frozen Horn.

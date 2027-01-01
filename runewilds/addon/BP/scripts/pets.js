@@ -91,7 +91,7 @@ export function call(p, id, spot) {
   let r = roster(p); if (r.ids[id] === undefined) return;
   const wait = r.ids[id] - now(); if (wait > 0 && wait <= REST) { bar(p, mix(name(id), " ", tr("rw.pet.rest", [String(Math.ceil(wait / 20))]))); return; }
   home(p, true); r = roster(p);
-  const dim = p.dimension, f = V.yaw(p.getRotation().y); let at = spot ?? V.add(p.location, V.mul(f, 3)); const g = ground(dim, at, 3, 8); if (g === undefined) at = { ...p.location }; else at.y = g; if (DATA[id].hover) at.y += 0.6;
+  const dim = p.dimension, f = V.yaw(p.getRotation().y); let at = spot ?? V.add(p.location, V.mul(f, DATA[id].egg && r.age[id] === undefined ? 5 : 3)); const g = ground(dim, at, 3, 8); if (g === undefined) at = { ...p.location }; else at.y = g; if (DATA[id].hover) at.y += 0.6;
   let e; try { e = dim.spawnEntity("rw:pet_" + id, at); } catch { bar(p, tr("rw.pet.nowhere")); return; }
   e.setDynamicProperty("rw:owner", p.id); e.addTag("rwp" + p.id); quiet(() => e.getComponent("minecraft:tameable")?.tame(p)); quiet(() => e.triggerEvent("rw:tamed"));
   const m = body(e, p, id); quiet(() => e.setRotation({ x: 0, y: p.getRotation().y }));
@@ -137,7 +137,7 @@ system.runInterval(() => {
   for (const [id, m] of pets) {
     if (!ok(m.e)) { if ((m.lost = (m.lost ?? 0) + 1) > 2) { pets.delete(id); mobs.delete(id); if (ok(m.owner)) { const r = roster(m.owner); if (r.out === m.id) { keepAge(m); call(m.owner, m.id); } } } continue; } // its chunk went to sleep: it comes to you
     m.lost = 0; const p = m.owner; if (!ok(p)) { gone(m); continue; } if (m.rider) continue;
-    if (p.dimension.id !== m.e.dimension.id || V.dist(p.location, m.e.location) > 26) { const a = V.add(p.location, V.mul(V.yaw(p.getRotation().y), -2)), g = ground(p.dimension, a, 3, 6); quiet(() => m.e.teleport({ x: a.x, y: (g ?? p.location.y) + m.d.hover, z: a.z }, { dimension: p.dimension })); m.dim = p.dimension; m.tgt = undefined; m.want = undefined; }
+    if (p.dimension.id !== m.e.dimension.id || V.dist(p.location, m.e.location) > 26) { const a = V.add(p.location, V.mul(V.yaw(p.getRotation().y), m.young ? -2 : -1.4 - m.d.w * 0.6)), g = ground(p.dimension, a, 3, 6); quiet(() => m.e.teleport({ x: a.x, y: (g ?? p.location.y) + m.d.hover, z: a.z }, { dimension: p.dimension })); m.dim = p.dimension; m.tgt = undefined; m.want = undefined; }
     if (m.young) { grow(m, 1); if (m.young && Math.floor(m.grown) % 10 === 0) keepAge(m); }
     const h = m.e.getComponent("minecraft:health"); if (h && !m.tgt && h.currentValue < h.effectiveMax) quiet(() => h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + 2)));
   }

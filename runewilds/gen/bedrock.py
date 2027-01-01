@@ -294,9 +294,11 @@ def pets():
 FOOD = [m + c for m in ("beef", "porkchop", "chicken", "mutton", "rabbit", "cod", "salmon") for c in ("", "_c")]
 
 
-RIDE = 1.7  # how much larger a dragon stands while it carries someone
+RIDE = 1.7  # how much larger a bound boss stands while it carries someone
+RIDE_D = 1.25  # dragons are big to begin with
+swell = lambda id: RIDE_D if id in EGGS else RIDE
 BACK = dict(hrimvald=(44, 4), terravok=(40, -9), pelagyr=(39, 4), nyxoth=(43, 3), silkhara=(41, 24), morvane=(52, 6), brasshorn=(56, 2), nocthar=(56, 7), eldroot=(57, 9), skarn=(53, 1), khepra=(35, -1), umbrath=(54, 7), astraeon=(55, 7), vythra=(32, 5), ossuron=(35, 3), tempesta=(37, 0), aurelwyn=(36, 3), ignarok=(40, 2))  # where the rider sits, on the model: height, and how far behind the shoulders
-SEAT = lambda id, k: [0, round(BACK[id][0] / 16 * k * RIDE - .24, 2), round(-BACK[id][1] / 16 * k * RIDE, 2)]
+SEAT = lambda id, k: [0, round(BACK[id][0] / 16 * k * swell(id) - .24, 2), round(-BACK[id][1] / 16 * k * swell(id), 2)]
 
 
 def riding(id):
@@ -316,7 +318,7 @@ def riding(id):
 
 
 TOUCH = dict(on_interact=dict(filters=dict(all_of=[dict(test="is_family", subject="other", value="player"), dict(test="is_owner", subject="other", value=True), dict(test="is_sneak_held", subject="other", operator="!=", value=True), dict(test="has_equipment", domain="hand", subject="other", operator="!=", value="rw:bond_flute")]), event="rw:up", target="self"), swing=False, interact_text="action.interact.ride.horse", cooldown=.5)
-SADDLE = lambda id, k: {"minecraft:rideable": dict(seat_count=1, family_types=["player"], interact_text="action.interact.ride.horse", seats=[dict(position=SEAT(id, k))]), "minecraft:is_saddled": {}, "minecraft:behavior.player_ride_tamed": dict(priority=0), "minecraft:interact": dict(interactions=[TOUCH])}
+SADDLE = lambda id, k: {"minecraft:rideable": dict(seat_count=1, family_types=["player"], interact_text="action.interact.ride.horse", seats=[dict(position=SEAT(id, k), **(dict(third_person_camera_radius=11) if id in EGGS else {}))]), "minecraft:is_saddled": {}, "minecraft:behavior.player_ride_tamed": dict(priority=0), "minecraft:interact": dict(interactions=[TOUCH])}
 
 
 def bound(id, k, d, C, G, walk):
@@ -336,18 +338,18 @@ def bound(id, k, d, C, G, walk):
 
 def young(id, k, d, C, G, walk):
     """raised from an egg: small, big-headed and harmless until it is grown. rw:grow runs from 0 to 10 and the body follows it smoothly"""
-    sc = d["scripts"]; sc["scale"] = "v.g"; sc["initialize"] = sc["initialize"] + ["v.g = 0;"]; sc["pre_animation"] = sc["pre_animation"] + [f"v.gt = {f(k)} * (0.44 + 0.056 * q.property('rw:grow'));", "v.g = v.g < 0.01 ? v.gt : v.g + (v.gt - v.g) * math.min(1, v.d * 2);"]
+    sc = d["scripts"]; sc["scale"] = "v.g"; sc["initialize"] = sc["initialize"] + ["v.g = 0;"]; sc["pre_animation"] = sc["pre_animation"] + [f"v.gt = {f(k)} * (0.22 + 0.078 * q.property('rw:grow'));", "v.g = v.g < 0.01 ? v.gt : v.g + (v.gt - v.g) * math.min(1, v.d * 2);"]
     heads = [b["name"] for b in json.load(open(f"{RP}/models/entity/rw/{id}.geo.json"))["minecraft:geometry"][0]["bones"] if b["name"] in ("head", "h0", "h1", "h2")]
     w(f"{RP}/animations/rw/young_{id}.animation.json", {"format_version": "1.8.0", "animations": {f"animation.rw.{id}.young": dict(loop=True, bones={b: dict(scale="1.42 - 0.042 * q.property('rw:grow')") for b in heads})}})
     d["animations"]["young"] = f"animation.rw.{id}.young"; sc["animate"] = sc["animate"] + ["young"]
-    sc["initialize"] += ["v.r = 0;", "v.air = 0;", "v.rf = 0;"]; sc["pre_animation"] = ["v.r = v.r + (q.has_rider - v.r) * math.min(1, q.delta_time * 3);", "v.air = v.air + (q.has_rider * (1 - q.is_on_ground) - v.air) * math.min(1, q.delta_time * 4);", "v.rf = math.mod(v.rf + math.min(q.delta_time, 0.05) * 270 * (1 + math.clamp(q.vertical_speed * 0.12, -0.6, 0.7)), 36000);"] + [x.replace("0.056 * q.property('rw:grow'))", f"0.056 * q.property('rw:grow')) * (1 + {f(RIDE - 1)} * v.r)") for x in sc["pre_animation"]]; i = next(i for i, x in enumerate(sc["pre_animation"]) if x.startswith("v.amt = ")); sc["pre_animation"].insert(i + 1, "v.amt = v.amt * (1 - v.air);")
+    sc["initialize"] += ["v.r = 0;", "v.air = 0;", "v.rf = 0;"]; sc["pre_animation"] = ["v.r = v.r + (q.has_rider - v.r) * math.min(1, q.delta_time * 3);", "v.air = v.air + (q.has_rider * (1 - q.is_on_ground) - v.air) * math.min(1, q.delta_time * 4);", "v.rf = math.mod(v.rf + math.min(q.delta_time, 0.05) * 270 * (1 + math.clamp(q.vertical_speed * 0.12, -0.6, 0.7)), 36000);"] + [x.replace("0.078 * q.property('rw:grow'))", f"0.078 * q.property('rw:grow')) * (1 + {f(RIDE_D - 1)} * v.r)") for x in sc["pre_animation"]]; i = next(i for i, x in enumerate(sc["pre_animation"]) if x.startswith("v.amt = ")); sc["pre_animation"].insert(i + 1, "v.amt = v.amt * (1 - v.air);")
     P = f"{RP}/animations/rw/young_{id}.animation.json"; a = json.load(open(P)); a["animations"][f"animation.rw.{id}.ride"] = riding(id); w(P, a); d["animations"]["ride"] = f"animation.rw.{id}.ride"; sc["animate"] = sc["animate"] + ["ride"]
     if walk: G["rw:ground"] = {"minecraft:physics": dict(has_gravity=True, has_collision=True)}
     G["rw:saddle"] = SADDLE(id, k)
     G["rw:aloft"] = {"minecraft:physics": dict(has_gravity=False, has_collision=True)} if walk else {}
     box = lambda q: dict(width=round(S[id]["w"] * k * q, 2), height=round(S[id]["h"] * k * q, 2)); G["rw:big"] = {"minecraft:collision_box": box(1)}
     held = dict(any_of=[dict(test="has_equipment", domain="hand", subject="other", value=("cooked_" + m[:-2]) if m.endswith("_c") else m) for m in FOOD])
-    G["rw:baby"] = {"minecraft:collision_box": box(.55), "minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)]), **({"minecraft:behavior.float": dict(priority=0), "minecraft:behavior.random_stroll": dict(priority=6, speed_multiplier=.7, interval=80), "minecraft:behavior.look_at_player": dict(priority=7, look_distance=8, probability=.1)} if walk else {}),
+    G["rw:baby"] = {"minecraft:collision_box": box(.32), "minecraft:damage_sensor": dict(triggers=[dict(cause="all", deals_damage=False)]), **({"minecraft:behavior.float": dict(priority=0), "minecraft:behavior.random_stroll": dict(priority=6, speed_multiplier=.7, interval=80), "minecraft:behavior.look_at_player": dict(priority=7, look_distance=8, probability=.1)} if walk else {}),
                     "minecraft:interact": dict(interactions=[dict(on_interact=dict(filters=dict(all_of=[dict(test="is_family", subject="other", value="player"), held]), event="rw:fed", target="self"), use_item=True, swing=True, play_sounds="eat", interact_text="action.interact.feed", cooldown=.5)])}
 
 
@@ -387,7 +389,7 @@ def tame():
         w(f"{RP}/entity/rw/pet_{id}.entity.json", c)
         [G.pop(b) for b in list(G) if b.startswith("rw:bar")]; [e["events"].pop(b) for b in list(e["events"]) if b.startswith("rw:bar") or b == "rw:fatal"]; G["rw:move"] = {"minecraft:movement": C["minecraft:movement"]}; G["rw:mortal"] = {"minecraft:damage_sensor": C["minecraft:damage_sensor"]}
         G["rw:brain"] = {**({"minecraft:behavior.float": dict(priority=0)} if walk else {}), "minecraft:behavior.nearest_attackable_target": dict(priority=2, must_see=True, reselect_targets=True, within_radius=16, entity_types=foes)}
-        G["rw:mine"] = {"minecraft:is_tamed": {}, **({"minecraft:behavior.follow_owner": dict(priority=4, speed_multiplier=1.25, start_distance=7, stop_distance=3)} if walk else {})}
+        G["rw:mine"] = {"minecraft:is_tamed": {}, **({"minecraft:behavior.follow_owner": dict(priority=4, speed_multiplier=1.25, start_distance=11 if id in EGGS else 7, stop_distance=6 if id in EGGS else 3)} if walk else {})}
         if walk: G["rw:chase"]["minecraft:behavior.random_stroll"] = dict(priority=6, speed_multiplier=.6, interval=160)
         E = e["events"]; E["minecraft:entity_spawned"] = dict(add=dict(component_groups=["rw:brain", "rw:chase"])); E["rw:tamed"] = dict(add=dict(component_groups=["rw:mine"])); E["rw:dying"] = dict(remove=dict(component_groups=["rw:mortal"]), add=dict(component_groups=["rw:shield"]))
         if id in EGGS:

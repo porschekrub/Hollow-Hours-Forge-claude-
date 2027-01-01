@@ -22,7 +22,7 @@ const PAL = {
   gloam: { wall: ["mossy_stone_bricks", "stone_bricks", "mossy_cobblestone"], floor: "polished_andesite", mark: "moss_block", trim: "stripped_dark_oak_log", light: "verdant_froglight", glass: "green_stained_glass", steps: "mossy_stone_brick_stairs", pit: "moss_block", hang: "lantern" },
   frost: { wall: ["packed_ice", "stone_bricks", "snow"], floor: "smooth_quartz", mark: "dark_prismarine", trim: "quartz_pillar", light: "sea_lantern", glass: "light_blue_stained_glass", steps: "quartz_stairs", pit: "blue_ice", hang: "soul_lantern" },
   sun: { wall: ["cut_sandstone", "smooth_sandstone", "sandstone"], floor: "smooth_sandstone", mark: "cut_copper", trim: "chiseled_sandstone", light: "ochre_froglight", glass: "yellow_stained_glass", steps: "smooth_sandstone_stairs", pit: "red_sandstone", hang: "lantern" },
-  deep: { wall: ["deepslate_bricks", "deepslate_tiles", "cracked_deepslate_bricks"], floor: "polished_deepslate", mark: "sculk", trim: "chiseled_deepslate", light: "pearlescent_froglight", glass: "purple_stained_glass", steps: "deepslate_brick_stairs", pit: "amethyst_block", hang: "soul_lantern" },
+  deep: { wall: ["deepslate_bricks", "deepslate_tiles", "cracked_deepslate_bricks"], floor: "deepslate_tiles", mark: "amethyst_block", trim: "polished_deepslate", light: "pearlescent_froglight", glass: "purple_stained_glass", steps: "deepslate_brick_stairs", pit: "amethyst_block", hang: "soul_lantern" },
   ember: { wall: ["polished_blackstone_bricks", "basalt", "smooth_basalt"], floor: "polished_blackstone", mark: "gilded_blackstone", trim: "chiseled_polished_blackstone", light: "shroomlight", glass: "red_stained_glass", steps: "polished_blackstone_brick_stairs", pit: "magma", hang: "lantern" },
   star: { wall: ["purpur_block", "end_bricks", "purpur_block"], floor: "end_bricks", mark: "amethyst_block", trim: "quartz_bricks", light: "pearlescent_froglight", glass: "magenta_stained_glass", steps: "purpur_stairs", pit: "amethyst_block", hang: "soul_lantern" },
 };
@@ -52,6 +52,10 @@ function* shell(c, k, pal, type) {
     }
     yield;
   }
+  // outside: a ledge round every floor, heavier corners with a light in them. inside: half columns along the walls
+  for (let i = -R - 1; i <= R + 1; i++) for (const [x, z] of [[i, -R - 1], [i, R + 1], [-R - 1, i], [R + 1, i]]) c.put(x, Y, z, pal.trim);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) for (let y = 1; y < HIGH; y++) { c.put(x * (R + 1), Y + y, z * (R + 1), y === 5 ? pal.light : pal.wall[0]); c.put(x * (R + 1), Y + y, z * R, pal.wall[1]); c.put(x * R, Y + y, z * (R + 1), pal.wall[1]); } yield;
+  if (type !== "maze" && type !== "leap") for (const [x, z, p, q] of [[-7, -13, 0, 1], [7, -13, 0, 1], [0, -13, 0, 1], [0, 13, 0, -1], [7 * a, 13, 0, -1], [13 * a, 9, -a, 0], [13 * a, -7, -a, 0]]) { for (let y = 1; y < HIGH; y++) c.put(x, Y + y, z, y === 1 || y === HIGH - 1 ? pal.trim : y === 4 ? pal.light : pal.wall[0]); stair(c, x + p, Y + HIGH - 1, z + q, pal.steps, p ? (p > 0 ? W : E) : q > 0 ? N : S, true); }
   // the way up, behind bars
   for (let z = -1; z <= 13; z++) for (let y = 1; y < HIGH; y++) { const gate = z >= 10 && z <= 12 && y <= 3; c.put(s * 10, Y + y, z, gate ? "iron_bars" : y === HIGH - 1 || z === 9 || z === 13 ? pal.trim : wall(s * 10, y, z)); }
   for (let x = 11; x <= 13; x++) { for (let y = 1; y < HIGH; y++) c.put(s * x, Y + y, -1, wall(x, y, -1)); for (let i = 0; i < 10; i++) { for (let y = 1; y <= i; y++) c.put(s * x, Y + y, 9 - i, y === i ? pal.floor : pal.wall[0]); stair(c, s * x, Y + 1 + i, 9 - i, pal.steps, N); } yield; }

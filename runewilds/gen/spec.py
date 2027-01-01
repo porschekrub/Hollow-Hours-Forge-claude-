@@ -54,11 +54,11 @@ add("hrimvald", F, 3.1, 4.0, 560, 15, .26, 1, 800, "enderdragon", .95, boss=1, d
 add("terravok", U, 3.6, 3.7, 640, 16, .21, 1, 800, "ravager", .4, boss=1, dragon=1)
 add("pelagyr", F, 2.7, 2.9, 540, 14, .34, 1, 800, "elder_guardian", .45, "float", keep=6, hover=1.5, boss=1, dragon=1)
 add("nyxoth", D, 3.0, 4.2, 620, 16, .27, 1, 950, "enderdragon", .65, boss=1, dragon=1)
-for k, v in dict(nocthar=1.7, pelagyr=1.4, umbrath=1.7, astraeon=1.9, tempesta=1.38, aurelwyn=1.38).items(): S[k]["lie"] = v  # how high a floater must hover for its fallen pose to rest on the ground
-PET = dict(eldroot=.4, skarn=.42, khepra=.44, umbrath=.48, ignarok=.42, astraeon=.48, vythra=.44, ossuron=.44, tempesta=.46, aurelwyn=.46, silkhara=.4, morvane=.43, brasshorn=.42, nocthar=.48, hrimvald=.43, terravok=.42, pelagyr=.46, nyxoth=.43)  # how big a tamed one is
+for k, v in dict(nocthar=1.7, pelagyr=1.3, umbrath=1.7, astraeon=1.9, tempesta=1.38, aurelwyn=1.38).items(): S[k]["lie"] = v  # how high a floater must hover for its fallen pose to rest on the ground
+PET = dict(eldroot=.4, skarn=.42, khepra=.44, umbrath=.48, ignarok=1.0, astraeon=.48, vythra=.95, ossuron=1.0, tempesta=1.0, aurelwyn=1.0, silkhara=.4, morvane=.43, brasshorn=.42, nocthar=.48, hrimvald=1.0, terravok=.95, pelagyr=1.0, nyxoth=1.0)  # how big a tamed one is
 EGGS = ["vythra", "ossuron", "tempesta", "aurelwyn", "ignarok", "hrimvald", "terravok", "pelagyr", "nyxoth"]  # every dragon leaves an egg; the others are bound where they fall
 MOBS = [k for k, v in S.items() if not v.get("boss")]; BOSSES = [k for k, v in S.items() if v.get("boss")]
 BARS = dict(eldroot=3, skarn=3, khepra=3, umbrath=4, ignarok=4, astraeon=5, vythra=3, ossuron=3, tempesta=4, aurelwyn=4, silkhara=3, morvane=4, brasshorn=4, nocthar=4, hrimvald=4, terravok=4, pelagyr=4, nyxoth=5)  # health bars; each holds the boss's hp, and every broken one makes it angrier (scripts/wrath.js)
-BIG = dict(eldroot=1.5, skarn=1.55, khepra=1.45, umbrath=1.6, ignarok=1.4, astraeon=1.6, vythra=1.35, ossuron=1.4, tempesta=1.5, aurelwyn=1.5, silkhara=1.4, morvane=1.55, brasshorn=1.5, nocthar=1.55, hrimvald=1.4, terravok=1.5, pelagyr=1.5, nyxoth=1.45)  # how much larger the wild ones stand than their models; tamed ones keep their own size
+BIG = dict(eldroot=1.5, skarn=1.55, khepra=1.45, umbrath=1.6, ignarok=1.7, astraeon=1.6, vythra=1.65, ossuron=1.7, tempesta=1.8, aurelwyn=1.8, silkhara=1.4, morvane=1.55, brasshorn=1.5, nocthar=1.55, hrimvald=1.7, terravok=1.7, pelagyr=1.8, nyxoth=1.7)  # how much larger the wild ones stand than their models; tamed ones keep their own size
 for _k in BIG: S[_k]["hp"] = round(S[_k]["hp"] * 1.25); S[_k]["dmg"] = round(S[_k]["dmg"] * 1.15)
 FLIES = ["khepra", "umbrath", "astraeon", "nocthar"] + [e for e in EGGS if e != "terravok"]  # these carry their rider through the air, the others run and jump
