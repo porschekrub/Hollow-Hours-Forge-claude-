@@ -1,0 +1,10 @@
+errors: 0
+
+warnings: 0
+
+failed steps:
+
+tests:
+[2027-01-01 06:25:23:297 WARN] [Scripting] [test] PASS hunt mossback(roar/slam/swipe near 3.7 hp 17) frostfang(howl/pounce/bite near 0.7 hp 17) dunescorpion(venom/sting near 1.2 hp 16) cinderknight(firewave/combo near 2.4 hp 15) gloamwing(swoop/dust near 1.4 hp 18) iciclewraith(shards near 5.9 hp 18) gazer(beam near 6.9 hp 16) snowlurker(erupt/chomp near 0.0 hp 12) skarn(leap/whirl/maul near 0.9 hp 9) umbrath(volley/slash/gravity near 3.1 hp 8)
+[2027-01-01 06:26:55:498 WARN] [Scripting] [test] PASS boss gloam: spores roots sweep roar* roots* sweep* | loot minecraft:diamond rw:essence_gloam rw:heart_gloam minecraft:golden_apple rw:soul_orb rw:wild_heart | star: starfall lances blink nova roar* blink* starfall* lances* nova* | loot minecraft:netherite_ingot rw:wild_heart minecraft:diamond rw:starfall rw:essence_star rw:soul_orb minecraft:golden_apple 
+[2027-01-01 06:27:18:548 WARN] [Scripting] [test] PASS rift waves 5 most 5 t 43
