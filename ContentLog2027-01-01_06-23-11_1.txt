@@ -1,0 +1,6 @@
+06:23:11[Scripting][warning]-[hhtest] driver ready
+
+06:23:16[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":-60,"x":0}
+
+06:26:42[Scripting][warning]-[test] PASS wrath ignarok: staggered; cross 117 ticks, 15 damage, 144 marks; then 3 moves, 41 damage; light 117 ticks, 32 damage, 24 marks; then 3 moves, 53 damage; spiral+rain 127 ticks, 60 damage, 253 marks; then 3 moves, 77 damage; ran 4 | astraeon: staggered; volleys 109 ticks, 32 damage, 42 marks; then 4 moves, 43 damage; spiral 127 ticks, 29 damage, 180 marks; then 3 moves, 57 damage; light+volleys 117 ticks, 82 damage, 78 marks; then 3 moves, 58 damage; rings+rain 121 ticks, 102 damage, 104 marks; then 4 moves, 68 damage; ran 3 | vythra: staggered; rain 109 ticks, 41 damage, 12 marks; then 3 moves, 36 damage; cage+rings 121 ticks, 28 damage, 132 marks; then 4 moves, 66 damage; ran 4 
+
