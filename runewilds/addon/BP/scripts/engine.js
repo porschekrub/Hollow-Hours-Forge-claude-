@@ -251,7 +251,7 @@ function petTarget(m) {
 function choose(m) {
   const t = m.tgt;
   if (!ok(t)) return;
-  const d = reach(m, t), now = system.currentTick, dy = Math.abs(t.location.y - pos(m).y), out = [];
+  const d = Math.max(0, reach(m, t)), now = system.currentTick, dy = Math.abs(t.location.y - pos(m).y), out = [];
   let sum = 0;
   for (const v of MOVES[m.id] ?? []) {
     if (v.manual || (m.cd[v.c] ?? 0) > now || d < v.r[0] || d > v.r[1] || (v.rage && !rage(m))) continue;
@@ -259,7 +259,9 @@ function choose(m) {
     if (v.if && !v.if(m)) continue;
     const w = v.w ?? 1; sum += w; out.push([w, v]);
   }
+  if (!out.length && m.d.boss && (m.idle = (m.idle ?? 0) + 1) > 8) for (const v of MOVES[m.id] ?? []) if (!v.manual && (m.cd[v.c] ?? 0) <= now && !(v.rage && !rage(m)) && !(v.if && !v.if(m)) && d <= v.r[1] + 6) { out.push([1, v]); sum++; } // a boss never just stands there
   if (!out.length) return;
+  m.idle = 0;
   let k = Math.random() * sum;
   const v = (out.find((x) => (k -= x[0]) <= 0) ?? out[0])[1];
   if (v.r[1] > 5 && !m.d.boss && !sees(m.dim, eye(m), V.up(t.location, 1.3))) return;

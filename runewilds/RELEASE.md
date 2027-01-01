@@ -1,4 +1,24 @@
-# Runewilds 1.3.0 (Minecraft Bedrock)
+# Runewilds 1.4.0 (Minecraft Bedrock)
+
+**ใหม่ใน 1.4.0: บอสโหดขึ้นและตัวใหญ่ขึ้น**
+- **บอสมีหลายหลอดเลือด** (3 ถึง 5 หลอด) หลอดแตกเมื่อไหร่มันจะปล่อยพายุเวททั้งลาน แต่ละตัวใช้ท่าไม่เหมือนกัน มีที่ให้หลบทุกท่า หลอดยิ่งเหลือน้อยมันยิ่งเร็วและต่อท่าถี่ขึ้น
+- **ตัวใหญ่ขึ้น 35 ถึง 60%** เลือดและแรงตีมากขึ้น
+- **หนีไม่ง่ายแล้ว** วิ่งหนีไกล ปีนที่สูง หรือกินของตรงหน้า มันตามมาเล่นงาน ยืนตีรัวติดตัวนานๆ มันจะสะบัดออก
+- **ทำให้มันเซได้** ตีเข้าเร็วๆ หรือหลบท่าพอดีหลายครั้ง มันจะทรุด ช่วงนั้นตีแรงขึ้น 50%
+- **สัตว์เลี้ยงขี่ได้ทุกตัว** ทั้งมังกร 5 ตัวและบอสที่จับมา 5 ตัว Eldroot กับ Skarn วิ่งและกระโดดอย่างเดียว ที่เหลือบินได้
+- **กล่องสมบัติให้ของน้อยลง** ของดีต้องได้จากบอสมากขึ้น
+
+ติดตั้งทับของเดิมได้เลย ของ สัตว์เลี้ยง และความคืบหน้าอยู่ครบ
+
+**New in 1.4.0: larger, harder bosses**
+- **Bosses have several health bars** (3 to 5). When one breaks, the boss fills the arena with a storm. Each boss has its own, and each storm leaves room to dodge. With fewer bars left it moves faster and chains its moves.
+- **They are 35 to 60% larger**, with more health and heavier blows.
+- **Running no longer works**: get far away, climb out of reach or eat in front of it and it answers. Stand too close for too long and it throws you off.
+- **You can stagger them**: quick damage or several clean dodges bring a boss to its knees, and it takes 50% more damage until it gets up.
+- **Every companion can be ridden**: the five dragons and the five bound bosses. Eldroot and Skarn run and leap; the others fly.
+- **Chests hold less**; the best things come from bosses.
+
+It installs over the older versions and keeps items, companions and progress.
 
 **ใหม่ใน 1.3.0:** ขี่มังกรที่เลี้ยงจนโตแล้วได้ทั้ง 5 ตัว รวมตัวที่เลี้ยงไว้ก่อนหน้านี้ด้วย แตะตัวมันเพื่อขึ้นขี่ หรือใช้ Bond Flute แล้วเลือก Ride จากนั้นเดินหน้าแล้วมองไปทางที่อยากบิน กดกระโดดค้างเพื่อขึ้น มองลงเพื่อลงจอด ใช้ Bond Flute ตอนขี่เพื่อพ่นไฟ ย่อตัวเพื่อลง ลงกลางอากาศก็ไม่เจ็บ ติดตั้งทับของเดิมได้เลย
 
