@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"rw:altar"},"tags":["crafting_table"],"unlock":{"context":"AlwaysUnlocked"},"pattern":["QGQ"," D ","OOO"],"key":{"Q":{"item":"minecraft:amethyst_shard"},"G":{"item":"minecraft:gold_ingot"},"D":{"item":"minecraft:diamond"},"O":{"item":"minecraft:obsidian"}},"result":{"item":"rw:altar","count":1}}}

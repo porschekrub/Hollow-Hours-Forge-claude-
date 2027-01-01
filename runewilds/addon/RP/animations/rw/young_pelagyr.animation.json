@@ -1,0 +1,1 @@
+{"format_version":"1.8.0","animations":{"animation.rw.pelagyr.young":{"loop":true,"bones":{"head":{"scale":"1.42 - 0.042 * q.property('rw:grow')"}}},"animation.rw.pelagyr.ride":{"loop":true,"animation_length":1,"bones":{"root":{"position":[0,"(math.sin(v.t * 103.132) * 2.8 + math.sin(v.t * 41.826) * 1.12) * v.alive * v.r * 0.8",0]}}}}}

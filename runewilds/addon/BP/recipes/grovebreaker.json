@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"rw:grovebreaker"},"tags":["crafting_table"],"unlock":{"context":"AlwaysUnlocked"},"pattern":["EHE","EDE"," S "],"key":{"E":{"item":"rw:essence_gloam"},"H":{"item":"rw:heart_gloam"},"D":{"item":"minecraft:diamond"},"S":{"item":"minecraft:stick"}},"result":{"item":"rw:grovebreaker","count":1}}}

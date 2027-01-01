@@ -1,0 +1,1 @@
+{"format_version":"1.21.100","minecraft:item":{"description":{"identifier":"rw:journal","menu_category":{"category":"equipment"}},"components":{"minecraft:icon":"rw_journal","minecraft:display_name":{"value":"item.rw:journal"},"minecraft:max_stack_size":1,"minecraft:interact_button":true}}}

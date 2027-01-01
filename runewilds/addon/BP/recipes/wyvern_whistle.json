@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"rw:wyvern_whistle"},"tags":["crafting_table"],"unlock":{"context":"AlwaysUnlocked"},"pattern":["EDE","BHB","EDE"],"key":{"E":{"item":"rw:essence_ember"},"H":{"item":"rw:heart_ember"},"D":{"item":"minecraft:diamond"},"B":{"item":"minecraft:bone"}},"result":{"item":"rw:wyvern_whistle","count":1}}}

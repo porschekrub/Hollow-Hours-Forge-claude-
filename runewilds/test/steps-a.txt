@@ -1,0 +1,31 @@
+tickingarea add -80 -60 -80 79 -60 79 rw
+time set 1000
+wait 3
+gamerule domobspawning false
+gamerule dodaylightcycle false
+gamerule keepinventory true
+scriptevent hhtest:spawn Steve 0.5 -60 0.5
+expect 20 \[hhtest\] spawned Steve
+wait 4
+scriptevent rw:test items
+expect 20 \[test\] (PASS|FAIL) items
+scriptevent hhtest:respawn Steve
+wait 1
+scriptevent rw:test weapons
+expect 90 \[test\] (PASS|FAIL) weapons
+scriptevent hhtest:respawn Steve
+wait 1
+scriptevent rw:test places
+expect 60 \[test\] (PASS|FAIL) places
+scriptevent hhtest:respawn Steve
+wait 1
+scriptevent rw:test load
+expect 40 \[test\] (PASS|FAIL) load
+scriptevent hhtest:respawn Steve
+wait 1
+scriptevent rw:test mounts
+expect 30 \[test\] (PASS|FAIL) mounts
+scriptevent hhtest:respawn Steve
+wait 1
+scriptevent rw:test day
+expect 150 \[test\] (PASS|FAIL) day

@@ -1,0 +1,13 @@
+tickingarea add -80 -60 -80 79 -60 79 rw
+time set 1000
+wait 3
+gamerule domobspawning false
+gamerule dodaylightcycle false
+gamerule keepinventory true
+scriptevent hhtest:spawn Steve 0.5 -60 0.5
+expect 20 \[hhtest\] spawned Steve
+wait 4
+scriptevent hhtest:respawn Steve
+wait 1
+scriptevent rw:test moves cinderimp,bonfiretotem,riftweaver,starjelly,mimic,eldroot,skarn,khepra,umbrath,ignarok,astraeon
+expect 420 \[test\] (PASS|FAIL) moves

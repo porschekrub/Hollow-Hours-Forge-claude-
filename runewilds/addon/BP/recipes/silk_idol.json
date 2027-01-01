@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"rw:silk_idol"},"tags":["crafting_table"],"unlock":{"context":"AlwaysUnlocked"},"pattern":["SES","EGE","SES"],"key":{"S":{"item":"minecraft:string"},"E":{"item":"rw:essence_gloam"},"G":{"item":"minecraft:gold_ingot"}},"result":{"item":"rw:silk_idol","count":1}}}

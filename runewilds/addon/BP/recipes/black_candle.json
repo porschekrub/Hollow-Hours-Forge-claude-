@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"rw:black_candle"},"tags":["crafting_table"],"unlock":{"context":"AlwaysUnlocked"},"pattern":["CEC","ESE","CEC"],"key":{"C":{"item":"minecraft:coal"},"E":{"item":"rw:essence_deep"},"S":{"item":"minecraft:string"}},"result":{"item":"rw:black_candle","count":1}}}

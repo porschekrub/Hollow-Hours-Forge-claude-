@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"rw:stormcaller"},"tags":["crafting_table"],"unlock":{"context":"AlwaysUnlocked"},"pattern":["CEC"," C "," S "],"key":{"E":{"item":"rw:essence_star"},"C":{"item":"minecraft:copper_ingot"},"S":{"item":"minecraft:stick"}},"result":{"item":"rw:stormcaller","count":1}}}

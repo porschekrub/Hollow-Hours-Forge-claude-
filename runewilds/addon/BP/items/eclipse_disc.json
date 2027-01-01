@@ -1,0 +1,1 @@
+{"format_version":"1.21.100","minecraft:item":{"description":{"identifier":"rw:eclipse_disc","menu_category":{"category":"items"}},"components":{"minecraft:icon":"rw_eclipse_disc","minecraft:display_name":{"value":"item.rw:eclipse_disc"},"minecraft:max_stack_size":16,"minecraft:glint":true,"minecraft:rarity":"epic","minecraft:interact_button":true}}}

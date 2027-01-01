@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"rw:soul_orb"},"tags":["crafting_table"],"unlock":{"context":"AlwaysUnlocked"},"pattern":[" A ","GPG"," A "],"key":{"A":{"item":"minecraft:amethyst_shard"},"G":{"item":"minecraft:gold_ingot"},"P":{"item":"minecraft:ender_pearl"}},"result":{"item":"rw:soul_orb","count":2}}}
