@@ -1,0 +1,10 @@
+06:23:11[Scripting][warning]-[hhtest] driver ready
+
+06:23:13[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":100,"x":0}
+
+06:27:36[Scripting][warning]-[test] INFO census emberwaste 0/81 at 2110.5 65 2710.5: night 11/0 came, 2/0 there, 44 of the game's own | morning after 3/0 came, 2/0 there, 15 of the game's own | noon 6/0 came, 2/0 there, 27 of the game's own (surface/below)
+
+06:31:53[Scripting][warning]-[test] INFO census savanna 0/81 at 2090.5 98 2100.5: night 3/0 came, 1/0 there, 20 of the game's own | morning after 2/0 came, 2/0 there, 0 of the game's own | noon 4/0 came, 2/0 there, 0 of the game's own (surface/below)
+
+06:31:53[Scripting][warning]-[test] PASS census emberwaste, savanna nights 14 
+
