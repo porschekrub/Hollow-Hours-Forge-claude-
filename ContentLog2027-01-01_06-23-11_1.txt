@@ -1,0 +1,6 @@
+06:23:12[Scripting][warning]-[hhtest] driver ready
+
+06:23:13[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":100,"x":0}
+
+06:24:49[Scripting][warning]-[test] PASS isles isle y90 ring minecraft:sea_lantern at 84 up to 137 after 64, stands on minecraft:spruce_planks | fell to 92 with 20  | roost y71 ring minecraft:sea_lantern at 68 up to 124 after 115, stands on minecraft:gold_block | fell to 73 with 20  | airship y62 ring minecraft:sea_lantern at 62 up to 94 after 31, stands on minecraft:spruce_planks | fell to 56 with 20  
+
