@@ -50,6 +50,135 @@ def grovebreaker(m, b, r):
     for x, z in ((-5.6, 2), (6.4, -2)): r(x, 21, z, 1, 3, 2, vine, (0, 30, 18)); r(x + 1, 21, z, 1, 2, 2, vine, (0, -20, -24))
 
 
+@arm
+def briarfang(m, b, r):
+    """a thorn as long as an arm"""
+    leaf = Mat("leaf", "leaf", lift=.12); rib = Mat("bark", "bark", lift=.14); sap = lit("green", "lime"); thorn = Mat("bone", "bark", lift=.3); berry = lit("red", "red")
+    b(0, 2, 0, 5.4, 9, 1.4, leaf); b(.4, 11, 0, 4.4, 6, 1.4, leaf); b(.8, 17, 0, 3, 4, 1.4, leaf); b(1.2, 21, 0, 1.6, 3, 1.4, Mat("leaf", "moss", lift=.3)) # it leans a little, as thorns do
+    b(0, 2, 0, 2.2, 12, 2.2, rib); b(.5, 14, 0, 1.6, 5, 2, rib); b(0, 3, 0, 1, 14, 2.8, sap)
+    for x, y, w in ((3.4, 4, 2), (3.2, 9, 2), (3, 14, 1.6), (-3.2, 6.4, 2), (-2.6, 12, 1.8)): b(x, y, 0, w, 1.6, 1.6, thorn); b(x + (.8 if x > 0 else -.8), y + 1.4, 0, 1, 1.4, 1, thorn)
+    b(0, .4, 0, 8, 2, 2.4, rib)
+    for s in (-1, 1): b(s * 4.4, 1.4, 0, 2, 3, 2, leaf); b(s * 5.2, 3.8, 0, 1.2, 1.8, 1.4, Mat("leaf", "moss", lift=.3))
+    b(0, -5, 0, 1.8, 6, 1.8, WOOD); b(0, -3.6, 0, 2.2, .8, 2.2, leaf); b(0, -1.6, 0, 2.2, .8, 2.2, leaf); b(0, -7.4, 0, 2.6, 2.6, 2.6, berry); b(0, -5.2, 0, 3, .8, 3, leaf)
+
+
+@arm
+def frostfang_blades(m, b, r):
+    """two fangs in one fist"""
+    core = lit("ice", "cyan")
+    for x, top, mat in ((3, 0, Mat("crystal", "ice", lift=.28)), (-3, -3, Mat("crystal", "cyan", lift=.1))):
+        b(x, 3, 0, 3.4, 12 + top, 1.6, mat); b(x + .5, 15 + top, 0, 2.2, 4, 1.6, mat); b(x + .9, 19 + top, 0, 1.2, 3, 1.2, mat); b(x - .4, 3.4, 0, .9, 11 + top, 2.2, core)
+        b(x, 1.6, 0, 4.2, 2, 2.8, STEEL); b(x + (2.6 if x > 0 else -2.6), 2.4, 0, 1.4, 3.2, 1.8, STEEL)
+    b(0, .2, 0, 9, 2, 2.4, DARK); b(0, 1.8, 0, 2, 2, 3, core); b(0, -5, 0, 1.9, 5.6, 1.9, Mat("cloth", "deep", lift=.14))
+    for y in (-4.2, -2): b(0, y, 0, 2.3, .8, 2.3, STEEL)
+    b(0, -7, 0, 2.8, 2, 2.8, DARK); b(0, -8.4, 0, 1.4, 1.6, 1.4, core)
+
+
+@arm
+def avalanche_maul(m, b, r):
+    """a block cut out of a glacier"""
+    ice = Mat("crystal", "ice", lift=.12); deep = Mat("crystal", "cyan", lift=-.02); snow = Mat("fur", "snow", lift=.16); core = lit("cyan", "cyan")
+    b(0, -10, 0, 2, 24, 2, IRON); b(0, -11, 0, 3, 2, 3, STEEL); b(0, -8, 0, 2.6, 5, 2.6, Mat("cloth", "deep", lift=.14)); b(0, 9.6, 0, 3.4, 2.4, 3.4, STEEL)
+    b(0, 12, 0, 13, 9, 9, ice); b(-7.6, 11, 0, 3, 11, 10.6, deep); b(7.6, 11, 0, 3, 11, 10.6, deep)
+    b(0, 20.6, 0, 13.4, 1.6, 9.6, snow); b(-7.6, 21.6, 0, 3.6, 1.6, 11, snow); b(7.6, 21.6, 0, 3.6, 1.6, 11, snow); b(3, 18.6, -4.4, 4, 2.4, 1.4, snow); b(-4, 19.4, 4.4, 3, 1.6, 1.4, snow)
+    for x in (-4, 4): b(x, 11.5, 0, 1.6, 9.6, 9.8, STEEL)
+    b(0, 14.4, 0, 3.4, 3.4, 10, core); b(0, 22, 0, 2.6, 4, 2.6, ice); b(-3, 22, .8, 2, 2.4, 2, ice); b(3.2, 22, -.8, 2, 3, 2, deep)
+    for x in (-9.6, 9.6): b(x, 14, 0, 1.4, 5, 5, ice); b(x + (.9 if x > 0 else -.9), 15.4, 0, 1, 2.2, 2.2, core)
+
+
+@arm
+def scorpion_glaive(m, b, r):
+    """a sting at either end"""
+    shell = Mat("scale", "sand", lift=.1, s=3); plate = Mat("scale", "terra", lift=.06, s=3); venom = lit("green", "lime"); bone = Mat("bone", "cream", lift=.14)
+    b(0, -13, 0, 1.8, 26, 1.8, Mat("bark", "terra", lift=.02)); b(0, -4, 0, 2.3, 8, 2.3, LEATHER)
+    for y in (-5, 4): b(0, y, 0, 2.7, 1, 2.7, GOLD)
+    for s in (1, -1): # the lower blade is the upper one turned round
+        def at(x, y, w, h, d, mat): b(s * x, y if s > 0 else -y - h, 0, w, h, d, mat)
+        at(0, 11, 4, 2.4, 3.4, plate); at(0, 13, 4.6, 3, 3, shell); at(.5, 16, 5.4, 4, 2, shell); at(1.1, 20, 4.4, 3, 2, shell); at(1.8, 23, 3, 2.4, 2, plate); at(1, 14, 1.6, 9, 2.6, plate)
+        at(2.8, 25, 2, 2.4, 1.8, venom); at(3.8, 26.6, 1.2, 1.6, 1.2, venom); at(-2.6, 14, 1.6, 3.4, 1.4, bone); at(-3.4, 16.6, 1.2, 2, 1.2, bone); at(3.6, 16.4, 1.2, 4, 1.2, bone)
+
+
+@arm
+def sun_disc(m, b, r):
+    """a small noon, held by its rim"""
+    ray = Mat("metal", "gold", lift=.16); teal = Mat("metal", "teal", lift=.14); hot = lit("lava", "lava"); C = 8
+    for i in range(8): # eight sides, eight rays
+        a = i * 45; rad = math.radians(a); x, y = 6.2 * math.sin(rad), C + 6.2 * math.cos(rad)
+        m.r("w", x, y - .9, 0, 5.4, 2.4, 2.2, GOLD, (0, 0, -a), piv=(x, y, 0))
+        x, y = 8.3 * math.sin(rad), C + 8.3 * math.cos(rad); n = m.r("w", x, y - 1, 0, 2.6, 2.6, 1.6, ray, (0, 0, -a), piv=(x, y, 0))
+        m.b(n, x, y + 1.6, 0, 1.3, 2 if i % 2 else 3, 1.2, ray)
+    b(0, C - 4.6, 0, 9.2, 9.2, 1.2, teal); b(0, C - 3, 0, 6, 6, 2.2, GOLD); b(0, C - 2, 0, 4, 4, 3.4, hot)
+    for x, y in ((-4, 0), (4, 0), (0, 4), (0, -4)): b(x, C + y - .6, 0, 1.2, 1.2, 2, hot)
+    b(0, -.9, 0, 5.8, 1.8, 2.8, LEATHER)
+
+
+@arm
+def crown_reaper(m, b, r):
+    """a king's scythe, and the crown it took"""
+    blade = Mat("crystal", "purple", "violet", lift=.14, gi=.3); edge = Mat("crystal", "violet", lift=.34); gem = lit("pink", "pink")
+    b(0, -12, 0, 1.9, 34, 1.9, Mat("bark", "deep", lift=.1)); b(0, -14, 0, 3, 2.4, 3, GOLD); b(0, -3.4, 0, 2.4, 6.6, 2.4, LEATHER); b(0, 9, 0, 2.5, 1, 2.5, GOLD)
+    b(0, 18, 0, 4.4, 5, 3.6, DARK); b(0, 19, 0, 2.6, 2.6, 4.6, gem)
+    for x, y, w, h in ((3.6, 19, 4, 4.4), (7, 18.4, 4, 4), (10.2, 17, 3.4, 3.6), (12.8, 14.8, 2.8, 3.4), (14.4, 12.2, 2, 3.2), (15.2, 10, 1.2, 2.6)): b(x, y, 0, w, h, 1.6, blade)
+    for x, y, w in ((3.8, 18, 3.6), (7, 17.2, 3.4), (10, 15.8, 2.8), (12.4, 13.8, 2)): b(x, y, 0, w, 1.4, .9, edge)
+    b(-3.6, 19.4, 0, 3, 3, 1.6, blade); b(-5.6, 20.4, 0, 1.6, 3, 1.4, blade)
+    b(0, 23, 0, 4.8, 1.4, 4.8, GOLD)
+    for x, z in ((-1.9, -1.9), (1.9, -1.9), (-1.9, 1.9), (1.9, 1.9)): b(x, 24.2, z, 1, 1.8, 1, GOLD)
+
+
+@arm
+def cinder_cleaver(m, b, r):
+    """a slab of cooling stone with one hot edge"""
+    slab = Mat("stone", "basalt", lift=.16); hot = lit("lava", "lava"); rim = Mat("metal", "slate", lift=.08)
+    b(.6, 4, 0, 7, 15, 2.4, slab); b(1.2, 19, 0, 5.8, 2.4, 2.4, slab); b(-3.4, 4, 0, 1.6, 14, 3, rim); b(.2, 2.4, 0, 6.4, 1.8, 3, rim)
+    b(4.6, 4.6, 0, 1.2, 14, 1.4, hot); b(4.6, 18.4, 0, 1, 2, 1.2, hot); b(5.3, 6, 0, .8, 11, .8, lit("gold", "gold"))
+    for x, y, w, h in ((-1.6, 6, 1, 3.4), (-.6, 8.6, 2.6, 1), (.6, 9, 1, 4), (1.4, 12, 2, 1), (1.8, 12.4, 1, 3.6), (0, 15, 1, 2.4)): b(x, y, 0, w, h, 2.8, hot) # cracks that still glow
+    for y in (6.4, 14.4): b(-3.4, y, 0, 2, 1.4, 3.6, GOLD)
+    b(0, 0, 0, 5, 2.4, 3.2, STEEL); b(0, -7, 0, 2, 7.4, 2, WOOD); b(0, -4.6, 0, 2.4, 3.4, 2.4, LEATHER); b(0, -8.6, 0, 2.8, 2, 2.8, STEEL); b(0, -9.4, 0, 1.4, 1, 1.4, hot)
+
+
+@arm
+def dragonmaw_cannon(m, b, r):
+    """carried by the bar on its back; +x is the ground, +y is trouble"""
+    iron = Mat("metal", "slate", lift=.14); black = Mat("scale", "basalt", lift=.14, s=3); hot = lit("lava", "lava"); bone = Mat("bone", "cream", lift=.16)
+    b(0, -3.4, 0, 1.8, 6.8, 1.8, LEATHER); b(1.6, -4.4, 0, 5, 1.6, 2, GOLD); b(1.6, 3, 0, 5, 1.6, 2, GOLD)
+    b(6, -8, 0, 7, 17, 7, iron); b(6, -10, 0, 5, 2.4, 5, GOLD); b(6, -11, 0, 2.4, 1.4, 2.4, hot)
+    for y in (-7, -1, 5): b(6, y, 0, 8, 2, 8, GOLD)
+    b(6, 1.4, 0, 3, 3, 8.4, hot); b(6, -4.6, 0, 3, 3, 8.4, hot)
+    b(6, 9, 0, 8.6, 3, 8.6, black); b(6, 11.6, 0, 5, 4, 5.4, hot) # the throat
+    b(2.6, 11.6, 0, 3, 9, 7.6, black); b(1.6, 17, 0, 2.6, 2.6, 6, black); b(9.2, 11.6, 0, 2.4, 7.4, 6.8, black) # jaws
+    for s in (-1, 1):
+        for y in (13, 15.6, 18.2): b(4.6, y, s * 2.9, 1.6, 1.2, 1.2, bone)
+        for y in (14, 16.6): b(7.6, y, s * 2.6, 1.4, 1.2, 1.2, bone)
+        b(1.4, 13, s * 3.6, 1.6, 1.8, 1.4, hot); b(.6, 8, s * 3.6, 2, 4, 2, bone); b(-.6, 5, s * 4.2, 1.6, 3.6, 1.6, bone)
+    for y in (-6, 0, 7): b(10.4, y, 0, 1.6, 2.6, 2, black)
+
+
+@arm
+def rift_dagger(m, b, r):
+    """a splinter of somewhere else"""
+    gl = Mat("crystal", "pink", "pink", lift=.16, gi=.5); pale = Mat("crystal", "star", lift=.14); void = Mat("metal", "void", lift=.2); eye = lit("violet", "violet")
+    b(-.9, 2, 0, 2.6, 7, 1.6, pale); b(1.2, 2, 0, 2.2, 9, 1.4, gl); b(-.4, 9, 0, 1.8, 3, 1.6, pale); b(.9, 11, 0, 1.6, 3.4, 1.4, gl); b(.6, 15.4, 0, 1.2, 1.6, 1.2, lit("pink", "pink")) # the tip has already left
+    b(-1, 13, .2, 1, 1, 1, lit("star", "white")); b(0, 2.4, 0, .9, 6, 2.2, eye)
+    b(0, .2, 0, 7, 2, 2.4, void); b(-3.6, 1.4, 0, 1.6, 3, 1.8, void); b(3.6, -1, 0, 1.6, 2.6, 1.8, void); b(-4, 4, 0, 1, 1.6, 1.2, pale); b(4, -2.6, 0, 1, 1.8, 1.2, gl)
+    b(0, .5, 0, 1.6, 1.6, 3.4, eye); b(0, -4.6, 0, 1.7, 5, 1.7, Mat("cloth", "void", lift=.3)); b(0, -3.2, 0, 2.1, .8, 2.1, void); b(0, -7, 0, 2.6, 2.6, 2.6, lit("pink", "pink"))
+
+
+# how each one sits in the hand: (offset, rotation, size) for other people's eyes and for your own; the grip is the hinge.
+# For your own eyes the numbers are worked out from where it should stand on the screen: right is +x, up is +y, ahead is +z
+import numpy as np
+import moves
+def seen(grip, up, edge, size):
+    u = np.array(up, float); u /= np.linalg.norm(u); e = np.array(edge, float); e -= u * (e @ u); e /= np.linalg.norm(e)
+    hand = np.array([8.5, 12, 12.]) + moves.ARM @ np.array([-1, -7, 1.])
+    return [round(float(x), 2) for x in moves.ARM.T @ (np.array(grip, float) - hand)], [round(x, 1) for x in moves.euler(moves.ARM.T @ np.stack([e, u, np.cross(e, u)], 1))], size
+BLADE = seen((14, 13, 19), (-.3, .84, .46), (-.35, -.4, .85), .8); HEAVY = seen((14, 9, 20), (-.24, .86, .46), (-.8, -.1, .55), .7); POLE = seen((13, 12, 20), (-.3, .84, .46), (-.5, -.3, .8), .72)
+HOLD = dict(grovebreaker=(([0, -1.5, -1], [66, 0, 90], .9), HEAVY), avalanche_maul=(([0, -1.5, -1], [66, 0, 90], .9), HEAVY), cinder_cleaver=(([0, -1.5, -1], [70, 0, 90], .95), seen((14, 12, 19), (-.26, .86, .46), (-.3, -.4, .86), .78)),
+            scorpion_glaive=(([0, -1.5, -1], [80, 0, 90], 1), POLE), crown_reaper=(([0, -1.5, -1], [62, 0, 90], .95), seen((13, 10, 21), (-.1, .9, .42), (-.55, -.2, .8), .68)), geode_staff=(([0, -1.5, -1], [64, 0, 90], .95), POLE),
+            sun_disc=(([0, -1.5, -1], [74, 0, 90], .9), seen((14, 14, 20), (-.3, .9, .3), (-.75, 0, .6), .8)), dragonmaw_cannon=(([0, 0, -1], [100, 0, 90], .8), seen((15, 17, 22), (-.12, .1, 1), (0, -1, 0), .8)),
+            rift_dagger=(([0, -1.5, -1], [72, 0, 90], .9), seen((13.5, 14, 18), (-.3, .8, .5), (-.35, -.4, .85), .9)), frostfang_blades=(([0, -1.5, -1], [72, 0, 90], .95), seen((14, 13, 19), (-.3, .84, .46), (-.75, -.3, .6), .8)))
+def hold(k): return HOLD.get(k, (([0, -1.5, -1], [70, 0, 90], .95), BLADE))
+
+
 if __name__ == "__main__":
     for g in ARMS.values(): g()
     print("arms", len(ARMS))

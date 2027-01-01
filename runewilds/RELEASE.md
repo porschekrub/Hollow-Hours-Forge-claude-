@@ -8,7 +8,12 @@
 - **สัตว์เลี้ยงขี่ได้ทุกตัว** ทั้งมังกร 5 ตัวและบอสที่จับมา 5 ตัว Eldroot กับ Skarn วิ่งและกระโดดอย่างเดียว ที่เหลือบินได้
 - **กล่องสมบัติให้ของน้อยลง** ของดีต้องได้จากบอสมากขึ้น
 
-ติดตั้งทับของเดิมได้เลย ของ สัตว์เลี้ยง และความคืบหน้าอยู่ครบ
+**ธาตุ เวท และเลเวล**
+- **เลือกธาตุ 1 อย่าง** ไฟ น้ำ ลม ดิน หรือความมืด ตอนเข้าโลก (โลกเดิมก็ขึ้นให้เลือก) เลือกแล้วได้หนังสือ Grimoire กับคทา Focus
+- **ธาตุละ 6 คาถา** ใช้ 3 อันได้ทันที ที่เหลือปลดที่เลเวล 5, 10 และ 18 ใช้มานาที่เติมเองเรื่อยๆ ถือ Focus แล้วกดใช้เพื่อร่าย ย่อตัวแล้วกดใช้เพื่อเปลี่ยนคาถา หรือหยิบปุ่มคาถาจาก Grimoire มาวางในช่องด่วน
+- **ฆ่ามอนสเตอร์แล้วเลเวลขึ้น** สูงสุด 40 ได้แต้มเลเวลละ 1 เอาไปลงความเร็ว ดาเมจ หรือเลือดใน Grimoire
+
+เวอร์ชันนี้เช็คแค่ว่าโหลดได้และเก็บเลเวลถูก ส่วนอื่นยังไม่ได้ลองเล่นจริง ติดตั้งทับของเดิมได้เลย ของ สัตว์เลี้ยง และความคืบหน้าอยู่ครบ
 
 **New in 1.4.0: larger, harder bosses**
 - **Bosses have several health bars** (3 to 5). When one breaks, the boss fills the arena with a storm. Each boss has its own, and each storm leaves room to dodge. With fewer bars left it moves faster and chains its moves.
@@ -17,6 +22,13 @@
 - **You can stagger them**: quick damage or several clean dodges bring a boss to its knees, and it takes 50% more damage until it gets up.
 - **Every companion can be ridden**: the five dragons and the five bound bosses. Eldroot and Skarn run and leap; the others fly.
 - **Chests hold less**; the best things come from bosses.
+
+**Elements, spells and levels**
+- **Choose one element**: fire, water, wind, earth or darkness, when you join (also in a world you already play). It comes with the Grimoire and the Focus.
+- **Six spells each**: three from the start, the others at level 5, 10 and 18. They use mana, which refills by itself. Use the Focus to cast, sneak and use it for the next spell, or take a spell from the Grimoire and keep it in your hotbar.
+- **Kills raise your level**, up to 40. Every level is one point for speed, damage or health, spent in the Grimoire.
+
+This version was checked to load and to keep levels; the rest has not been played through yet.
 
 It installs over the older versions and keeps items, companions and progress.
 

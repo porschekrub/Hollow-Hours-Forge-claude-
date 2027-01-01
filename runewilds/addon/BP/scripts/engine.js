@@ -375,8 +375,7 @@ export function die(m) {
   m.e.setProperty("rw:act", 1); quiet(() => m.e.clearVelocity());
   if (m.d.body === "fly" || m.d.body === "float") quiet(() => m.e.applyImpulse({ x: 0, y: -0.12, z: 0 }));
   voice(m, "death");
-  const last = m.killer;
-  for (const f of hooks.death) quiet(() => f(m, last));
+  later(2, () => { const last = m.killer; for (const f of hooks.death) quiet(() => f(m, last)); }); // the blow that kills is only named a moment after it lands
 }
 function finish(m) {
   if (m.d.boss && !m.d.egg) { // the spoils now; the body stays, so it can be bound
