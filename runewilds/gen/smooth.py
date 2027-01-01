@@ -21,6 +21,18 @@ def n3(p, seed=0):
     return out
 
 
+def cells(p, seed=0):
+    """cracked ground: distance to the nearest border between random stones, and a number for the stone"""
+    i = np.floor(p).astype(np.int64); best = np.full((len(p), 2), 9.); who = np.zeros(len(p))
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1):
+            for c in (-1, 0, 1):
+                q = i + [a, b, c]; h = q[:, 0] * 374761393 + q[:, 1] * 668265263 + q[:, 2] * 1274126177 + seed * 974634557; r = []
+                for k in range(3): h = (h ^ (h >> 13)) * 1103515245 + 12345 & 0xffffffff; h ^= h >> 16; r.append((h & 0xffff) / 65535.)
+                d = np.linalg.norm(q + np.stack(r, 1) - p, axis=1); near = d < best[:, 0]; best[:, 1] = np.where(near, best[:, 0], np.minimum(best[:, 1], d)); best[:, 0] = np.where(near, d, best[:, 0]); who = np.where(near, r[0], who)
+    return best[:, 1] - best[:, 0], who
+
+
 def rot(r):
     x, y, z = (math.radians(-r[0]), math.radians(r[1]), math.radians(-r[2])); cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
     return np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]]) @ np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]) @ np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
@@ -28,11 +40,14 @@ def rot(r):
 
 class Prim:
     def __init__(s, c, M, t):
-        s.h = np.array([c["w"], c["h"], c["d"]]) / 2 + c["inf"]; s.c = M @ (np.array([c["x"] + c["w"] / 2, c["y"] + c["h"] / 2, c["z"] + c["d"] / 2])) + t; s.M = M; s.mat = c["mat"]; s.k = c["mat"].kind; s.v = float(np.prod(s.h)) * 8; s.raw = c
+        s.h = np.array([c["w"], c["h"], c["d"]]) / 2 + c["inf"]; s.c = M @ (np.array([c["x"] + c["w"] / 2, c["y"] + c["h"] / 2, c["z"] + c["d"] / 2])) + t; s.M = M; s.mat = c["mat"]; s.k = c["mat"].kind; s.v = float(np.prod(s.h)) * 8; s.raw = c; s.tip = None
+    def moved(s, M, t): o = object.__new__(Prim); o.__dict__ = dict(s.__dict__); o.c = M @ s.c + t; o.M = M @ s.M; return o
     def loc(s, p): return (p - s.c) @ s.M
     def d(s, p, grow=0):
         """distance to its rounded body"""
-        q = s.loc(p); r, e, _ = SOFT.get(s.k, (.3, 0, 0)); h = s.h * (1 + .1 * r) + grow; m = float(h.min()); rr = m * r
+        q = s.loc(p); r, e, _ = SOFT.get(s.k, (.3, 0, 0)); h = s.h * (1 + .1 * r) + grow
+        if s.tip is not None: ax, w, amt = s.tip; t = np.clip(q[:, ax] * w / h[ax], -1, 1); k = 1.08 - amt * (t + 1) / 2; o = [i for i in range(3) if i != ax]; q = q.copy(); q[:, o] = q[:, o] / k[:, None]
+        m = float(h.min()); rr = m * r
         a = np.abs(q) - (h - rr); box = np.linalg.norm(np.maximum(a, 0), axis=1) + np.minimum(a.max(1), 0) - rr
         if e and m > 1:
             g = h * 1.16; k0 = np.linalg.norm(q / g, axis=1); k1 = np.linalg.norm(q / (g * g), axis=1) + 1e-6; box = box * (1 - e) + (k0 * (k0 - 1) / k1) * e
@@ -145,13 +160,13 @@ def shade(mat, p, q, h, n, seed):
     elif k == "bark": g1 = np.sin((p[:, 0] + p[:, 2] * .8 + n3(p * np.array([.3, .12, .3]), seed + 4) * 7) * 2.1); v += np.where(g1 < 0, g1 * .2, g1 * .1) + (a - .5) * .25 + (b - .5) * .12
     elif k == "leaf": v += (a - .5) * .5 + (b - .5) * .36
     elif k in ("stone", "magma", "sand"):
-        c = np.abs(n3(p / 3.1, seed + 5) - .5); v += (a - .5) * .34 + (b - .5) * .16
-        if k == "magma": g = np.clip(1 - c / .05, 0, 1); v += np.clip(.12 - c, 0, .12) * 1.4
-        else: v -= np.clip(1 - c / .022, 0, 1) * .2
+        c, w_ = cells(p / o.get("cell", 3.6) + (b[:, None] - .5) * .35, seed + 5); v += (a - .5) * .26 + (b - .5) * .14 + (w_ - .5) * .16
+        if k == "magma": g = np.clip(1.25 - c / .11, 0, 1) * np.clip(a * 1.9 - .1, 0, 1); v += np.clip(.3 - c, 0, .3) * .5
+        else: v -= np.clip(1 - c / .07, 0, 1) * (.2 if k == "stone" else 0)
     elif k in ("crystal", "ice"):
         v += n[:, 0] * .2 + n[:, 2] * .12 + (a - .5) * .12 + (.5 - ny) * .22
         if mat.glow is not None: g = np.clip(.2 + (v - .5) * .9, 0, .85) * o.get("gi", .8)
-    elif k == "metal": v += np.exp(-((ny - .24) / .14) ** 2) * .26 - np.clip(ny - .72, 0, 1) * .5 + (a - .5) * .1 + np.maximum(0, n[:, 1] * .5 - n[:, 2] * .5) ** 3 * .25
+    elif k == "metal": v += np.exp(-((ny - .24) / .14) ** 2) * .26 - np.clip(ny - .72, 0, 1) * .5 + (a - .5) * .1 + np.maximum(0, n[:, 1] * .5 - n[:, 2] * .5) ** 3 * .25 + np.exp(-((((p[:, 0] * .8 + p[:, 1] * .55 + n[:, 0] * 2.2) / 6.5) % 1 - .5) / .09) ** 2) * .2 * np.abs(n[:, 2]) ** .5
     elif k == "bone": v += .13 + (a - .5) * .22 - np.clip((b - .78) * 4, 0, 1) * .16
     elif k == "cloth": v += np.sin((p[:, 0] + p[:, 2]) * 1.15 + a * 5) * .12 + (b - .5) * .08
     elif k == "chitin": t = (p[:, 1] / (o.get("band", 5) / 2)) % 1; v += np.exp(-((t - .8) / .14) ** 2) * .2 - np.exp(-((t - .02) / .07) ** 2) * .22 + (a - .5) * .15
@@ -184,23 +199,46 @@ def sculpt(m, polys=900, px=3.6, pages=(256, 512)):
     world = [(rest[g][0] @ q.M, rest[g][0] @ q.c + rest[g][1], q.h) for g, l in groups.items() for q in l if q.k != "glow"]
     area = sum(2 * (q.h[0] * q.h[1] + q.h[1] * q.h[2] + q.h[0] * q.h[2]) * 4 * .62 for l in groups.values() for q in l if q.k in SOFT); hard = sum(len([q for q in l if q.k not in SOFT]) for l in groups.values()); vx = max(.9, math.sqrt(area / max(250, polys - hard * 20))); out = []
     for g, l in groups.items():
+        last = not any(home[k] == k and k != g and m.bones[k]["p"] and home[m.bones[k]["p"]] == g for k in m.order); up = m.bones[g]["p"]
+        if last and up and len([q for q in l if q.k in SOFT]) == 1: # an ear, the end of a tail
+            q = [q for q in l if q.k in SOFT][0]; ax = int(np.argmax(q.h)); o = sorted(q.h); pv = np.array(m.bones[g]["piv"], float)
+            if o[2] > o[1] * 1.45 and ("ear" in g or "tail" in g or "horn" in g or "tend" in g or o[1] < 1.3): q.tip = (ax, 1 if (q.c - pv) @ q.M[:, ax] >= 0 else -1, .8 if "ear" in g or "horn" in g else .6)
         soft = [q for q in l if q.k in SOFT and q.h.min() * 2 > vx * 1.05]; rest_ = [q for q in l if q not in soft]
         if soft:
-            f = lambda p: field(soft, p); ext = [np.abs(q.M) @ (q.h * 1.3) + 1.6 for q in soft]; lo = np.min([q.c - e for q, e in zip(soft, ext)], 0) - vx; hi = np.max([q.c + e for q, e in zip(soft, ext)], 0) + vx; V, Q = nets(f, lo, hi, vx)
+            kin = [] # the parts next door, seen from here: the skin runs on to them, so a joint shows no step
+            for n in m.order:
+                if home[n] != n or n == g or n not in groups: continue
+                up = m.bones[n]["p"]; up = home[up] if up else None; mine = m.bones[g]["p"]; mine = home[mine] if mine else None
+                if up != g and mine != n: continue
+                Mr = rest[g][0].T @ rest[n][0]; tr = rest[g][0].T @ (rest[n][1] - rest[g][1]); kin += [q.moved(Mr, tr) for q in groups[n] if q.k in SOFT and q.h.min() * 2 > vx * 1.05]
+            small = min(float(q.h.min()) for q in soft); reach = min(2.2, max(.4, small * .5)); kin = [q for q in kin if min(np.linalg.norm(np.maximum(np.abs(q.loc(o.c[None])[0]) - q.h - o.h.max(), 0)) for o in soft) < 1]
+            def f(p):
+                own = field(soft, p)
+                if not kin: return own
+                d = smin(own, field(kin, p) + .25, min(4., small * 1.1)); return -smin(-(d + .1 * np.clip(own, 0, 9)), -(own - reach), .8)
+            ext = [np.abs(q.M) @ (q.h * 1.3) + 1.6 for q in soft]; lo = np.min([q.c - e for q, e in zip(soft, ext)], 0) - vx; hi = np.max([q.c + e for q, e in zip(soft, ext)], 0) + vx; V, Q = nets(f, lo, hi, vx)
             for _ in range(2): d = f(V); V = V - grad(f, V) * np.clip(d, -vx, vx)[:, None] * .8
-            N = grad(lambda p: field(soft, p), V, .7); out.append((g, soft, V[Q], N[Q]))
+            N = grad(f, V, .7); out.append((g, soft, V[Q], N[Q]))
         cen = np.average([q.c for q in l], 0, [q.v for q in l]); leafy = not any(m.bones[k]["p"] == g and home[k] == k for k in m.order)
         for q in rest_:
             h = q.h; o = np.argsort(h); ax = int(o[2]); long_ = h[o[2]] / max(.1, h[o[1]]); w = q.M[:, ax]; tip = 1 if (q.c + w * h[ax] - cen) @ (q.c + w * h[ax] - cen) >= (q.c - w * h[ax] - cen) @ (q.c - w * h[ax] - cen) else -1; small = h.max() < 2.6
-            if q.k == "bone" and long_ > 1.45 and h[o[0]] > .25: P, N = spike(h, ax, tip, 5 if small else 7, .1 if leafy or h[ax] < 6 else .72, (0, .5, 1) if small else (0, .35, .7, 1))
+            if soft and h.max() < 3.6 and (q.k in ("glow", "flat", "flesh") or (small and long_ < 1.5)): # eyes, noses and buttons sit in the skin instead of in front of it
+                d = float(f(q.c[None])[0])
+                if d > -h.min(): q.c = q.c - grad(f, q.c[None], .5)[0] * np.clip(d + h.min() * .3, 0, 2.5)
+            if "ear" in g and q.k not in ("glow", "flat") and long_ > 1.2: P, N = spike(h, ax, tip, 8, .12, (0, .3, .65, 1), bulge=.12)
+            elif q.k == "bone" and long_ > 1.45 and h[o[0]] > .25: P, N = spike(h, ax, tip, 5 if small else 7, .1 if leafy or h[ax] < 6 else .72, (0, .5, 1) if small else (0, .35, .7, 1))
             elif q.k in ("crystal", "ice") and long_ > 1.25: P, N = gem(h, ax, tip)
             elif q.k in ("crystal", "ice"): P, N = bevel(h, h.min() * .5)
-            elif q.k == "glow" and h[o[0]] > .45 and long_ < 3: P, N = sup(h * 1.06, 3.2, 8, 4) if not small else sup(h * 1.08, 2.8, 6, 3)
-            elif q.k in SOFT and h[o[0]] > .3: P, N = sup(h * 1.05, 3.2, 8, 4)
+            elif q.k == "glow" and h[o[0]] > .45 and long_ < 3: P, N = sup(h * 1.06, 3, 10, 5) if not small else sup(h * 1.05, 2.3, 8, 4)
+            elif (q.k in SOFT or (q.k == "flat" and small)) and h[o[0]] > .3: P, N = sup(h * 1.05, 2.6, 8, 4)
             else: P, N = bevel(h, min(1.1, h.min() * .5))
             out.append((g, [q], P @ q.M.T + q.c, N @ q.M.T))
-    # ---- the texture: every quad gets its own little page, big enough for its size
-    cells = [];
+    res, img = skin(out, planes, rest, world, seed, px, pages); return res, home, img
+
+
+def skin(out, planes, rest, world, seed, px, pages):
+    """the texture: every quad gets its own little page, big enough for its size, painted from its place in space"""
+    cells = []
     for gi, (g, pr, P, N) in enumerate(out):
         a = np.maximum(np.linalg.norm(P[:, 1] - P[:, 0], axis=1), np.linalg.norm(P[:, 2] - P[:, 3], axis=1)); b = np.maximum(np.linalg.norm(P[:, 3] - P[:, 0], axis=1), np.linalg.norm(P[:, 2] - P[:, 1], axis=1))
         for i in range(len(P)): cells.append([gi, i, max(2, math.ceil(a[i] * px)), max(2, math.ceil(b[i] * px))])
@@ -232,7 +270,7 @@ def sculpt(m, polys=900, px=3.6, pages=(256, 512)):
         for j, q in enumerate(pr):
             use = wt[:, j] > .03
             if not use.any(): continue
-            a, b, c_ = p[use], n[use], q.loc(p[use]); mt = q.mat; v, gl = shade(mt, a, c_, q.h, nw[use], seed + 11); ao = occ[use] if 0 else None; cc = ramp(mt, v); ga = np.zeros(len(a)) if gl is None or mt.glow is None else gl; gc = np.zeros((len(a), 3)) if mt.glow is None else np.array(mt.glow, float)[None] * ga[:, None]
+            a, b, c_ = p[use], n[use], q.loc(p[use]); mt = q.mat; v, gl = shade(mt, a, c_, q.h, nw[use], seed + 11); cc = ramp(mt, v); ga = np.zeros(len(a)) if gl is None or mt.glow is None else gl; gc = np.zeros((len(a), 3)) if mt.glow is None else np.array(mt.glow, float)[None] * ga[:, None]
             if mt.kind == "magma" and mt.glow is not None: cc = cc * (1 - ga)[:, None] + np.array(mt.glow, float)[None] * ga[:, None]
             if mt.top is not None:
                 top = np.clip((nw[use][:, 1] - .12) * 2.4 + (c_[:, 1] - q.h[1] + mt.topd * (.9 + n3(a / 1.5, seed + 9) * 1.3)) * .9 + (n3(a / 1.1, seed + 10) - .5) * .8, 0, 1); v2, g2 = shade(mt.top, a, c_, q.h, nw[use], seed + 12); c2 = ramp(mt.top, v2); cc = cc * (1 - top)[:, None] * (1 - (np.exp(-((top - .2) / .16) ** 2) * .22))[:, None] + c2 * top[:, None]
@@ -260,7 +298,7 @@ def sculpt(m, polys=900, px=3.6, pages=(256, 512)):
         P, N, uv = np.array(P) @ M.T + t, np.array(N) @ M.T, np.array(uv); bones.setdefault(g, []).append((P, N, uv))
     res = {}
     for g, l in bones.items(): res[g] = tuple(np.concatenate([a[i] for a in l]) for i in range(3))
-    return res, home, img
+    return res, img
 
 
 def mesh_json(P, N, uv, tw, th):
