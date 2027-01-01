@@ -1,0 +1,8 @@
+errors: 0
+
+warnings: 0
+
+failed steps:
+
+tests:
+[2027-01-01 06:24:52:118 WARN] [Scripting] [test] PASS roam 7 of 9 | titan y87 after 130 ticks, 408 of 2541 filled, 5 creatures, worst tick 132ms, floor minecraft:podzol | graveyard no room: a sanctum is close | den y94 after 120 ticks, 203 of 2541 filled, 4 creatures, worst tick 75ms, floor minecraft:water | wizard y94 after 100 ticks, 502 of 2541 filled, 4 creatures, worst tick 76ms, floor minecraft:grass_block | arena y108 after 100 ticks, 496 of 2541 filled, 7 creatures, worst tick 74ms, floor minecraft:red_sandstone | airship y86 after 80 ticks, 1458 of 2541 filled, 6 creatures, worst tick 75ms, floor minecraft:blackstone | windmill y86 after 70 ticks, 312 of 2541 filled, 5 creatures, worst tick 74ms, floor minecraft:coarse_dirt | titan y117 after 90 ticks, 324 of 2541 filled, 5 creatures, worst tick 74ms, floor minecraft:moss_block | graveyard no room: steep 
