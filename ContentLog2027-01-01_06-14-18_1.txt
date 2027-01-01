@@ -1,0 +1,10 @@
+06:14:19[Scripting][warning]-[hhtest] driver ready
+
+06:14:23[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":-60,"x":0}
+
+06:14:41[Scripting][error]-[test] FAIL levels xp 6, level 21 points 20, damage 20.0 to 24.0, health 20 to 36 no xp for a mossback
+
+06:15:04[Scripting][warning]-[test] PASS magic firebolt:5 flame_wave:5 blazing_step:5 ember_ward:5 meteor:5 inferno:5 
+
+06:15:30[Scripting][warning]-[test] PASS magic water_lance:5 tidal_push:5 healing_spring:ok bubble_prison:4 whirlpool:5 leviathan:5 
+

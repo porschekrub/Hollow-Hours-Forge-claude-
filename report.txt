@@ -1,0 +1,11 @@
+errors: 1
+[2027-01-01 06:14:41:756 ERROR] [Scripting] [test] FAIL levels xp 6, level 21 points 20, damage 20.0 to 24.0, health 20 to 36 no xp for a mossback
+
+warnings: 0
+
+failed steps:
+
+tests:
+[2027-01-01 06:14:41:756 ERROR] [Scripting] [test] FAIL levels xp 6, level 21 points 20, damage 20.0 to 24.0, health 20 to 36 no xp for a mossback
+[2027-01-01 06:15:04:110 WARN] [Scripting] [test] PASS magic firebolt:5 flame_wave:5 blazing_step:5 ember_ward:5 meteor:5 inferno:5 
+[2027-01-01 06:15:30:806 WARN] [Scripting] [test] PASS magic water_lance:5 tidal_push:5 healing_spring:ok bubble_prison:4 whirlpool:5 leviathan:5 
