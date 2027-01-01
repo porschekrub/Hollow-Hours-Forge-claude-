@@ -1,13 +1,13 @@
 // Weapons: tap and hold (or right click) for the skill, plain hits carry a small extra.
 import { world, system, EquipmentSlot, GameMode, EntityDamageCause, ButtonState, InputButton, EntityComponentTypes } from "@minecraft/server";
 import { V, rnd, irnd, pick, clamp, wrap, ok, quiet, later, fx, sfx, shake, near, canHit, ground, DODGE, sees } from "./util.js";
-import { bolts, shoot, hazard, PLAYER_HIT, mobs } from "./engine.js";
+import { bolts, shoot, hazard, PLAYER_HIT, mobs, blame } from "./engine.js";
 
 export const foe = (e) => ok(e) && !mobs.get(e.id)?.asleep && e.typeId !== "minecraft:player" && mobs.get(e.id)?.dead === undefined && quiet(() => e.matches({ families: ["monster"] })) === true;
 export const foes = (dim, at, r) => { try { return dim.getEntities({ location: at, maxDistance: r, families: ["monster"] }).filter(foe); } catch { return []; } };
 export function strike(p, e, dmg, o = {}) {
   if (!foe(e)) return false;
-  const done = quiet(() => e.applyDamage(dmg, { cause: EntityDamageCause.entityAttack, damagingEntity: p }));
+  blame(e, p); const done = quiet(() => e.applyDamage(dmg, { cause: EntityDamageCause.entityAttack, damagingEntity: p }));
   if (!ok(e)) return true;
   if (o.kb || o.up) { const d = o.dir ?? V.sub(e.location, p.location), l = Math.hypot(d.x, d.z) || 1; quiet(() => e.applyKnockback({ x: (d.x / l) * (o.kb ?? 0), z: (d.z / l) * (o.kb ?? 0) }, o.up ?? 0.2)); }
   if (o.eff) for (const [id, s, a] of o.eff) quiet(() => e.addEffect(id, s * 20, { amplifier: a ?? 0 }));
