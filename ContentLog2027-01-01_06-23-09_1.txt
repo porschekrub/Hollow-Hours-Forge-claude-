@@ -1,0 +1,10 @@
+06:23:10[Scripting][warning]-[hhtest] driver ready
+
+06:23:15[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":-60,"x":0}
+
+06:25:47[Scripting][warning]-[test] PASS court eldroot thornling+briarstalker+sporecap 5 | skarn frostfang+hoarram 3 | khepra bombscarab+tombjackal+sandserpent 3 | umbrath ribcrawler+screech 3 | ignarok cinderimp+cinderknight 3 | astraeon starjelly+riftweaver 3 | vythra sporecap+thornling 3 | ossuron ribcrawler+gazer 3 | tempesta iciclewraith+frostfang+rimeharpy 3 | aurelwyn starjelly+gloamwing 3 
+
+06:25:47[Scripting][warning]-[hhtest] respawn ok
+
+06:26:33[Scripting][warning]-[test] PASS calls bell ossuron left 1 | pearl tempesta left 1 | den vythra at 1,1.1,1 | roost aurelwyn at 5,56.0,4 
+
