@@ -1,0 +1,6 @@
+06:24:04[Scripting][warning]-[hhtest] driver ready
+
+06:24:04[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":100,"x":0}
+
+06:24:35[Scripting][warning]-[test] PASS terrain 8 of 8 | ember y68 air moved 0 hollow 0/8 guards 7 3102ms worst tick 76ms | frost y62 air moved 0 hollow 0/8 guards 7 2751ms worst tick 74ms | ember y69 air moved 40 hollow 0/8 guards 6 1551ms worst tick 75ms | ember y131 air moved 40 hollow 0/8 guards 6 2551ms worst tick 75ms | ember y62 air moved 0 hollow 0/8 guards 6 3751ms worst tick 77ms | ember y120 air moved 40 hollow 0/8 guards 7 2951ms worst tick 75ms | sun y62 air moved 0 hollow 0/8 guards 6 2251ms worst tick 76ms | frost y62 air moved 0 hollow 0/8 guards 7 3701ms worst tick 76ms 
+
