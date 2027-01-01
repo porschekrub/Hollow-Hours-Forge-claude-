@@ -1,0 +1,30 @@
+07:23:10[Scripting][warning]-[hhtest] driver ready
+
+07:23:14[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":-60,"x":0}
+
+07:23:18[Scripting][warning]-[hhtest] respawn ok
+
+07:23:20[Scripting][warning]-[test] INFO player at {"z":0,"y":-60,"x":0}
+
+07:25:23[Scripting][warning]-[test] PASS moves 
+
+07:25:23[Scripting][warning]-[test] INFO no damage seen: 
+
+07:25:23[Scripting][warning]-[test] INFO damage at half resistance: vythra:triple 14, vythra:venom 9, vythra:stomp 8, vythra:sweep 6, vythra:roar 5, vythra:rise 6, ossuron:bite 9, ossuron:breath 15, ossuron:spikes 6, ossuron:gust 6, ossuron:roar 19, ossuron:rise 8, tempesta:coil 7, tempesta:bolts 12, tempesta:thunder 16, tempesta:dive 10, tempesta:roar 23, tempesta:rise 17, aurelwyn:talons 11, aurelwyn:feathers 5, aurelwyn:gale 8, aurelwyn:lightrain 17, aurelwyn:roar 15, aurelwyn:rise 1
+
+07:25:23[Scripting][warning]-[hhtest] respawn ok
+
+07:25:52[Scripting][warning]-[test] PASS catch 
+
+07:25:52[Scripting][warning]-[hhtest] respawn ok
+
+07:30:54[Scripting][warning]-[hhtest] respawn ok
+
+07:31:15[Scripting][warning]-[test] PASS pets eldroot took 64 with roar/slam/sweep/spores | skarn took 80 with roar/maul | khepra took 51 with roar/claw | umbrath took 80 with roar/gravity/slash | ignarok took 73 with roar/bite/stomp | astraeon took 65 with roar/lances/combo | vythra took 77 with roar/triple/sweep/stomp | ossuron took 27 with roar/gust/breath/bite | tempesta took 61 with roar/thunder/coil | aurelwyn took 76 with roar/talons/gale | silkhara took 75 with roar/stab | morvane took 80 with roar/anchor | brasshorn took 75 with roar/stomp/piston/steam | nocthar took 80 with roar/harvest/reap | hrimvald took 66 with roar/gust/icebreath/bite/shatter | terravok took 80 with roar/hammer/quake/gore | pelagyr took 78 with roar/jet/lash | nyxoth took 80 with roar/eclipse/rend 
+
+07:32:25[Scripting][warning]-[hhtest] use ok
+
+07:33:28[Scripting][warning]-[hhtest] touched true
+
+07:33:28[Scripting][warning]-[hhtest] touch ok
+
