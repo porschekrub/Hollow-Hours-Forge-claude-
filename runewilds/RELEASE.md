@@ -1,4 +1,26 @@
-# Runewilds 1.6.0 (Minecraft Bedrock)
+# Runewilds 1.7.0 (Minecraft Bedrock)
+
+**ใหม่ใน 1.7.0: บอสใหม่ 4 ตัว**
+- **Silkhara, the Veil Matron** แมงมุมราชินี ยิงใย กระโจน และเรียกลูกน้อง เรียกด้วย Silk Idol
+- **Morvane, the Drowned Admiral** กัปตันเรือจม เหวี่ยงสมอดึงเราเข้าไปแล้วทุบซ้ำ ปล่อยคลื่นทั้งแถว เรียกด้วย Drowned Bell
+- **Brasshorn, the Clockwork Colossus** ยักษ์กลไก ปล่อยเฟือง พ่นไอน้ำ กระทืบพื้นเป็นวงไฟ เรียกด้วย Brass Key
+- **Nocthar, the Headless Reaper** ยมทูตไร้หัว ลอยได้ วาร์ปมาข้างหลัง หมุนเคียวดูดเราเข้าไป เรียกด้วย Black Candle
+- มีหลอดเลือด 3 ถึง 4 หลอด เปลี่ยนท่าทุกหลอด ใช้ของเสกกลางแจ้งหรือที่แท่นบูชาก็ได้ ของเสกคราฟต์ได้หรือเจอในกล่อง
+- ฆ่าแล้วจับด้วย Rune Orb มาเลี้ยงกับขี่ได้ Nocthar บินได้ และดรอปอาวุธหนึ่งชิ้นกับเกราะหนึ่งชิ้นแน่นอน
+
+เวอร์ชันนี้เช็คแค่ว่าโหลดได้ ยังไม่ได้ลองในเกมจริง ติดตั้งทับของเดิมได้เลย ต้องใช้ Minecraft รุ่นล่าสุด
+
+**New in 1.7.0: four new bosses**
+- **Silkhara, the Veil Matron**: webs, a pounce and her brood. Call her with a Silk Idol.
+- **Morvane, the Drowned Admiral**: an anchor that drags you in and comes down, and a wall of water with one gap. Call him with a Drowned Bell.
+- **Brasshorn, the Clockwork Colossus**: flying cogs, steam and rings of fire. Call him with a Brass Key.
+- **Nocthar, the Headless Reaper**: floats, appears behind you, and spins a scythe that pulls you in. Call him with a Black Candle.
+- Three or four health bars each, with a new storm between them. Use the item under open sky or at a Rune Altar. Craft it, or find it in a chest.
+- Bind them with a Rune Orb once beaten, and ride them. Nocthar flies. Each drops a weapon and a piece of armour.
+
+This version was only checked to load. It installs over the older versions and needs an up-to-date Minecraft.
+
+---
 
 **ใหม่ใน 1.6.0: กิลด์ ดาบใหม่ อาวุธเวท และชุดเกราะ**
 - **กิลด์** ได้ตรา Guild Badge ตอนเข้าเกม ใช้แล้วเปิดบอร์ดภารกิจที่เปลี่ยนทุกวัน รับได้ทีละ 3 อัน ทำเสร็จได้แต้มกิลด์กับเลื่อนยศ 6 ขั้น แต้มเอาไปแลกของในร้านกิลด์ที่หาทางอื่นไม่ได้เลย

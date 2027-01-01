@@ -17,3 +17,8 @@ scriptevent hhtest:respawn Steve
 wait 1
 scriptevent rw:test guild
 expect 40 \[test\] (PASS|FAIL) guild
+scriptevent hhtest:respawn Steve
+wait 1
+time set 18000
+scriptevent rw:test moves silkhara,morvane,brasshorn,nocthar
+expect 260 \[test\] (PASS|FAIL) moves

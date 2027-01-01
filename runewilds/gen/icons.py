@@ -171,6 +171,25 @@ def grave_bell(s):
 @icon
 def storm_pearl(s):
     s.part("ice", ell(0, 0, 11.6, 11.6), lambda x, y: .78 - math.hypot(x + 4, y + 4) * .05, True); s.part("star", lambda x, y: 1.1 - abs(math.hypot(x * 1.0, y * 2.4) - 9 + math.sin(math.atan2(y, x) * 3) * .8) if math.hypot(x, y) < 11 else -1, lambda x, y: .6, True); s.part("gold", poly((2, -9), (-4.4, 1.2), (-.6, 1.2), (-2.4, 9), (5, -2), (1, -2)), lambda x, y: .85, True); return s
+@icon
+def silk_idol(s):
+    s.part("gold", bar_flat(-7, 7, 9, 12), None, True); s.part("leaf", ell(0, 3.4, 6.4, 7), lambda x, y: .6 - (x + y) * .03, True)
+    for q in (-1, 1):
+        for k, (x, y) in enumerate(((11, -6), (12.4, -.6), (12, 5), (10, 10))): s.part("teal", poly((q * 4, 1 + k), (q * x * .8, y - 3), (q * x, y + 3), (q * x * .74, y - .6), (q * 4, 3.4 + k)), lambda a, b: .6, True)
+    s.part("bone", ell(0, -5.4, 4.6, 5.6), lambda x, y: .84 - (x + y) * .03, True); s.part("gold", poly((-5, -9), (-4, -13), (-1.6, -10), (0, -14.4), (1.6, -10), (4, -13), (5, -9)), None, True); return s.dot("venom", 4, (14, 9), (17, 9), (13, 11), (18, 11), (15, 20), (16, 20), (15, 21), (16, 21))
+@icon
+def drowned_bell(s):
+    s.part("gold", lambda x, y: 1.3 - abs(math.hypot(x, y + 10) - 3), None, True); s.part("teal", poly((-3, -8), (3, -8), (6.4, -4), (7.4, 4), (11, 8.6), (-11, 8.6), (-7.4, 4), (-6.4, -4)), lambda x, y: .74 - (x + y * .4) * .05, True); s.part("gold", poly((-10.4, 6), (10.4, 6), (11, 8.8), (-11, 8.8)), lambda x, y: .7, True); s.part("ice", ell(0, 11, 2.4, 2.4), None, True)
+    for x, y, r in ((-4.6, 1, 2.2), (4, -3, 1.8), (5.4, 3.4, 1.6)): s.part("bone", ell(x, y, r, r), lambda a, b: .8, True)
+    return s.dot("ice", 4, (15, 12), (15, 13), (15, 14), (16, 15), (16, 16))
+@icon
+def brass_key(s):
+    s.part("gold", lambda x, y: 2.3 - abs(math.hypot(x + 6, y + 6) - 5), lambda x, y: .74 - (x + y) * .02, True); s.part("gold", lambda x, y: 1.6 - abs(x - y) * .7 if -3 < x < 12 else -1, lambda x, y: .66, True); s.part("gold", poly((8, 11), (11, 8), (14, 11), (11, 14)), None, True); s.part("gold", poly((4, 7.4), (6.4, 5), (9, 7.6), (6.6, 10)), None, True)
+    for k in range(8): a = k * math.pi / 4; s.part("hide", ell(-6 + 7.6 * math.cos(a), -6 + 7.6 * math.sin(a), 1.5, 1.5), lambda x, y: .7, True)
+    s.part("lava", ell(-6, -6, 2, 2), lambda x, y: .9, True); return s
+@icon
+def black_candle(s):
+    s.part("gold", poly((-9, 9), (9, 9), (6, 13), (-6, 13)), None, True); s.part("dark", poly((-4.6, -3), (-1, -5), (4.6, -3.4), (4.8, 9.4), (-4.8, 9.4)), lambda x, y: .66 - x * .07, True); s.part("dark", bar_flat(-6.4, -3.6, 1, 7), lambda x, y: .8, True); s.part("violet", poly((0, -15), (3.6, -8.4), (2, -4.6), (-2, -4.6), (-3.4, -8)), lambda x, y: .6 + y * .0, True); s.part("pink", poly((0, -11), (1.8, -7.4), (0, -5), (-1.6, -7.4)), lambda x, y: .9, True); return s
 def armour(kind):
     s = Icon(); r, g, c = "dark", "gold", "teal"
     sh = lambda x, y: .6 - (x + y) * .035

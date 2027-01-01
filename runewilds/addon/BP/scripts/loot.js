@@ -32,6 +32,7 @@ hooks.boss.push((m, at) => {
     if (BOSS_OF[r] === m.id && r !== "star") drop(m.dim, `rw:heart_${r}`, 1, a);
     if (!m.d.egg) drop(m.dim, "rw:soul_orb", 1, a); // a dragon leaves its egg instead: pets.js
     drop(m.dim, `rw:essence_${r}`, irnd(6, 8) + (m.most ?? 1) * 3, a); drop(m.dim, "minecraft:diamond", irnd(3, 6), a); drop(m.dim, "minecraft:golden_apple", 2, a); drop(m.dim, "rw:wild_heart", 1, a);
+    if (["silkhara", "morvane", "brasshorn", "nocthar"].includes(m.id)) { drop(m.dim, "rw:" + pick(TIER1[r]), 1, a); drop(m.dim, `rw:${ARMOR_OF[r]}_${pick(["helmet", "chestplate", "leggings", "boots"])}`, 1, a); }
     if (m.d.dragon) { drop(m.dim, "rw:essence_star", irnd(3, 5), a); drop(m.dim, "minecraft:netherite_scrap", 2, a); }
     if (m.id === "astraeon") { drop(m.dim, "rw:starfall", 1, a); drop(m.dim, "minecraft:netherite_ingot", 2, a); }
     for (let i = 0; i < 24; i++) later(i * 3, () => fx(m.dim, "burst", V.add(a, { x: rnd(-4, 4), y: rnd(0, 5), z: rnd(-4, 4) }), pick([r, "gold", "white"]), rnd(1, 2.4)));
@@ -51,6 +52,8 @@ const PLAIN = [["iron_ingot", 15, 1, 5], ["gold_ingot", 12, 1, 4], ["bread", 15,
   ["iron_horse_armor", 4, 1, 1], ["golden_horse_armor", 3, 1, 1], ["iron_sword", 5, 1, 1], ["iron_pickaxe", 5, 1, 1], ["iron_helmet", 4, 1, 1], ["iron_chestplate", 3, 1, 1], ["iron_leggings", 3, 1, 1], ["iron_boots", 4, 1, 1], ["name_tag", 3, 1, 1]];
 const WEIGHT = PLAIN.reduce((a, x) => a + x[1], 0);
 const plain = () => { let r = Math.random() * WEIGHT; return PLAIN.find((x) => (r -= x[1]) < 0) ?? PLAIN[0]; };
+/** things that call the lords without a sanctum */
+const LORDS = { gloam: ["rw:silk_idol"], frost: ["rw:drowned_bell", "rw:storm_pearl"], sun: ["rw:brass_key"], deep: ["rw:black_candle", "rw:grave_bell"] };
 const ARMOR_OF = { gloam: "thornweave", frost: "rimeplate", sun: "sunscale", deep: "voidwalker", ember: "emberlord" };
 /** call: what this place would call, when it is not the sigil of its realm */
 export function treasure(realm, big, call) {
@@ -59,7 +62,7 @@ export function treasure(realm, big, call) {
   if (Math.random() < ODDS.apple) add("minecraft:golden_apple");
   if (Math.random() < ODDS.enchanted) add("minecraft:enchanted_golden_apple");
   if (Math.random() < ODDS.totem) add("minecraft:totem_of_undying");
-  if (Math.random() < ODDS.call) add(call ?? (realm === "star" && Math.random() < 0.3 ? "rw:sigil_star" : `rw:sigil_${r}`));
+  if (Math.random() < ODDS.call) add(call ?? (realm === "star" && Math.random() < 0.3 ? "rw:sigil_star" : LORDS[r] && Math.random() < 0.5 ? pick(LORDS[r]) : `rw:sigil_${r}`));
   if (Math.random() < ODDS.weapon) add("rw:" + (Math.random() < 0.5 ? pick(realm === "star" ? TIER1.star : TIER1[r]) : `${pick(["runeguard", ARMOR_OF[r]])}_${pick(["helmet", "chestplate", "leggings", "boots"])}`));
   return out;
 }

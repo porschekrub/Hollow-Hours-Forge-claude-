@@ -46,11 +46,15 @@ add("vythra", G, 3.0, 3.6, 440, 13, .22, 1, 500, "ravager", .5, boss=1, dragon=1
 add("ossuron", D, 3.0, 4.0, 500, 14, .25, 1, 600, "wither_skeleton", .45, boss=1, dragon=1)
 add("tempesta", F, 2.2, 2.8, 560, 14, .34, 1, 800, "elder_guardian", .6, "float", keep=6, hover=1.4, boss=1, dragon=1, fire=1)
 add("aurelwyn", T, 2.4, 3.0, 620, 15, .34, 1, 900, "phantom", .5, "float", keep=6, hover=1.8, boss=1, dragon=1, fire=1)
-for k, v in dict(umbrath=1.7, astraeon=1.9, tempesta=1.38, aurelwyn=1.38).items(): S[k]["lie"] = v  # how high a floater must hover for its fallen pose to rest on the ground
-PET = dict(eldroot=.4, skarn=.42, khepra=.44, umbrath=.48, ignarok=.42, astraeon=.48, vythra=.44, ossuron=.44, tempesta=.46, aurelwyn=.46)  # how big a tamed one is
-EGGS = ["vythra", "ossuron", "tempesta", "aurelwyn", "ignarok"]  # every dragon leaves an egg; the other five are bound where they fall
+add("silkhara", G, 3.2, 3.9, 400, 12, .33, 1, 550, "spider", .4, boss=1)
+add("morvane", F, 2.3, 4.7, 460, 13, .25, 1, 600, "drowned", .5, boss=1)
+add("brasshorn", U, 2.9, 4.9, 520, 15, .22, 1, 650, "irongolem", .5, boss=1, fire=1)
+add("nocthar", D, 1.9, 4.8, 500, 14, .3, 1, 700, "wither_skeleton", .4, "float", keep=3, hover=.6, boss=1)
+for k, v in dict(nocthar=1.7, umbrath=1.7, astraeon=1.9, tempesta=1.38, aurelwyn=1.38).items(): S[k]["lie"] = v  # how high a floater must hover for its fallen pose to rest on the ground
+PET = dict(eldroot=.4, skarn=.42, khepra=.44, umbrath=.48, ignarok=.42, astraeon=.48, vythra=.44, ossuron=.44, tempesta=.46, aurelwyn=.46, silkhara=.4, morvane=.43, brasshorn=.42, nocthar=.48)  # how big a tamed one is
+EGGS = ["vythra", "ossuron", "tempesta", "aurelwyn", "ignarok"]  # every dragon leaves an egg; the others are bound where they fall
 MOBS = [k for k, v in S.items() if not v.get("boss")]; BOSSES = [k for k, v in S.items() if v.get("boss")]
-BARS = dict(eldroot=3, skarn=3, khepra=3, umbrath=4, ignarok=4, astraeon=5, vythra=3, ossuron=3, tempesta=4, aurelwyn=4)  # health bars; each holds the boss's hp, and every broken one makes it angrier (scripts/wrath.js)
-BIG = dict(eldroot=1.5, skarn=1.55, khepra=1.45, umbrath=1.6, ignarok=1.4, astraeon=1.6, vythra=1.35, ossuron=1.4, tempesta=1.5, aurelwyn=1.5)  # how much larger the wild ones stand than their models; tamed ones keep their own size
+BARS = dict(eldroot=3, skarn=3, khepra=3, umbrath=4, ignarok=4, astraeon=5, vythra=3, ossuron=3, tempesta=4, aurelwyn=4, silkhara=3, morvane=4, brasshorn=4, nocthar=4)  # health bars; each holds the boss's hp, and every broken one makes it angrier (scripts/wrath.js)
+BIG = dict(eldroot=1.5, skarn=1.55, khepra=1.45, umbrath=1.6, ignarok=1.4, astraeon=1.6, vythra=1.35, ossuron=1.4, tempesta=1.5, aurelwyn=1.5, silkhara=1.4, morvane=1.55, brasshorn=1.5, nocthar=1.55)  # how much larger the wild ones stand than their models; tamed ones keep their own size
 for _k in BIG: S[_k]["hp"] = round(S[_k]["hp"] * 1.25); S[_k]["dmg"] = round(S[_k]["dmg"] * 1.15)
-FLIES = ["khepra", "umbrath", "astraeon"] + EGGS  # these carry their rider through the air, the others run and jump
+FLIES = ["khepra", "umbrath", "astraeon", "nocthar"] + EGGS  # these carry their rider through the air, the others run and jump

@@ -46,11 +46,12 @@ world.afterEvents.entityRemove.subscribe((ev) => { for (const m of pets.values()
 
 // ---- breath
 const BREATH = { vythra: ["venom", "venom", [["poison", 5, 1]]], ossuron: ["breath", "void", [["wither", 4, 0]]], tempesta: ["bolts", "sonic", [["slowness", 3, 1]]], aurelwyn: ["feathers", "star", undefined], ignarok: ["breath", "fire", undefined],
-  eldroot: ["roots", "thorn", [["poison", 5, 1]]], skarn: ["boulder", "rock", [["slowness", 3, 1]]], khepra: ["sunfall", "star", undefined], umbrath: ["volley", "void", [["wither", 4, 0]]], astraeon: ["lances", "lance", undefined] };
+  eldroot: ["roots", "thorn", [["poison", 5, 1]]], skarn: ["boulder", "rock", [["slowness", 3, 1]]], khepra: ["sunfall", "star", undefined], umbrath: ["volley", "void", [["wither", 4, 0]]], astraeon: ["lances", "lance", undefined],
+  silkhara: ["webs", "thorn", [["poison", 5, 1]]], morvane: ["lantern", "water", [["slowness", 3, 1]]], brasshorn: ["cogs", "disc", undefined], nocthar: ["lanterns", "shadow", [["wither", 4, 0]]] };
 export function breath(m) {
   const p = m.rider, b = BREATH[m.id]; if (!p || !b || (m.blew ?? 0) > system.currentTick) return false;
   const c = DATA[m.id].clips[b[0]]; m.blew = system.currentTick + 60; quiet(() => m.e.setProperty("rw:act", c[0])); later(c[1], () => ok(m.e) && !m.act && m.e.setProperty("rw:act", 0)); voice(m, "big");
-  for (let i = 0; i < 3; i++) later(c[2][0] + i * 6, () => { if (m.rider !== p || !ok(p) || !ok(m.e)) return; const f = view(p); fx(m.dim, "glint", V.add(p.getHeadLocation(), V.mul(f, 3)), m.d.realm, 2); shoot({ e: p, d: undefined, dim: p.dimension, player: p }, b[1], { from: V.add(p.getHeadLocation(), V.mul(f, 3.4)), dir: f, speed: 1.9, dmg: 13, blast: 3, eff: b[2], fire: m.id === "ignarok" || m.id === "khepra" ? 5 : undefined, col: m.d.realm, life: 60 }); });
+  for (let i = 0; i < 3; i++) later(c[2][0] + i * 6, () => { if (m.rider !== p || !ok(p) || !ok(m.e)) return; const f = view(p); fx(m.dim, "glint", V.add(p.getHeadLocation(), V.mul(f, 3)), m.d.realm, 2); shoot({ e: p, d: undefined, dim: p.dimension, player: p }, b[1], { from: V.add(p.getHeadLocation(), V.mul(f, 3.4)), dir: f, speed: 1.9, dmg: 13, blast: 3, eff: b[2], fire: m.id === "ignarok" || m.id === "khepra" || m.id === "brasshorn" ? 5 : undefined, col: m.d.realm, life: 60 }); });
   sfx(m.dim, "mob.enderdragon.growl", pos(m), 0.8, 1.3); return true;
 }
 hooks.breath = breath;

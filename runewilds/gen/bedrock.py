@@ -295,7 +295,7 @@ FOOD = [m + c for m in ("beef", "porkchop", "chicken", "mutton", "rabbit", "cod"
 
 
 RIDE = 1.7  # how much larger a dragon stands while it carries someone
-BACK = dict(eldroot=(57, 9), skarn=(53, 1), khepra=(35, -1), umbrath=(54, 7), astraeon=(55, 7), vythra=(32, 5), ossuron=(35, 3), tempesta=(37, 0), aurelwyn=(36, 3), ignarok=(40, 2))  # where the rider sits, on the model: height, and how far behind the shoulders
+BACK = dict(silkhara=(41, 24), morvane=(52, 6), brasshorn=(56, 2), nocthar=(56, 7), eldroot=(57, 9), skarn=(53, 1), khepra=(35, -1), umbrath=(54, 7), astraeon=(55, 7), vythra=(32, 5), ossuron=(35, 3), tempesta=(37, 0), aurelwyn=(36, 3), ignarok=(40, 2))  # where the rider sits, on the model: height, and how far behind the shoulders
 SEAT = lambda id, k: [0, round(BACK[id][0] / 16 * k * RIDE - .24, 2), round(-BACK[id][1] / 16 * k * RIDE, 2)]
 
 

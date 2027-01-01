@@ -197,7 +197,7 @@ system.runInterval(() => { for (const p of world.getAllPlayers()) quiet(() => sc
 // ---- bosses: an altar and a sigil, an item that calls one from anywhere, or a lair whose owner comes by itself
 const fighting = (dim, at) => dim.getEntities({ location: at, maxDistance: 60, families: ["rw_boss"] }).some((e) => !mobs.get(e.id)?.fallen); // one that lies beaten is not in the way
 /** who serves whom. Small and quick ones, so a lone player can deal with them */
-export const COURT = { eldroot: ["thornling", "briarstalker", "sporecap"], skarn: ["frostfang", "hoarram", "frostfang"], khepra: ["bombscarab", "tombjackal", "sandserpent"], umbrath: ["ribcrawler", "screech", "ribcrawler"], ignarok: ["cinderimp", "cinderknight", "cinderimp"], astraeon: ["starjelly", "riftweaver", "starjelly"], vythra: ["sporecap", "thornling", "thornling"], ossuron: ["ribcrawler", "gazer", "ribcrawler"], tempesta: ["iciclewraith", "frostfang", "rimeharpy"], aurelwyn: ["starjelly", "gloamwing", "starjelly"] };
+export const COURT = { silkhara: ["briarstalker", "thornling", "thornling"], morvane: ["glaciercrab", "iciclewraith", "frostfang"], brasshorn: ["bombscarab", "needleback", "dunescorpion"], nocthar: ["ribcrawler", "screech", "gazer"], eldroot: ["thornling", "briarstalker", "sporecap"], skarn: ["frostfang", "hoarram", "frostfang"], khepra: ["bombscarab", "tombjackal", "sandserpent"], umbrath: ["ribcrawler", "screech", "ribcrawler"], ignarok: ["cinderimp", "cinderknight", "cinderimp"], astraeon: ["starjelly", "riftweaver", "starjelly"], vythra: ["sporecap", "thornling", "thornling"], ossuron: ["ribcrawler", "gazer", "ribcrawler"], tempesta: ["iciclewraith", "frostfang", "rimeharpy"], aurelwyn: ["starjelly", "gloamwing", "starjelly"] };
 const PLACES = { arena: "khepra", boneyard: "ossuron", stormgate: "tempesta", den: "vythra", roost: "aurelwyn" };
 const around = (dim, at, r) => { const out = []; for (const m of mobs.values()) if (!m.pet && !m.d.boss && !m.asleep && m.id !== "mimic" && m.dead === undefined && ok(m.e) && m.dim.id === dim.id && Math.abs(pos(m).y - at.y) < 14 && V.flat(pos(m), at) < r) out.push(m); return out; };
 /** brings the number of servants near a boss's place up to n, on real ground, never right beside a player. Returns how many came */
@@ -222,7 +222,7 @@ export function guard(p, s) {
 // with their lord gone they fade, so nothing bothers whoever goes to the body
 hooks.death.push((b) => { if (!b.d.boss || b.pet) return; for (const m of around(b.dim, pos(b), 40)) if (m.lord === b.id) { fx(m.dim, "burst", V.up(pos(m), 0.8), m.d.realm, 2.4); mobs.delete(m.e.id); quiet(() => m.e.remove()); } });
 let lastCall = new Map();
-export const CALLS = { "rw:grave_bell": "ossuron", "rw:storm_pearl": "tempesta" };
+export const CALLS = { "rw:grave_bell": "ossuron", "rw:storm_pearl": "tempesta", "rw:silk_idol": "silkhara", "rw:drowned_bell": "morvane", "rw:brass_key": "brasshorn", "rw:black_candle": "nocthar" };
 /** a sign first, then the boss. o: at the exact spot, or `gap` blocks away on the player's side */
 export function callBoss(dim, at, who, p, o = {}) {
   const id = BOSS_OF[who] ?? who, realm = DATA[id].realm;
@@ -251,13 +251,13 @@ export function offer(p, block) {
   if (!callBoss(p.dimension, block.location, who, p)) return false;
   spend(p, id); return true;
 }
-/** the bell and the pearl also work under open sky, away from any altar */
+/** the bells, the pearl and the rest also work under open sky, away from any altar */
 export function ringOut(p, id) {
   const dim = p.dimension, a = p.location, t = quiet(() => dim.getTopmostBlock({ x: Math.floor(a.x), z: Math.floor(a.z) }));
   if (!t || t.location.y > a.y + 3 || !p.isOnGround) { p.onScreenDisplay.setActionBar({ translate: "rw.open_sky" }); return false; }
   const at = V.add(a, V.mul(V.yaw(p.getRotation().y), 5)); at.x = Math.floor(at.x); at.y = Math.floor(a.y); at.z = Math.floor(at.z);
   if (!callBoss(dim, at, CALLS[id], p)) return false;
-  sfx(dim, id === "rw:grave_bell" ? "block.bell.hit" : "ambient.weather.thunder", a, 1.6, 0.6); spend(p, id); return true;
+  sfx(dim, id === "rw:grave_bell" || id === "rw:drowned_bell" ? "block.bell.hit" : "ambient.weather.thunder", a, 1.6, 0.6); spend(p, id); return true;
 }
 world.afterEvents.itemUse.subscribe((ev) => { const id = ev.itemStack?.typeId, p = ev.source; if (!CALLS[id]) return; later(2, () => { if (ok(p) && (lastCall.get(p.dimension.id) ?? -999) < system.currentTick - 6) ringOut(p, id); }); });
 const DAY = 24000;
