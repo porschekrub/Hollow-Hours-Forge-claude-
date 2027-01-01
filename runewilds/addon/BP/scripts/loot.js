@@ -44,18 +44,18 @@ hooks.boss.push((m, at) => {
   if (Math.random() < (m.elite ? 0.25 : 0.015) && TIER1[r]) drop(m.dim, "rw:" + pick(TIER1[r]), 1, a);
 });
 
-/** chest contents for sanctums and shrines */
+/** chest contents for sanctums and shrines. A chest is a small find, not a shop: the good things come from bosses and from work */
 export function treasure(realm, big) {
   const out = [], add = (id, n) => out.push([id, n]);
-  add(`rw:essence_${realm}`, big ? irnd(3, 5) : irnd(1, 3));
-  if (big) add(`rw:sigil_${realm}`, 1);
-  else if (Math.random() < 0.22) add(`rw:sigil_${realm}`, 1);
-  if (Math.random() < (big ? 0.5 : 0.12)) add("rw:" + pick(TIER1[realm]), 1);
-  if (Math.random() < (big ? 0.3 : 0.1)) add("rw:rift_horn", 1);
-  if (Math.random() < 0.18) add("rw:rift_dagger", 1);
-  if (big && Math.random() < 0.35) add("rw:soul_orb", 1);
-  if (Math.random() < (big ? 0.25 : 0.05)) add("rw:runeguard_" + pick(["helmet", "chestplate", "leggings", "boots"]), 1);
-  for (const [id, c, a, b] of [["minecraft:iron_ingot", 0.8, 2, 7], ["minecraft:gold_ingot", 0.6, 2, 6], ["minecraft:diamond", big ? 0.6 : 0.25, 1, 3], ["minecraft:emerald", 0.4, 1, 5], ["minecraft:golden_apple", 0.35, 1, 2], ["minecraft:cooked_beef", 0.7, 3, 8], ["minecraft:arrow", 0.5, 8, 20], ["minecraft:ender_pearl", 0.3, 1, 3], ["minecraft:experience_bottle", 0.5, 3, 8], ["minecraft:torch", 0.5, 6, 16]]) if (Math.random() < c) add(id, irnd(a, b));
+  if (big || Math.random() < 0.6) add(`rw:essence_${realm}`, big ? irnd(1, 3) : 1);
+  if (Math.random() < (big ? 0.6 : 0.1)) add(`rw:sigil_${realm}`, 1);
+  if (Math.random() < (big ? 0.14 : 0.03)) add("rw:" + pick(TIER1[realm]), 1);
+  if (Math.random() < (big ? 0.12 : 0.04)) add("rw:rift_horn", 1);
+  if (Math.random() < 0.05) add("rw:rift_dagger", 1);
+  if (big && Math.random() < 0.15) add("rw:soul_orb", 1);
+  if (Math.random() < (big ? 0.08 : 0.015)) add("rw:runeguard_" + pick(["helmet", "chestplate", "leggings", "boots"]), 1);
+  for (const [id, c, a, b] of [["minecraft:iron_ingot", 0.4, 1, 3], ["minecraft:gold_ingot", 0.3, 1, 2], ["minecraft:diamond", big ? 0.2 : 0.06, 1, 1], ["minecraft:emerald", 0.2, 1, 2], ["minecraft:golden_apple", 0.1, 1, 1], ["minecraft:cooked_beef", 0.5, 1, 4], ["minecraft:arrow", 0.35, 3, 9], ["minecraft:ender_pearl", 0.1, 1, 1], ["minecraft:experience_bottle", 0.25, 1, 3], ["minecraft:torch", 0.5, 3, 8]]) if (Math.random() < c) add(id, irnd(a, b));
+  if (!out.length) add("minecraft:bread", irnd(1, 3));
   return out;
 }
 export function fill(dim, at, items) { quiet(() => { const c = dim.getBlock(at)?.getComponent("minecraft:inventory")?.container; if (!c) return; for (const [id, n] of items) { let s = irnd(0, c.size - 1), k = 0; while (c.getItem(s) && k++ < 27) s = (s + 1) % c.size; quiet(() => c.setItem(s, new ItemStack(id, n))); } }); }

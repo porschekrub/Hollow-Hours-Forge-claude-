@@ -99,9 +99,11 @@ export const rage = (m) => m.d.boss && (m.phase > 0 || (m.most === 1 && hp(m) < 
 
 // ---- aiming helpers the moves use
 export const reach = (m, p) => V.flat(pos(m), p.location) - m.d.w / 2 - 0.3;
+/** a large body reaches further and shakes more ground */
+export const wide = (m) => (m.d.boss && m.d.big ? 1 + (m.d.big - 1) * 0.55 : 1);
 /** players in a cone in front */
 export function arc(m, range, deg, dmg, o = {}) {
-  const f = facing(m), a = pos(m), out = [];
+  const f = facing(m), a = pos(m), out = []; range *= wide(m);
   for (const p of foes(m, a, range + m.d.w + 3)) {
     const d = V.sub(p.location, a), dy = d.y;
     if (reach(m, p) > range || dy > m.d.h + 1 || dy < -(o.low ?? 2.5) - (m.d.hover || 0)) continue;
@@ -112,11 +114,13 @@ export function arc(m, range, deg, dmg, o = {}) {
   return out;
 }
 export function ring(m, at, r, dmg, o = {}) {
+  r *= wide(m);
   const out = [];
   for (const p of foes(m, at, r + 0.4)) if (Math.abs(p.location.y - at.y) < (o.h ?? 2.6) && hurt(m.e, p, dmg * m.d.dmg, { col: m.d.realm, dir: V.sub(p.location, at), ...o })) out.push(p);
   return out;
 }
 export function quake(m, at, r, col = m.d.realm) {
+  r *= wide(m);
   fx(m.dim, "ring", V.up(at, 0.12), col, r); fx(m.dim, "dust", V.up(at, 0.2), col, r);
   sfx(m.dim, "mob.irongolem.throw", at, 1.4, 0.5); sfx(m.dim, "random.explode", at, m.d.boss ? 1 : 0.45, m.d.boss ? 0.8 : 1.3);
   if (!m.pet) shake(m.dim, at, r * 3 + 6, m.d.boss ? 0.55 : 0.25, m.d.boss ? 0.4 : 0.2);

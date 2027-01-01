@@ -51,4 +51,6 @@ PET = dict(eldroot=.4, skarn=.42, khepra=.44, umbrath=.48, ignarok=.42, astraeon
 EGGS = ["vythra", "ossuron", "tempesta", "aurelwyn", "ignarok"]  # every dragon leaves an egg; the other five are bound where they fall
 MOBS = [k for k, v in S.items() if not v.get("boss")]; BOSSES = [k for k, v in S.items() if v.get("boss")]
 BARS = dict(eldroot=3, skarn=3, khepra=3, umbrath=4, ignarok=4, astraeon=5, vythra=3, ossuron=3, tempesta=4, aurelwyn=4)  # health bars; each holds the boss's hp, and every broken one makes it angrier (scripts/wrath.js)
+BIG = dict(eldroot=1.5, skarn=1.55, khepra=1.45, umbrath=1.6, ignarok=1.4, astraeon=1.6, vythra=1.35, ossuron=1.4, tempesta=1.5, aurelwyn=1.5)  # how much larger the wild ones stand than their models; tamed ones keep their own size
+for _k in BIG: S[_k]["hp"] = round(S[_k]["hp"] * 1.25); S[_k]["dmg"] = round(S[_k]["dmg"] * 1.15)
 FLIES = ["khepra", "umbrath", "astraeon"] + EGGS  # these carry their rider through the air, the others run and jump

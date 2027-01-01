@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core import ASSETS
-from spec import S, MOBS, BOSSES, PET, EGGS, BARS, FLIES
+from spec import S, MOBS, BOSSES, PET, EGGS, BARS, FLIES, BIG
 HERE = os.path.dirname(os.path.abspath(__file__)); RP = os.path.join(HERE, "..", "addon", "RP"); BP = os.path.join(HERE, "..", "addon", "BP")
 BAKED = json.load(open("/tmp/baked.json"))
 
@@ -45,7 +45,7 @@ def geometry(r):
         if cs: o["cubes"] = cs
         bones.append(o)
     vb = max(4, r["size"][0] * 3, r["size"][1] * 2)
-    return dict(description=dict(identifier=f"geometry.rw.{r['id']}", texture_width=r["tex"][0], texture_height=r["tex"][1], visible_bounds_width=math.ceil(vb), visible_bounds_height=math.ceil(max(3, r["size"][1] * 1.8)), visible_bounds_offset=[0, round(r["size"][1] * .6, 1), 0]), bones=bones)
+    return dict(description=dict(identifier=f"geometry.rw.{r['id']}", texture_width=r["tex"][0], texture_height=r["tex"][1], visible_bounds_width=math.ceil(vb * BIG.get(r["id"], 1)), visible_bounds_height=math.ceil(max(3, r["size"][1] * 1.8 * BIG.get(r["id"], 1))), visible_bounds_offset=[0, round(r["size"][1] * .6, 1), 0]), bones=bones)
 
 
 R2D = 57.29578
@@ -181,10 +181,10 @@ def creature(id):
     if wings: pre.append(f"v.fl = math.mod(v.fl + v.d * {f(r['roles']['wings'][0].get('f', 9)*R2D)} * (1 + math.clamp(q.vertical_speed * 0.12, -0.5, 0.7)), 36000);")
     if hop: pre.append("v.hp = math.mod(v.L * 0.32, 1);")
     w(f"{RP}/entity/rw/{id}.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": dict(identifier=f"rw:{id}", materials=dict(default="entity_emissive_alpha"), textures=dict(default=f"textures/entity/rw/{id}"), geometry=dict(default=f"geometry.rw.{id}"), animations=names,
-        scripts=dict(initialize=INIT, pre_animation=pre, animate=["base", "act"]), render_controllers=["controller.render.rw"], spawn_egg=dict(texture=f"rw_egg_{id}"))}})
+        scripts=dict(initialize=INIT, pre_animation=pre, animate=["base", "act"], **({"scale": f(BIG[id])} if id in BIG else {})), render_controllers=["controller.render.rw"], spawn_egg=dict(texture=f"rw_egg_{id}"))}})
     # ---- behaviour
-    boss = bool(s.get("boss")); walk = s["body"] == "walk"
-    comp = {"minecraft:type_family": dict(family=["rw", "rw_" + s["realm"], "monster", "mob"] + (["rw_boss"] if boss else [])), "minecraft:collision_box": dict(width=s["w"], height=s["h"]), "minecraft:health": dict(value=s["hp"], max=s["hp"]),
+    big = BIG.get(id, 1); boss = bool(s.get("boss")); walk = s["body"] == "walk"
+    comp = {"minecraft:type_family": dict(family=["rw", "rw_" + s["realm"], "monster", "mob"] + (["rw_boss"] if boss else [])), "minecraft:collision_box": dict(width=round(min(4, s["w"] * big), 2), height=round(s["h"] * big, 2)), "minecraft:health": dict(value=s["hp"], max=s["hp"]),
             "minecraft:movement": dict(value=s["speed"] if walk else .05), "minecraft:follow_range": dict(value=48 if boss else 28, max=48 if boss else 28), "minecraft:knockback_resistance": dict(value=s["knock"]), "minecraft:physics": {} if walk or s["body"] == "burrow" else dict(has_gravity=False, has_collision=True),
             "minecraft:pushable": dict(is_pushable=not boss, is_pushable_by_piston=True), "minecraft:nameable": {}, "minecraft:conditional_bandwidth_optimization": {}, "minecraft:breathable": dict(total_supply=15, suffocate_time=0, breathes_water=True), "minecraft:attack": dict(damage=0),
             "minecraft:damage_sensor": dict(triggers=[dict(on_damage=dict(filters=dict(test="has_damage", value="fatal"), event="rw:fatal" if boss else "rw:dying", target="self"), deals_damage=False), dict(cause="fall", deals_damage=False)] + ([dict(cause=c, deals_damage=False) for c in ("suffocation", "drowning", "projectile" if 0 else "contact")] if boss else [])),
@@ -192,7 +192,7 @@ def creature(id):
     if s.get("fire"): comp["minecraft:fire_immune"] = {}
     brain, chase = {}, {}   # chase is taken away while a move plays, so nothing fights the aim
     if walk:
-        comp.update({"minecraft:jump.static": {}, "minecraft:movement.basic": dict(max_turn=20), "minecraft:navigation.walk": dict(can_path_over_water=True, avoid_damage_blocks=not s.get("fire"), can_open_doors=False)}); comp["minecraft:variable_max_auto_step"] = dict(base_value=1.5 if boss else 1.0625)
+        comp.update({"minecraft:jump.static": {}, "minecraft:movement.basic": dict(max_turn=20), "minecraft:navigation.walk": dict(can_path_over_water=True, avoid_damage_blocks=not s.get("fire"), can_open_doors=False)}); comp["minecraft:variable_max_auto_step"] = dict(base_value=2.0625 if boss else 1.0625)
         brain.update({"minecraft:behavior.float": dict(priority=0)}); chase.update({"minecraft:behavior.melee_attack": dict(priority=3, speed_multiplier=1.0, track_target=True, reach_multiplier=0.0), "minecraft:behavior.random_stroll": dict(priority=6, speed_multiplier=.7), "minecraft:behavior.look_at_player": dict(priority=7, look_distance=12, probability=.05), "minecraft:behavior.random_look_around": dict(priority=8)})
     else: comp.update({"minecraft:movement.basic": {}, "minecraft:navigation.walk": {}})
     brain.update({"minecraft:behavior.nearest_attackable_target": dict(priority=2, must_see=not boss, reselect_targets=True, within_radius=48 if boss else 24, entity_types=[dict(filters=dict(test="is_family", subject="other", value="player"), max_dist=48 if boss else 24)]), "minecraft:behavior.hurt_by_target": dict(priority=1)})
@@ -371,6 +371,6 @@ if __name__ == "__main__":
     LIST = {i: creature(i) for i in S}; bolts(); hazards(); pets(); tame(); eggs()
     w(f"{RP}/render_controllers/rw.json", {"format_version": "1.8.0", "render_controllers": {"controller.render.rw": dict(geometry="Geometry.default", materials=[{"*": "Material.default"}], textures=["Texture.default"])}})
     # what the scripts need to know: clip order, lengths and hit frames, and the creatures' numbers
-    data = {i: dict(clips={c: [n + 1, round(BAKED[i][c]["clen"] * 20), [max(1, round(h * 20)) for h in BAKED[i][c]["hits"]]] for n, c in enumerate(LIST[i])}, **{k: S[i][k] for k in ("realm", "w", "h", "hp", "dmg", "speed", "xp", "voice", "pitch", "body") if k in S[i]}, keep=S[i].get("keep", 0), hover=S[i].get("hover", 0), boss=bool(S[i].get("boss")), **({"lie": S[i]["lie"]} if "lie" in S[i] else {}), **({"bars": BARS[i]} if i in BARS else {}), **({"pet": PET[i], "ride": "fly" if i in FLIES else "run"} if i in PET else {}), **({"dragon": True} if S[i].get("dragon") else {}), **({"egg": True} if i in EGGS else {})) for i in S}
+    data = {i: dict(clips={c: [n + 1, round(BAKED[i][c]["clen"] * 20), [max(1, round(h * 20)) for h in BAKED[i][c]["hits"]]] for n, c in enumerate(LIST[i])}, **{k: round(S[i][k] * BIG.get(i, 1), 2) if k in "wh" else S[i][k] for k in ("realm", "w", "h", "hp", "dmg", "speed", "xp", "voice", "pitch", "body")}, **({"big": BIG[i]} if i in BIG else {}), keep=S[i].get("keep", 0) + (2 if i in BIG and S[i].get("keep") else 0), hover=S[i].get("hover", 0), boss=bool(S[i].get("boss")), **({"lie": round(S[i]["lie"] * BIG.get(i, 1), 2)} if "lie" in S[i] else {}), **({"bars": BARS[i]} if i in BARS else {}), **({"pet": round(PET[i] / BIG[i], 4), "ride": "fly" if i in FLIES else "run"} if i in PET else {}), **({"dragon": True} if S[i].get("dragon") else {}), **({"egg": True} if i in EGGS else {})) for i in S}
     os.makedirs(f"{BP}/scripts", exist_ok=True); open(f"{BP}/scripts/data.js", "w").write("// made by gen/bedrock.py\nexport const DATA = " + json.dumps(data, separators=(",", ":")) + ";\n")
     print("creatures", len(LIST))

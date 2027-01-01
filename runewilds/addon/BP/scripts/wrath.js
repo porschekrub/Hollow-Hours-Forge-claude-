@@ -32,8 +32,8 @@ const STORM = {
   rain: { len: 92, f: (m, t, [k, , o]) => { if (t % 7 !== 1 || t > 80) return; for (const p of foes(m, pos(m), 30).slice(0, 4)) hazard(m, k, t % 21 === 1 ? V.add(p.location, { x: rnd(-4, 4), y: 0, z: rnd(-4, 4) }) : lead(p, 15), { tel: 18, r: 1.7, dmg: 0.7, ...o }); } },
   /** four lines at once, turned a little every time */
   cross: { len: 100, f: (m, t, [k, , o]) => { if (t % 26 !== 1 || t > 80) return; for (let i = 0; i < 4; i++) line(m, k, V.yaw(m.channel.a + i * 90 + Math.floor(t / 26) * 32), 9, { from: m.channel.at, step: 1.9, tel: 14, r: 1.35, dmg: 0.75, ...o }); } },
-  /** rings of bolts at knee height: step through, or jump */
-  volleys: { len: 92, f: (m, t, [, b, o]) => { if (t % 13 !== 1 || t > 80) return; const n = 12, off = Math.floor(t / 13) * 15 + m.channel.a, y = ground(m.dim, pos(m), 2, 8) ?? pos(m).y; for (let i = 0; i < n; i++) { const d = V.yaw(off + (i * 360) / n); shoot(m, b, { from: V.add({ ...pos(m), y: y + 0.9 }, V.mul(d, m.d.w * 0.6 + 0.5)), dir: { x: d.x, y: 0.01, z: d.z }, speed: 0.55, dmg: 0.55, life: 34, ...o }); } } },
+  /** rings of bolts at knee height, one in two straight at you: step into the gap, or jump */
+  volleys: { len: 92, f: (m, t, [, b, o]) => { if (t % 13 !== 1 || t > 80) return; const n = 14, who = near(m.dim, pos(m), 30)[0], off = (who ? V.toYaw(V.sub(who.location, pos(m))) : m.channel.a) + (t % 26 === 1 ? 0 : 180 / n), y = ground(m.dim, pos(m), 2, 8) ?? pos(m).y; for (let i = 0; i < n; i++) { const d = V.yaw(off + (i * 360) / n); shoot(m, b, { from: V.add({ ...pos(m), y: y + 0.9 }, V.mul(d, m.d.w * 0.72 + 0.6)), dir: { x: d.x, y: 0.01, z: d.z }, speed: 0.6, dmg: 0.55, life: 34, ...o }); } } },
 };
 /** which storm comes at which broken bar. Two names run together */
 const PLAN = {
