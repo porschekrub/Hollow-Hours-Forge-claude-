@@ -217,10 +217,10 @@ def prop(id, scale=1, alpha="entity_emissive_alpha"):
 
 
 def bolts():
-    B = {"ice": (6, .03, 1.2), "thorn": (5, .03, 1.2), "needle": (4, .02, 1.3), "venom": (4, .04, 1), "fire": (6, .03, 1), "void": (6, 0, .8), "star": (7, 0, 1), "rock": (13, .05, 1.2), "disc": (9, 0, 1.4), "sonic": (6, 0, 1.1), "lance": (11, 0, 1.8)}
+    B = {"ice": (6, .03, 1.2), "thorn": (5, .03, 1.2), "needle": (4, .02, 1.3), "venom": (4, .04, 1), "fire": (6, .03, 1), "void": (6, 0, .8), "star": (7, 0, 1), "rock": (13, .05, 1.2), "disc": (9, 0, 1.4), "sonic": (6, 0, 1.1), "lance": (11, 0, 1.8), "water": (6, .01, 1.6), "wind": (5, 0, 1.8), "shadow": (8, 0, 1), "stone": (10, .04, 1.4)}
     for k, (dmg, grav, spd) in B.items():
         id = "bolt_" + k; r = prop(id); r["size"] = [1.5, 1.5]; w(f"{RP}/models/entity/rw/{id}.geo.json", {"format_version": "1.12.0", "minecraft:geometry": [geometry(r)]}); ax, sp = r["roles"]["spins"][0][1:]
-        rot = ["-q.target_x_rotation", "-q.target_y_rotation", 0] if k in ("ice", "thorn", "needle", "lance", "sonic") else [0, 0, 0]
+        rot = ["-q.target_x_rotation", "-q.target_y_rotation", 0] if k in ("ice", "thorn", "needle", "lance", "sonic", "water", "wind") else [0, 0, 0]
         spin = [0, 0, 0]; spin[ax] = f"math.mod(q.life_time * {sp}, 360)"
         w(f"{RP}/animations/rw/{id}.animation.json", {"format_version": "1.8.0", "animations": {f"animation.rw.{id}": dict(loop=True, bones=dict(root=dict(rotation=rot, position=[0, -1, 0]), body=dict(rotation=spin, scale="math.min(1, 0.4 + q.life_time * 6)" if k != "sonic" else "math.min(2.6, 0.5 + q.life_time * 3)")))}})
         w(f"{RP}/entity/rw/{id}.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": dict(identifier=f"rw:{id}", materials=dict(default="entity_emissive_alpha"), textures=dict(default=f"textures/entity/rw/{id}"), geometry=dict(default=f"geometry.rw.{id}"), animations=dict(fly=f"animation.rw.{id}"), scripts=dict(animate=["fly"]), render_controllers=["controller.render.rw"])}})
@@ -228,12 +228,12 @@ def bolts():
         w(f"{BP}/entities/{id}.json", {"format_version": "1.20.80", "minecraft:entity": dict(description=dict(identifier=f"rw:{id}", is_spawnable=False, is_summonable=True, is_experimental=False), components=comp)})
 
 
-RING = {"root": (150, 230, 80), "ice": (120, 220, 255), "crystal": (200, 120, 255), "sand": (255, 200, 90), "flame": (255, 120, 40), "sun": (255, 220, 90), "star": (220, 200, 255)}
+RING = {"root": (150, 230, 80), "ice": (120, 220, 255), "crystal": (200, 120, 255), "sand": (255, 200, 90), "flame": (255, 120, 40), "sun": (255, 220, 90), "star": (220, 200, 255), "stone": (230, 170, 90), "shadow": (150, 70, 255), "water": (70, 160, 255)}
 
 
 def hazards():
     for k, col in RING.items():
-        id = "hz_" + k; r = prop(id); big = k in ("sun", "star"); rad = 27 if big else 18
+        id = "hz_" + k; r = prop(id); big = k in ("sun", "star", "water"); rad = 27 if big else 18
         # the warning mark: a flat rune ring under the spikes, on its own texture page
         tw, th = r["tex"]; P = f"{RP}/textures/entity/rw/{id}.png"; im = Image.open(P); n = 96; page = Image.new("RGBA", (max(im.width, n * 2), im.height + n * 2)); page.paste(im, (0, 0)); yy, xx = np.mgrid[0:n * 2, 0:n * 2]; q = np.hypot(xx - n + .5, yy - n + .5) / n; a = np.arctan2(yy - n + .5, xx - n + .5)
         ring = (abs(q - .93) < .045) | (abs(q - .72) < .02) | ((abs(q - .83) < .06) & (np.sin(a * 14) > .35) & (np.sin(a * 28 + q * 40) > -.3)) | ((q < .7) & (abs(np.sin(a * 3)) < .05 + .02 / np.maximum(q, .05) * .3) & (q > .2)); fill = (q < .9) & ((xx + yy) % 4 == 0)

@@ -26,6 +26,7 @@ export const later = (t, f) => system.runTimeout(() => { try { f(); } catch (e) 
 export const COL = {
   gloam: [0.55, 0.95, 0.35], frost: [0.55, 0.9, 1], sun: [1, 0.82, 0.35], deep: [0.72, 0.4, 1], ember: [1, 0.45, 0.12], star: [0.95, 0.6, 1], none: [0.75, 0.35, 1],
   poison: [0.45, 0.85, 0.2], white: [1, 1, 1], red: [1, 0.2, 0.2], gold: [1, 0.85, 0.3], sonic: [0.25, 0.95, 0.9],
+  fire: [1, 0.42, 0.1], water: [0.25, 0.62, 1], wind: [0.72, 1, 0.86], earth: [0.86, 0.66, 0.36], dark: [0.55, 0.2, 0.9],
 };
 export function fx(dim, name, at, col = "white", size = 1, extra) {
   try {
@@ -42,7 +43,7 @@ export function shake(dim, at, r, power = 0.3, secs = 0.25) {
 }
 export const canHit = (p) => { const g = quiet(() => p.getGameMode()); return g !== GameMode.Creative && g !== GameMode.Spectator; };
 export const near = (dim, at, r) => { try { return dim.getPlayers({ location: at, maxDistance: r }); } catch { return []; } };
-export const DODGE = new Map(), onDodge = { fn: undefined };
+export const DODGE = new Map(), onDodge = { fn: undefined }, scale = { fn: undefined };
 const LAST = new Map();
 const HARD = { [Difficulty.Peaceful]: 0, [Difficulty.Easy]: 0.6, [Difficulty.Normal]: 0.85, [Difficulty.Hard]: 1.25 };
 /** hurt a player: scaled by difficulty, dodgeable */
@@ -54,7 +55,7 @@ export function hurt(src, p, dmg, o = {}) {
     if ((LAST.get(p.id) ?? 0) < now - 8) { LAST.set(p.id, now); sfx(p.dimension, "random.orb", p.location, 0.7, 1.9); fx(p.dimension, "burst", V.up(p.location, 1), "white", 0.8); quiet(() => p.onScreenDisplay.setActionBar({ translate: "rw.dodged" })); onDodge.fn?.(src, p); }
     return false;
   }
-  const k = HARD[world.getDifficulty()] ?? 1;
+  const k = (HARD[world.getDifficulty()] ?? 1) * (scale.fn?.(src, p) ?? 1);
   if (!k) return false;
   const opt = { cause: o.cause ?? EntityDamageCause.entityAttack };
   if (ok(src)) opt.damagingEntity = src;

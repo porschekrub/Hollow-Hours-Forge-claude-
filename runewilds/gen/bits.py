@@ -17,6 +17,12 @@ bolt("bolt_rock", lambda m: (m.b("body", 0, -3, 0, 14, 14, 14, Mat("stone", "sla
 bolt("bolt_disc", lambda m: (m.b("body", 0, 4, 0, 11, 1.4, 11, Mat("metal", "gold")), m.r("body", 0, 4, 0, 11, 1.2, 11, Mat("metal", "gold", lift=.1), (0, 45, 0)), m.b("body", 0, 3.6, 0, 4, 2.4, 4, Mat("glow", "gold", "gold"))), (1, 1400))
 bolt("bolt_sonic", lambda m: [m.r("body", 9 * math.sin(k * .785) , 5 + 9 * math.cos(k * .785) - 1, 0, 8, 2, 2, Mat("glow", "teal", "cyan"), (0, 0, -k * 45), piv=(9 * math.sin(k * .785), 5 + 9 * math.cos(k * .785), 0)) for k in range(8)], (2, 60))
 bolt("bolt_lance", lambda m: (m.b("body", 0, 4, 0, 2, 2, 34, Mat("glow", "star", "white")), m.b("body", 0, 3, -12, 4, 4, 9, Mat("glow", "purple", "pink")), m.b("body", 0, 4.4, 12, 8, 1, 6, Mat("metal", "gold"))), (2, 500))
+wa = Mat("glow", "cyan", "blue"); wi = Mat("glow", "teal", "white"); sh_ = Mat("crystal", "void", "violet", gi=.9); st_ = Mat("stone", "terra", lift=.05)
+def tail(mat, n=4, w=5.4, l=3.4): return [(k, w * (1 - k / (n + .6)), l, mat) for k in range(n)]
+bolt("bolt_water", lambda m: (m.b("body", 0, 1.8, -2, 6.4, 6.4, 6.4, wa), m.r("body", 0, 2.2, -2, 5.6, 5.6, 5.6, wa.but(lift=.15), (45, 45, 0), piv=(0, 5, -2)), [m.b("body", 0, 5 - w_ / 2, 2.4 + k * 2.6, w_, w_, l, Mat("ice", "ice", "cyan", gi=.9)) for k, w_, l, _ in tail(wa)]), (2, 420))
+bolt("bolt_wind", lambda m: [m.r("body", 0, 4.3, 0, 15 - k * 3, 1.3, 2.6, wi.but(lift=k * .06), (0, 0, k * 60), piv=(0, 5, 0)) for k in range(3)] + [m.b("body", 0, 3.6, 0, 2.8, 2.8, 6, Mat("glow", "snow", "white"))], (2, 1100))
+bolt("bolt_shadow", lambda m: (m.b("body", 0, 1.4, 0, 7.2, 7.2, 7.2, sh_), m.r("body", 0, 2, 0, 6, 6, 6, Mat("glow", "purple", "violet"), (45, 30, 45), piv=(0, 5, 0)), [m.r("body", 0, 8.4, 0, 1.6, 5, 1.6, Mat("bone", "basalt"), (a, 0, b_), piv=(0, 5, 0)) for a, b_ in ((0, 0), (0, 90), (0, 180), (0, 270), (90, 0), (-90, 0))]), (1, 380))
+bolt("bolt_stone", lambda m: (m.b("body", 0, 1, 0, 8, 8, 8, st_), m.r("body", 0, 1.4, 0, 7.4, 7.4, 7.4, st_.but(lift=.1), (35, 40, 20), piv=(0, 5, 0)), m.r("body", 0, 1.6, 0, 7, 7, 7, Mat("magma", "terra", "amber"), (15, 70, 50), piv=(0, 5, 0))), (0, 340))
 def orb_rune(m): # a cut crystal in a gold cage, runes on every side
     m.b("body", 0, 1.5, 0, 7, 7, 7, Mat("crystal", "teal", "cyan", gi=.9)); m.r("body", 0, 1.8, 0, 6.4, 6.4, 6.4, Mat("crystal", "violet", "violet", gi=.7), (45, 0, 45), piv=(0, 5, 0))
     for a in ((0, 0, 0), (90, 0, 0), (0, 0, 90)): m.r("body", 0, 4.2, 0, 9, 1.6, 2, Mat("metal", "gold", lift=.1), a, piv=(0, 5, 0)); m.r("body", 0, 4.2, 0, 2, 1.6, 9, Mat("metal", "gold", lift=.1), a, piv=(0, 5, 0))
@@ -42,6 +48,11 @@ def cluster(mat, n, h, w, r, lean, seed):
 
 hazard("hz_root", cluster(Mat("bark", "bark", top=Mat("leaf", "moss"), topd=4), 6, 34, 5, 7, 24, 1)); hazard("hz_ice", cluster(ic, 7, 36, 5, 7, 22, 2)); hazard("hz_crystal", cluster(Mat("crystal", "purple", "violet", gi=.7), 7, 34, 5, 7, 24, 3)); hazard("hz_sand", cluster(Mat("stone", "sand", top=Mat("metal", "gold"), topd=3), 5, 32, 6, 7, 16, 4))
 hazard("hz_flame", lambda m: [m.r("body", 0, 0, 0, 26, 44, 0, plane(p_flame, "lava", "lava"), (180, k * 45, 0), piv=(0, 0, 0), name=f"f{k}") for k in range(4)])
+hazard("hz_stone", cluster(Mat("stone", "terra", top=Mat("stone", "sand", lift=.1), topd=5), 6, 38, 8, 7, 18, 5)); hazard("hz_shadow", cluster(Mat("crystal", "void", "violet", gi=.9), 8, 32, 4, 8, -26, 6))
+def geyser(m):
+    for k, (w_, h_) in enumerate(((20, 14), (13, 34), (8, 54), (4.5, 70))): m.r("body", 0, 0, 0, w_, h_, w_, Mat("ice", "cyan", "blue", gi=.75, lift=k * .07), (0, k * 31, 0), piv=(0, 0, 0))
+    for k in range(6): m.r("body", 8 * math.sin(k * 1.047), 6, 8 * math.cos(k * 1.047), 3, 20, 3, wa, (math.cos(k * 1.047) * 26, 0, -math.sin(k * 1.047) * 26))
+hazard("hz_water", geyser, 1.6, 5)
 def pillar(mat, mat2): return lambda m: (m.b("body", 0, 0, 0, 12, 90, 12, mat), m.r("body", 0, 0, 0, 16, 90, 16, mat2, (0, 45, 0)))
 hazard("hz_sun", pillar(Mat("glow", "gold", "gold"), Mat("ice", "gold", "gold", gi=.9)), 1.6, 5); hazard("hz_star", pillar(Mat("glow", "star", "white"), Mat("ice", "purple", "pink", gi=.9)), 1.6, 5)
 

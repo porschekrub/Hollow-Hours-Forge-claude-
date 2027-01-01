@@ -125,6 +125,56 @@ for k, e, h in (("gloam", "Eldroot in the Gloamwood", "เอลดรูท ใ
 t("rw.welcome", "§dRunewilds§r  Use the §eWayfinder§r to find a sanctum, and the §eJournal§r to see how everything works.", "§dRunewilds§r  ใช้ §eเข็มทิศนำทางรูน§r หาวิหารของบอส แล้วเปิด §eสมุดบันทึกนักล่า§r ดูวิธีเล่นได้เลย")
 t("rw.guide", "§61. Find a sanctum§r\\nUse the Wayfinder. Sneak and use it to choose a realm.\\n\\n§62. Get a sigil§r\\nSanctum chests hold one, or craft it: 4 essence, 4 stone, 1 gold ingot. Creatures drop essence.\\n\\n§63. Call the boss§r\\nHold the sigil and touch the altar.\\n\\n§64. Make its weapon§r\\nBosses drop hearts. One heart makes a weapon, and five different hearts make the Star Sigil.\\n\\n§6In a fight§r\\nUse a weapon for its skill. Tap sneak or jump twice quickly to dash: blows pass through you for a moment. A circle on the ground is a warning, so step out. A heavy hit while a creature winds up breaks its attack.\\n\\n§6Bosses§r\\nThe hearts beside a boss's name are its health bars. Each time one breaks, a storm fills the arena: nothing hurts the boss until it ends, so just stay alive. Press hard, or dash through its blows, and it staggers: everything hurts it more for a moment. It gets faster and angrier with every bar. Running far away, hiding up high or eating in front of it only brings it closer.\\n\\n§6Rift Horn§r\\nFive waves of random creatures, anywhere you like.",
   "§61. หาวิหาร§r\\nใช้เข็มทิศนำทางรูน ย่อตัวแล้วใช้เพื่อเลือกดินแดน\\n\\n§62. หาตราอัญเชิญ§r\\nอยู่ในหีบของวิหาร หรือคราฟต์เอง: หยดพลัง 4 หิน 4 ทองแท่ง 1 มอนสเตอร์ดรอปหยดพลัง\\n\\n§63. เรียกบอส§r\\nถือตราแล้วแตะแท่นบูชา\\n\\n§64. ทำอาวุธของบอส§r\\nบอสดรอปหัวใจ หนึ่งดวงทำอาวุธได้หนึ่งชิ้น ครบห้าแบบทำตราอัญเชิญดาราได้\\n\\n§6ตอนสู้§r\\nกดใช้อาวุธเพื่อปล่อยสกิล แตะปุ่มย่อตัวหรือกระโดดสองทีเร็วๆ เพื่อพุ่งหลบ ช่วงนั้นการโจมตีจะทะลุตัว วงบนพื้นคือคำเตือน ให้รีบออก ถ้าตีแรงๆ ตอนมอนสเตอร์ง้างอยู่ ท่ามันจะหลุด\\n\\n§6แตรเปิดมิติ§r\\nมอนสเตอร์สุ่มห้าระลอก เป่าที่ไหนก็ได้")
+def n(k, v): t(k, v, v)
+for l in """
+grimoire|Grimoire
+focus|Elemental Focus
+spell_firebolt|Firebolt|A ball of fire that bursts where it lands and sets creatures alight.
+spell_flame_wave|Flame Wave|Three lines of fire run away from you along the ground.
+spell_blazing_step|Blazing Step|Dash forward and leave burning ground behind. Blows pass through you while you dash.
+spell_ember_ward|Ember Ward|Embers circle you for ten seconds. They burn whatever comes close, and fire cannot hurt you.
+spell_meteor|Meteor|Look at a place up to 26 blocks away. A moment later a burning rock lands on it.
+spell_inferno|Inferno|Rings of fire burst out around you for six seconds while you walk.
+spell_water_lance|Water Lance|Three quick lances of water that slow what they hit.
+spell_tidal_push|Tidal Push|A wave that throws everything in front of you away and puts out your fire.
+spell_healing_spring|Healing Spring|A spring at your feet heals you, other players and your companions for eight seconds.
+spell_bubble_prison|Bubble Prison|Locks up to four creatures in bubbles. Bosses are only slowed.
+spell_whirlpool|Whirlpool|Drags creatures into one place for five seconds, then bursts upward.
+spell_leviathan|Leviathan|A serpent of water swims out from you and throws everything in its path into the air.
+spell_gale_blades|Gale Blades|Three blades of wind. They fly fast and come back soon.
+spell_updraft|Updraft|Jump high on a burst of wind, throw creatures up with you and float down.
+spell_wind_step|Wind Step|A long dash that cuts everything you pass. Blows pass through you while you dash.
+spell_cyclone|Cyclone|A whirlwind walks forward, lifts creatures and carries them along.
+spell_feather_veil|Feather Veil|For three and a half seconds no blow can touch you, and you jump higher for ten.
+spell_storm_eye|Eye of the Storm|Lightning falls around you for seven seconds and looks for creatures.
+spell_rock_shot|Rock Shot|A heavy rock that hurts what stands close to the one it hits.
+spell_stone_spikes|Stone Spikes|Spikes break out of the ground in three lines.
+spell_stoneskin|Stoneskin|You take much less damage for ten seconds and carry extra hearts.
+spell_earthquake|Earthquake|Three waves run through the ground around you and throw creatures off their feet.
+spell_bulwark|Bulwark|Stone rises around you again and again for five seconds. Inside the ring you and your friends take far less damage.
+spell_titan_fall|Titan Fall|Leap high, then land like a mountain.
+spell_shadow_orb|Shadow Orb|A slow orb that follows the nearest creature in front of you.
+spell_grasp|Grasp|Hands come out of the ground where you look and hold creatures still.
+spell_shade_step|Shade Step|Step behind the creature you look at, or a few blocks forward. Your next blows are stronger.
+spell_soul_drain|Soul Drain|Takes health from up to three creatures in front of you and gives it to you.
+spell_night_veil|Night Veil|Creatures lose sight of you for eight seconds and your blows are far stronger. Hitting something ends it.
+spell_black_sun|Black Sun|A dark star pulls everything toward it for five seconds, then collapses.
+""".strip().split("\n"):
+    i, e, *d = l.split("|"); n(f"item.rw:{i}", e)
+    if d: n(f"rw.sp.{i[6:]}", d[0])
+for k, v in (("el.title", "Choose your element"), ("el.body", "Each player carries one element, and the choice is for good. It gives you six spells of your own. Three are ready at once, the others open as your level grows."), ("el.sure", "This is for good. Is this your element?"), ("el.yes", "Yes, this one"), ("el.later", "§7Use the Grimoire to choose your element"), ("el.done", "answers you"),
+    ("el.howto", "§dYour element is awake.§r  Hold the §eElemental Focus§r and use it to cast. Sneak and use it to change the spell. The §eGrimoire§r shows your level, your points and every spell."),
+    ("el.fire", "§cFire"), ("el.fire.short", "Burns everything that stands together"), ("el.fire.long", "Fire hits hard and keeps burning. Its spells cover wide ground, so it is at its best against groups.\\n\\nFirebolt, Flame Wave, Blazing Step, Ember Ward, Meteor, Inferno"),
+    ("el.water", "§9Water"), ("el.water.short", "Heals, slows and holds"), ("el.water.long", "Water keeps you and your friends alive. It slows creatures, locks them up and washes them away.\\n\\nWater Lance, Tidal Push, Healing Spring, Bubble Prison, Whirlpool, Leviathan"),
+    ("el.wind", "§aWind"), ("el.wind.short", "Fast, high and hard to hit"), ("el.wind.long", "Wind is for those who never stand still. Its spells come back quickly and take you out of danger.\\n\\nGale Blades, Updraft, Wind Step, Cyclone, Feather Veil, Eye of the Storm"),
+    ("el.earth", "§6Earth"), ("el.earth.short", "Stands firm and breaks the ground"), ("el.earth.long", "Earth can take a beating. It hits heavily at close range and protects those who stand beside you.\\n\\nRock Shot, Stone Spikes, Stoneskin, Earthquake, Bulwark, Titan Fall"),
+    ("el.dark", "§5Darkness"), ("el.dark.short", "Steals life and strikes unseen"), ("el.dark.long", "Darkness takes what it needs. It follows its prey, drains it and disappears.\\n\\nShadow Orb, Grasp, Shade Step, Soul Drain, Night Veil, Black Sun"),
+    ("sp.other", "§7This spell belongs to another element"), ("sp.locked", "§7Opens at level %s"), ("sp.wait", "§7Ready in %s s"), ("sp.mana", "§7Needs %s mana, you have %s"), ("sp.cost", "§8%s mana, %s s"), ("sp.at", "§8Opens at level %s"), ("sp.full", "§cYour inventory is full"),
+    ("lv.gain", "§e+%s XP§r  Level %s  §7%s / %s"), ("lv.up", "§6Level %s"), ("lv.point", "You have a point to spend in the Grimoire"), ("lv.spell", "A new spell opens in your Grimoire"),
+    ("g.head", "§6Level %s§r   §7%s / %s XP§r\\n§ePoints to spend: %s§r"), ("g.stats", "Spend points (%s)"), ("g.spells", "Spells"), ("g.focus", "Take the Elemental Focus"), ("g.help", "How magic works"), ("g.title_stats", "Your points"), ("g.points", "§ePoints to spend: %s"), ("g.now", "Speed +%s%%    Damage +%s%%    Health +%s hearts"),
+    ("g.speed", "Speed  %s / %s\\n§8+20%%, costs %s points"), ("g.damage", "Damage  %s / %s\\n§8+5%%, costs %s point"), ("g.health", "Health  %s / %s\\n§8+2 hearts, costs %s point"), ("g.reset", "Take all points back"), ("g.reset_sure", "All your points come back and you can spend them again. This costs 5 experience levels."), ("g.reset_yes", "Take them back"), ("g.poor", "§7You need 5 experience levels"), ("g.cannot", "§7Not enough points, or this is already full"),
+    ("g.spells_body", "Choose a spell to read about it. You can take it as an item of its own and keep it in your hotbar, as many as you like, or set it on the Focus."), ("g.take", "Take it as an item"), ("g.set", "Set it on the Focus"), ("g.all", "Take every open spell"),
+    ("g.guide", "§6Casting§r\\nHold the Elemental Focus and use it. On a touch screen press the Use button or hold a finger on the screen. Sneak and use it to change the spell. You can also take each spell as an item and press it in your hotbar.\\n\\n§6Mana§r\\nEvery spell costs mana. It fills up by itself, about five points a second, and the bar above your hotbar shows it.\\n\\n§6Levels§r\\nEvery monster you defeat gives experience, and bosses give a lot to everyone near. Each level makes your spells a little stronger, adds mana and gives one point. The highest level is 40.\\n\\n§6Points§r\\nSpend them on speed, damage or health. Damage counts for everything you do: weapons, bows and spells. Bosses hit harder the higher your level is.\\n\\n§6Lost it?§r\\nA new Grimoire is a book, an amethyst shard and glowstone dust on a crafting table.")): n("rw." + k, v)
 # The add-on speaks English whatever language the game is set to (the player asked for that). The Thai words above are kept, but nothing writes them out.
 for d, sub in ((RP, "texts"),):
     os.makedirs(f"{d}/{sub}", exist_ok=True)

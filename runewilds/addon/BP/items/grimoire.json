@@ -1,0 +1,1 @@
+{"format_version":"1.21.100","minecraft:item":{"description":{"identifier":"rw:grimoire","menu_category":{"category":"equipment"}},"components":{"minecraft:icon":"rw_grimoire","minecraft:display_name":{"value":"item.rw:grimoire"},"minecraft:max_stack_size":1,"minecraft:rarity":"epic","minecraft:should_despawn":false,"minecraft:interact_button":true}}}

@@ -15,20 +15,20 @@ export function strike(p, e, dmg, o = {}) {
   fx(p.dimension, "burst", V.up(e.location, 1), o.col ?? "white", 1);
   return done;
 }
-const look = (p) => { const f = p.getViewDirection(), l = Math.hypot(f.x, f.z) || 1; return { x: f.x / l, y: 0, z: f.z / l }; };
-const push = (p, k, up) => { const f = look(p); quiet(() => p.applyKnockback({ x: f.x * k, z: f.z * k }, up)); };
-const cone = (p, r, deg, dmg, o = {}) => { const f = V.toYaw(look(p)); let n = 0; for (const e of foes(p.dimension, p.location, r + 1.5)) { const d = V.sub(e.location, p.location); if (V.flat(e.location, p.location) > 1.4 && Math.abs(wrap(V.toYaw(d) - f)) > deg / 2) continue; if (strike(p, e, dmg, o) !== false) n++; } return n; };
-const area = (p, at, r, dmg, o = {}) => { let n = 0; for (const e of foes(p.dimension, at, r)) if (strike(p, e, dmg, { dir: V.sub(e.location, at), ...o }) !== false) n++; return n; };
-const act = (p, name) => quiet(() => p.playAnimation("animation.rw.use_" + name, { blendOutTime: 0.15 }));
-const heal = (p, n) => quiet(() => { const h = p.getComponent("minecraft:health"); h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + n)); });
-const you = (p) => ({ e: p, d: undefined, dim: p.dimension, player: p, tgt: undefined });
+export const look = (p) => { const f = p.getViewDirection(), l = Math.hypot(f.x, f.z) || 1; return { x: f.x / l, y: 0, z: f.z / l }; };
+export const push = (p, k, up) => { const f = look(p); quiet(() => p.applyKnockback({ x: f.x * k, z: f.z * k }, up)); };
+export const cone = (p, r, deg, dmg, o = {}) => { const f = V.toYaw(look(p)); let n = 0; for (const e of foes(p.dimension, p.location, r + 1.5)) { const d = V.sub(e.location, p.location); if (V.flat(e.location, p.location) > 1.4 && Math.abs(wrap(V.toYaw(d) - f)) > deg / 2) continue; if (strike(p, e, dmg, o) !== false) n++; } return n; };
+export const area = (p, at, r, dmg, o = {}) => { let n = 0; for (const e of foes(p.dimension, at, r)) if (strike(p, e, dmg, { dir: V.sub(e.location, at), ...o }) !== false) n++; return n; };
+export const act = (p, name) => quiet(() => p.playAnimation("animation.rw.use_" + name, { blendOutTime: 0.15 }));
+export const heal = (p, n) => quiet(() => { const h = p.getComponent("minecraft:health"); h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + n)); });
+export const you = (p) => ({ e: p, d: undefined, dim: p.dimension, player: p, tgt: undefined });
 /** ground spikes that hurt monsters */
-const spike = (p, kind, at, col, dmg, o = {}) => hazard({ ...you(p), d: { realm: col, dmg: 1 } }, kind, at, { tel: o.tel ?? 5, r: o.r ?? 1.4, col, by: (c, r) => area(p, c, r + 0.5, dmg, { up: 0.5, kb: 0.1, col, ...o }) });
-const row = (p, kind, col, n, dmg, o = {}) => { const f = V.turn(look(p), o.turn ?? 0), a = p.location; for (let i = 1; i <= n; i++) later(i * 1.5 + (o.delay ?? 0), () => spike(p, kind, V.add(a, V.mul(f, 1 + i * 1.3)), col, dmg, o)); };
-const smash = (p, at, r, col) => { fx(p.dimension, "ring", V.up(at, 0.12), col, r); fx(p.dimension, "dust", V.up(at, 0.2), col, r); sfx(p.dimension, "random.explode", at, 0.6, 1.1); sfx(p.dimension, "mob.irongolem.throw", at, 1, 0.6); shake(p.dimension, at, 10, 0.28, 0.25); };
-const throwIt = (p, kind, o) => { const f = p.getViewDirection(); return shoot(you(p), kind, { from: V.add(V.up(p.getHeadLocation(), -0.15), V.mul(f, 0.9)), dir: f, speed: 1.6, ...o }); };
+export const spike = (p, kind, at, col, dmg, o = {}) => hazard({ ...you(p), d: { realm: col, dmg: 1 } }, kind, at, { tel: o.tel ?? 5, r: o.r ?? 1.4, col, by: (c, r) => area(p, c, r + 0.5, dmg, { up: 0.5, kb: 0.1, col, ...o }) });
+export const row = (p, kind, col, n, dmg, o = {}) => { const f = V.turn(look(p), o.turn ?? 0), a = p.location; for (let i = 1; i <= n; i++) later(i * 1.5 + (o.delay ?? 0), () => spike(p, kind, V.add(a, V.mul(f, 1 + i * 1.3)), col, dmg, o)); };
+export const smash = (p, at, r, col) => { fx(p.dimension, "ring", V.up(at, 0.12), col, r); fx(p.dimension, "dust", V.up(at, 0.2), col, r); sfx(p.dimension, "random.explode", at, 0.6, 1.1); sfx(p.dimension, "mob.irongolem.throw", at, 1, 0.6); shake(p.dimension, at, 10, 0.28, 0.25); };
+export const throwIt = (p, kind, o) => { const f = p.getViewDirection(); return shoot(you(p), kind, { from: V.add(V.up(p.getHeadLocation(), -0.15), V.mul(f, 0.9)), dir: f, speed: 1.6, ...o }); };
 /** when a leap lands */
-const landing = (p, f, max = 40) => { let t = 0; const id = system.runInterval(() => { t++; if (!ok(p) || t > max) return system.clearRun(id); if (t > 5 && p.isOnGround) { system.clearRun(id); DODGE.set(p.id, system.currentTick + 6); f(p.location); } }, 1); };
+export const landing = (p, f, max = 40) => { let t = 0; const id = system.runInterval(() => { t++; if (!ok(p) || t > max) return system.clearRun(id); if (t > 5 && p.isOnGround) { system.clearRun(id); DODGE.set(p.id, system.currentTick + 6); f(p.location); } }, 1); };
 
 PLAYER_HIT.fn = (k, at, victim) => {
   const p = k.by, o = k.o;

@@ -132,7 +132,7 @@ export function dash(m, k, up = 0.3, to) {
   const d = to ?? (ok(m.tgt) ? V.sub(m.tgt.location, pos(m)) : facing(m)), l = Math.hypot(d.x, d.z) || 1;
   quiet(() => { m.e.clearVelocity(); m.e.applyImpulse({ x: (d.x / l) * k, y: up, z: (d.z / l) * k }); });
 }
-const GRAV = { ice: 0.03, thorn: 0.03, needle: 0.02, venom: 0.04, fire: 0.02, void: 0, star: 0, rock: 0.05, disc: 0, sonic: 0, lance: 0, orb: 0.04 };
+const GRAV = { ice: 0.03, thorn: 0.03, needle: 0.02, venom: 0.04, fire: 0.02, void: 0, star: 0, rock: 0.05, disc: 0, sonic: 0, lance: 0, orb: 0.04, water: 0.01, wind: 0, shadow: 0, stone: 0.04 };
 /** o: from, to | dir, speed, spread, dmg, eff, fire, kb, blast, home */
 export function shoot(m, kind, o = {}) {
   const from = o.from ?? V.add(eye(m), V.mul(facing(m), m.d.w * 0.5 + 0.4));
@@ -153,7 +153,7 @@ export function shoot(m, kind, o = {}) {
   sfx(m.dim, SHOT[kind] ?? "mob.blaze.shoot", from, 0.7, rnd(0.9, 1.15));
   return b;
 }
-const SHOT = { ice: "random.glass", thorn: "random.bow", needle: "random.bow", venom: "mob.llama.spit", fire: "mob.ghast.fireball", void: "mob.shulker.shoot", star: "block.enchanting_table.use", rock: "mob.irongolem.throw", disc: "item.trident.throw", sonic: "mob.warden.sonic_boom", lance: "item.trident.throw", orb: "random.bow" };
+const SHOT = { ice: "random.glass", thorn: "random.bow", needle: "random.bow", venom: "mob.llama.spit", fire: "mob.ghast.fireball", void: "mob.shulker.shoot", star: "block.enchanting_table.use", rock: "mob.irongolem.throw", disc: "item.trident.throw", sonic: "mob.warden.sonic_boom", lance: "item.trident.throw", orb: "random.bow", water: "bubble.pop", wind: "mob.phantom.swoop", shadow: "mob.shulker.shoot", stone: "mob.irongolem.throw" };
 
 export const PLAYER_HIT = { fn: undefined };
 function land(k, at, victim) {
@@ -193,7 +193,7 @@ export function hazard(m, kind, at, o = {}) {
     for (const q of foes(m, p, r + 0.5)) if (Math.abs(q.location.y - y) < 2.6) hurt(ok(m.e) ? m.e : undefined, q, (o.dmg ?? 0.8) * m.d.dmg, { up: o.up ?? 0.42, kb: 0.15, eff: o.eff, fire: o.fire, col: o.col ?? m.d.realm, dir: V.sub(q.location, p) });
   });
 }
-const HZ = { root: "dig.wood", ice: "random.glass", crystal: "break.amethyst_cluster", sand: "dig.sand", flame: "mob.ghast.fireball", sun: "random.explode", star: "random.explode" };
+const HZ = { stone: "dig.stone", shadow: "mob.wither.hurt", water: "random.splash", root: "dig.wood", ice: "random.glass", crystal: "break.amethyst_cluster", sand: "dig.sand", flame: "mob.ghast.fireball", sun: "random.explode", star: "random.explode" };
 /** a line of strikes running away from the body */
 export function line(m, kind, dir, n, o = {}) {
   const a = o.from ?? pos(m), s = o.step ?? 1.4;
@@ -251,7 +251,7 @@ function petTarget(m) {
 function choose(m) {
   const t = m.tgt;
   if (!ok(t)) return;
-  const d = reach(m, t), now = system.currentTick, dy = Math.abs(t.location.y - pos(m).y), out = [];
+  const d = Math.max(0, reach(m, t)), now = system.currentTick, dy = Math.abs(t.location.y - pos(m).y), out = [];
   let sum = 0;
   for (const v of MOVES[m.id] ?? []) {
     if (v.manual || (m.cd[v.c] ?? 0) > now || d < v.r[0] || d > v.r[1] || (v.rage && !rage(m))) continue;
@@ -259,7 +259,9 @@ function choose(m) {
     if (v.if && !v.if(m)) continue;
     const w = v.w ?? 1; sum += w; out.push([w, v]);
   }
+  if (!out.length && m.d.boss && (m.idle = (m.idle ?? 0) + 1) > 8) for (const v of MOVES[m.id] ?? []) if (!v.manual && (m.cd[v.c] ?? 0) <= now && !(v.rage && !rage(m)) && !(v.if && !v.if(m)) && d <= v.r[1] + 6) { out.push([1, v]); sum++; } // a boss never just stands there
   if (!out.length) return;
+  m.idle = 0;
   let k = Math.random() * sum;
   const v = (out.find((x) => (k -= x[0]) <= 0) ?? out[0])[1];
   if (v.r[1] > 5 && !m.d.boss && !sees(m.dim, eye(m), V.up(t.location, 1.3))) return;

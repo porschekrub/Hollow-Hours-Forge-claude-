@@ -7,6 +7,8 @@ import "./weapons.js";
 import "./world.js";
 import "./day.js";
 import "./journal.js";
+import "./growth.js";
+import "./magic.js";
 import "./mounts.js";
 import "./pets.js";
 import "./ride.js";

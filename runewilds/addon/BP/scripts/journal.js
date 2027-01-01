@@ -6,6 +6,7 @@ import { V, ok, quiet, later, fx, sfx } from "./util.js";
 import { REALMS, BOSS_OF, book } from "./loot.js";
 import { nearest, nearestSite, rift } from "./world.js";
 import { WEAPONS } from "./weapons.js";
+import { body } from "./growth.js";
 
 const tr = (k, w) => (w ? { translate: k, with: w } : { translate: k });
 const mix = (...a) => ({ rawtext: a.map((x) => (typeof x === "string" ? { text: x } : x)) });
@@ -63,7 +64,7 @@ export function wayfind(p, realm = next(p), to) {
   p.onScreenDisplay.setActionBar(mix(tr(s.kind ? `rw.place.${s.kind}` : `rw.realm.${s.realm}`), "  ", dirOf(d), `  ${Math.round(s.dist)} m`));
 }
 async function chooseWay(p) { const all = [...REALMS], f = new ActionFormData().title(tr("item.rw:wayfinder")).body(tr("rw.way.pick")), spots = [nearestSite(p.location, undefined, true), nearestSite(p.location, "castle"), nearestSite(p.location, ["den", "roost", "boneyard", "stormgate"])]; spots.forEach((s, i) => f.button(mix(tr(["rw.way.place", "rw.way.castle", "rw.way.lair"][i]), s ? mix("\n", i === 1 ? "" : tr(`rw.place.${s.kind}`), ` ${Math.round(s.dist)} m`) : ""), ["textures/items/rw/rift_key", "textures/items/rw/runeguard_helmet", "textures/items/rw/storm_pearl"][i])); for (const r of all) { const s = nearest(p.location, r); f.button(mix(tr(`rw.realm.${r}`), s ? `\n${Math.round(s.dist)} m` : ""), `textures/items/rw/essence_${r}`); } const r = await show(p, f); if (r.canceled) return; if (r.selection < 3) { if (spots[r.selection]) wayfind(p, undefined, spots[r.selection]); } else wayfind(p, all[r.selection - 3]); }
-const hearts = (p) => { const n = p.getDynamicProperty("rw:hearts") ?? 0; if (n) quiet(() => p.addEffect("health_boost", 20000000, { amplifier: Math.ceil(n / 2) - 1, showParticles: false })); };
+const hearts = body;
 export function eatHeart(p) {
   const n = p.getDynamicProperty("rw:hearts") ?? 0;
   if (n >= 10) { p.onScreenDisplay.setActionBar(tr("rw.heart_full")); return false; }

@@ -39,6 +39,12 @@ item("soul_orb", {"minecraft:max_stack_size": 16, "minecraft:glint": True, "mine
 for i in ("grave_bell", "storm_pearl"): item(i, {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "epic", **use})
 for i in EGGS: item("dragon_egg_" + i, {"minecraft:max_stack_size": 1, "minecraft:glint": False, "minecraft:rarity": "epic", "minecraft:should_despawn": False, "minecraft:fire_resistant": {"value": True}, **use})
 for i in ("stag_charm", "wyvern_whistle"): item(i, {"minecraft:max_stack_size": 1, "minecraft:rarity": "epic" if i[0] == "w" else "rare", **use}, "equipment")
+# ---- magic: the Grimoire, the Focus and one picture to press for every spell
+import re, runes
+_sp = dict(re.findall(r"^  (\w+): \{ el: \"\w+\", lv: \d+, mana: \d+, cd: (\d+)", open(f"{BP}/scripts/magic.js", encoding="utf8").read(), re.M)); assert set(_sp) == {k for l in runes.SPELLS.values() for k in l.split()}, set(_sp)
+item("grimoire", {"minecraft:max_stack_size": 1, "minecraft:rarity": "epic", "minecraft:should_despawn": False, **use}, "equipment"); item("focus", {"minecraft:max_stack_size": 1, "minecraft:rarity": "epic", "minecraft:hand_equipped": True, "minecraft:should_despawn": False, **use}, "equipment")
+for k, cd in _sp.items(): item("spell_" + k, {"minecraft:max_stack_size": 1, "minecraft:rarity": "rare", "minecraft:should_despawn": False, "minecraft:cooldown": {"category": "rw_sp_" + k, "duration": int(cd) / 20}, **use}, "equipment")
+for e in runes.SPELLS: tex[f"rw_el_{e}"] = {"textures": f"textures/items/rw/el_{e}"}
 for part, slot, prot, dur, es in (("helmet", "head", 3, 420, "armor_head"), ("chestplate", "chest", 8, 600, "armor_torso"), ("leggings", "legs", 6, 560, "armor_legs"), ("boots", "feet", 3, 480, "armor_feet")):
     item(f"runeguard_{part}", {"minecraft:max_stack_size": 1, "minecraft:wearable": {"slot": f"slot.armor.{slot}", "protection": prot}, "minecraft:durability": {"max_durability": dur}, "minecraft:enchantable": {"slot": es, "value": 15}, "minecraft:rarity": "rare", "minecraft:repairable": {"repair_items": [{"items": ["rw:essence_deep", "rw:essence_star"], "repair_amount": 120}]}}, "equipment")
     w(f"{RP}/attachables/runeguard_{part}.json", {"format_version": "1.8.0", "minecraft:attachable": {"description": {"identifier": f"rw:runeguard_{part}", "materials": {"default": "armor", "enchanted": "armor_enchanted"}, "textures": {"default": f"textures/models/armor/rw_runeguard_{2 if part == 'leggings' else 1}", "enchanted": "textures/misc/enchanted_actor_glint"},
@@ -115,6 +121,7 @@ w(f"{RP}/blocks.json", {"format_version": "1.21.40", "rw:altar": {"sound": "amet
 # ---- recipes
 def shaped(id, pat, key, out=None, n=1): w(f"{BP}/recipes/{id}.json", {"format_version": "1.20.10", "minecraft:recipe_shaped": {"description": {"identifier": f"rw:{id}"}, "tags": ["crafting_table"], "unlock": {"context": "AlwaysUnlocked"}, "pattern": pat, "key": {k: {"item": v if ":" in v else "minecraft:" + v} for k, v in key.items()}, "result": {"item": out or f"rw:{id}", "count": n}}})
 def shapeless(id, ing): w(f"{BP}/recipes/{id}.json", {"format_version": "1.20.10", "minecraft:recipe_shapeless": {"description": {"identifier": f"rw:{id}"}, "tags": ["crafting_table"], "unlock": {"context": "AlwaysUnlocked"}, "ingredients": [{"item": i if ":" in i else "minecraft:" + i} for i in ing], "result": {"item": f"rw:{id}", "count": 1}}})
+shapeless("grimoire", ["book", "amethyst_shard", "glowstone_dust"])
 E = {r: f"rw:essence_{r}" for r in REALMS + ["star"]}; H = {r: f"rw:heart_{r}" for r in REALMS}
 shapeless("journal", ["book", "feather"]); shapeless("wayfinder", ["compass", "gold_ingot"])
 shaped("altar", ["QGQ", " D ", "OOO"], dict(Q="amethyst_shard", G="gold_ingot", D="diamond", O="obsidian"))
