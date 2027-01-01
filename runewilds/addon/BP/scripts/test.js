@@ -349,10 +349,10 @@ const T = {
     say(!bad.length, "catch", bad.join(", "));
   },
   /** every dragon leaves an egg that cannot be lost, and what hatches from it grows up */
-  async eggs(p, dim) {
+  async eggs(p, dim, only) {
     const base = { ...p.location }, bad = [], out = [], inv = p.getComponent("minecraft:inventory").container, has = (id) => Array.from({ length: inv.size }, (_, i) => inv.getItem(i)?.typeId).filter((t) => t === id).length, free = () => dim.getEntities({ families: ["rw_egg"] });
     p.setDynamicProperty("rw:pets", undefined); p.addEffect("resistance", 99999, { amplifier: 4, showParticles: false }); for (let i = 0; i < inv.size; i++) inv.setItem(i, undefined);
-    for (const id of Object.keys(DATA).filter((k) => DATA[k].egg)) {
+    for (const id of Object.keys(DATA).filter((k) => DATA[k].egg && (!only || only.split(",").includes(k)))) {
       const at = V.add(base, { x: 0, y: 0, z: 14 }), e = dim.spawnEntity("rw:" + id, V.up(at, 0.2 + DATA[id].hover)), m = adopt(e); m.gcd = 9999; await wait(4); p.teleport(V.add(e.location, { x: 0, y: -DATA[id].hover, z: -8 }), { facingLocation: V.up(e.location, 1) }); await wait(2); const o0 = dim.getEntities({ type: "rw:bolt_orb" }).length; throwOrb(p); await wait(30); if (roster(p).ids[id] !== undefined) bad.push(id + " caught by an orb");
       if (id === "ignarok") for (let x = -6; x <= 6; x++) for (let z = -6; z <= 6; z++) dim.setBlockType({ x: Math.floor(e.location.x) + x, y: Math.floor(base.y) - 1, z: Math.floor(e.location.z) + z }, "minecraft:lava"); // it dies over lava
       m.gcd = 9999; e.applyDamage(9999, { cause: "entityAttack", damagingEntity: p }); await wait(DATA[id].clips.death[1] + 60); if (ok(e)) bad.push(id + " body stays"); if (!book(p)[id]) bad.push(id + " no journal"); const loot = dim.getEntities({ type: "minecraft:item" }); if (loot.length < 5 && id !== "ignarok") bad.push(id + " no loot " + loot.length); if (loot.some((x) => x.getComponent("minecraft:item").itemStack.typeId === "rw:soul_orb") && id === "vythra" && 0) bad.push("orb");
