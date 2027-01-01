@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"rw:thornweave_helmet"},"tags":["crafting_table"],"unlock":{"context":"AlwaysUnlocked"},"pattern":["EIE","I I"],"key":{"E":{"item":"rw:essence_gloam"},"I":{"item":"minecraft:leather"}},"result":{"item":"rw:thornweave_helmet","count":1}}}

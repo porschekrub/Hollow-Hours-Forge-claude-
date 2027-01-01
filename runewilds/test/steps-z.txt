@@ -13,3 +13,7 @@ scriptevent hhtest:respawn Steve
 wait 1
 scriptevent rw:test weapons
 expect 90 \[test\] (PASS|FAIL) weapons
+scriptevent hhtest:respawn Steve
+wait 1
+scriptevent rw:test guild
+expect 40 \[test\] (PASS|FAIL) guild

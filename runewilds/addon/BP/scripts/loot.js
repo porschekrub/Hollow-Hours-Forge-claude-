@@ -5,7 +5,7 @@ import { hooks, pos } from "./engine.js";
 
 export const REALMS = ["gloam", "frost", "sun", "deep", "ember"];
 export const BOSS_OF = { gloam: "eldroot", frost: "skarn", sun: "khepra", deep: "umbrath", ember: "ignarok", star: "astraeon" };
-export const TIER1 = { gloam: ["briarfang"], frost: ["frostfang_blades"], sun: ["scorpion_glaive"], deep: ["geode_staff"], ember: ["cinder_cleaver"] };
+export const TIER1 = { gloam: ["briarfang", "wildroot_staff"], frost: ["frostfang_blades", "tidebreaker", "hailglass_orb"], sun: ["scorpion_glaive"], deep: ["geode_staff"], ember: ["cinder_cleaver", "cinder_tome"], star: ["rift_dagger", "moonveil", "galesabre", "stormcaller"] };
 export const TIER2 = { gloam: "grovebreaker", frost: "avalanche_maul", sun: "sun_disc", deep: "crown_reaper", ember: "dragonmaw_cannon", star: "starfall" };
 export const book = (p) => { try { return JSON.parse(p.getDynamicProperty("rw:k") ?? "{}"); } catch { return {}; } };
 export const drop = (dim, id, n, at) => { if (n > 0) quiet(() => { const e = dim.spawnItem(new ItemStack(id, n), at); e.applyImpulse({ x: rnd(-0.08, 0.08), y: rnd(0.16, 0.26), z: rnd(-0.08, 0.08) }); }); };
@@ -44,18 +44,23 @@ hooks.boss.push((m, at) => {
   if (Math.random() < (m.elite ? 0.25 : 0.015) && TIER1[r]) drop(m.dim, "rw:" + pick(TIER1[r]), 1, a);
 });
 
-/** chest contents for sanctums and shrines. A chest is a small find, not a shop: the good things come from bosses and from work */
-export function treasure(realm, big) {
-  const out = [], add = (id, n) => out.push([id, n]);
-  if (big || Math.random() < 0.6) add(`rw:essence_${realm}`, big ? irnd(1, 3) : 1);
-  if (Math.random() < (big ? 0.6 : 0.1)) add(`rw:sigil_${realm}`, 1);
-  if (Math.random() < (big ? 0.14 : 0.03)) add("rw:" + pick(TIER1[realm]), 1);
-  if (Math.random() < (big ? 0.12 : 0.04)) add("rw:rift_horn", 1);
-  if (Math.random() < 0.05) add("rw:rift_dagger", 1);
-  if (big && Math.random() < 0.15) add("rw:soul_orb", 1);
-  if (Math.random() < (big ? 0.08 : 0.015)) add("rw:runeguard_" + pick(["helmet", "chestplate", "leggings", "boots"]), 1);
-  for (const [id, c, a, b] of [["minecraft:iron_ingot", 0.4, 1, 3], ["minecraft:gold_ingot", 0.3, 1, 2], ["minecraft:diamond", big ? 0.2 : 0.06, 1, 1], ["minecraft:emerald", 0.2, 1, 2], ["minecraft:golden_apple", 0.1, 1, 1], ["minecraft:cooked_beef", 0.5, 1, 4], ["minecraft:arrow", 0.35, 3, 9], ["minecraft:ender_pearl", 0.1, 1, 1], ["minecraft:experience_bottle", 0.25, 1, 3], ["minecraft:torch", 0.5, 3, 8]]) if (Math.random() < c) add(id, irnd(a, b));
-  if (!out.length) add("minecraft:bread", irnd(1, 3));
+/** Chests read like the ones in the game's own temples and smithies: mostly everyday things. Of ours a chest holds, each on its own,
+ *  something that calls a boss (20%) or a weapon or a piece of armour (10% together), and nothing else. */
+export const ODDS = { call: 0.2, weapon: 0.1, apple: 0.2, enchanted: 0.03, totem: 0.03 };
+const PLAIN = [["iron_ingot", 15, 1, 5], ["gold_ingot", 12, 1, 4], ["bread", 15, 1, 3], ["apple", 12, 1, 3], ["cooked_beef", 9, 1, 4], ["bone", 14, 2, 6], ["string", 10, 1, 6], ["gunpowder", 10, 1, 6], ["arrow", 9, 3, 10], ["coal", 10, 2, 6], ["leather", 7, 1, 4], ["torch", 8, 3, 8], ["emerald", 6, 1, 3], ["diamond", 4, 1, 2], ["obsidian", 6, 2, 5], ["lapis_lazuli", 6, 2, 7], ["experience_bottle", 5, 1, 4], ["ender_pearl", 3, 1, 1], ["saddle", 5, 1, 1],
+  ["iron_horse_armor", 4, 1, 1], ["golden_horse_armor", 3, 1, 1], ["iron_sword", 5, 1, 1], ["iron_pickaxe", 5, 1, 1], ["iron_helmet", 4, 1, 1], ["iron_chestplate", 3, 1, 1], ["iron_leggings", 3, 1, 1], ["iron_boots", 4, 1, 1], ["name_tag", 3, 1, 1]];
+const WEIGHT = PLAIN.reduce((a, x) => a + x[1], 0);
+const plain = () => { let r = Math.random() * WEIGHT; return PLAIN.find((x) => (r -= x[1]) < 0) ?? PLAIN[0]; };
+const ARMOR_OF = { gloam: "thornweave", frost: "rimeplate", sun: "sunscale", deep: "voidwalker", ember: "emberlord" };
+/** call: what this place would call, when it is not the sigil of its realm */
+export function treasure(realm, big, call) {
+  const out = [], add = (id, n = 1) => out.push([id, n]), r = TIER1[realm] ? realm : pick(REALMS), seen = new Set();
+  for (let i = big ? irnd(5, 8) : irnd(3, 5); i > 0; i--) { const [id, , a, b] = plain(); if (seen.has(id)) continue; seen.add(id); add("minecraft:" + id, irnd(a, b)); }
+  if (Math.random() < ODDS.apple) add("minecraft:golden_apple");
+  if (Math.random() < ODDS.enchanted) add("minecraft:enchanted_golden_apple");
+  if (Math.random() < ODDS.totem) add("minecraft:totem_of_undying");
+  if (Math.random() < ODDS.call) add(call ?? (realm === "star" && Math.random() < 0.3 ? "rw:sigil_star" : `rw:sigil_${r}`));
+  if (Math.random() < ODDS.weapon) add("rw:" + (Math.random() < 0.5 ? pick(realm === "star" ? TIER1.star : TIER1[r]) : `${pick(["runeguard", ARMOR_OF[r]])}_${pick(["helmet", "chestplate", "leggings", "boots"])}`));
   return out;
 }
 export function fill(dim, at, items) { quiet(() => { const c = dim.getBlock(at)?.getComponent("minecraft:inventory")?.container; if (!c) return; for (const [id, n] of items) { let s = irnd(0, c.size - 1), k = 0; while (c.getItem(s) && k++ < 27) s = (s + 1) % c.size; quiet(() => c.setItem(s, new ItemStack(id, n))); } }); }

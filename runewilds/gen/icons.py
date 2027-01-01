@@ -152,6 +152,19 @@ def bond_flute(s):
     for u in (9, 12, 19, 22): s.part("dark", ell(u, -.2, 1, 1), lambda a, b: .2)
     s.part("teal", ell(29.4, 0, 2.2, 1.9), lambda u, v: .9); s.part("pink", poly((5, 2), (2, 7), (5.6, 6.4), (7.4, 2)), lambda u, v: .75); return s
 @icon
+def guild_badge(s):
+    s.part("gold", poly((-10, -9), (0, -12), (10, -9), (9, 3), (0, 12), (-9, 3)), lambda x, y: .74 - (x + y) * .03, True); s.part("teal", poly((-7, -6.6), (0, -8.8), (7, -6.6), (6.2, 2), (0, 8.4), (-6.2, 2)), lambda x, y: .5 - (x + y) * .03, True)
+    s.part("star", lambda x, y: 5.6 - (abs(x) ** .5 + abs(y + 1) ** .5) ** 2 * .8 if abs(x) < 6 and abs(y + 1) < 6 else -1, lambda x, y: .95 - math.hypot(x, y + 1) * .06, True); return s
+@icon
+def guild_tonic(s):
+    s.part("ice", ell(0, 4, 8.6, 8), lambda x, y: .8 - math.hypot(x + 3, y) * .05, True); s.part("gold", lambda x, y: min(ell(0, 4, 7, 6.4)(x, y), y - 1.4), lambda x, y: .85 - (x + y) * .03, True); s.part("ice", bar_flat(-2.6, 2.6, -9, -2), lambda x, y: .75 - x * .06, True); s.part("wood", bar_flat(-2.8, 2.8, -13, -8.6), lambda x, y: .6, True); s.part("gold", bar_flat(-3.6, 3.6, -7.4, -5.8), None, True); return s.dot("star", 4, (12, 17), (12, 18), (13, 16))
+@icon
+def recall_stone(s):
+    s.part("rock", lambda x, y: ell(0, 0, 11.4, 9.8)(x, y) + math.sin(math.atan2(y, x) * 5) * .6, lambda x, y: .72 - (x + y) * .03, True); s.part("teal", lambda x, y: .95 - abs(math.hypot(x, y) - 2.2 - (math.atan2(y, x) + math.pi) * .75) if math.hypot(x, y) < 7.6 else -1, lambda x, y: .9, True); return s
+@icon
+def insight_scroll(s):
+    s.part("bone", poly((-8, -9), (8, -9), (8, 9), (-8, 9)), lambda x, y: .74 - (x + y) * .02, True); s.part("gold", bar_flat(-11, 11, -12, -8.4), lambda x, y: .7 - y * .0 - abs(x) * .02, True); s.part("gold", bar_flat(-11, 11, 8.4, 12), lambda x, y: .6 - abs(x) * .02, True); s.part("violet", lambda x, y: min(ell(0, 0, 6.4, 3.8)(x, y), 99), lambda x, y: .6, True); s.part("star", ell(0, 0, 2.2, 2.4), lambda x, y: .9, True); return s
+@icon
 def grave_bell(s):
     s.part("bone", lambda x, y: 1.2 - abs(math.hypot(x, y + 9.4) - 3.4), None, True); s.part("rock", poly((-3, -8), (3, -8), (6, -4), (7, 4), (10.4, 8.4), (-10.4, 8.4), (-7, 4), (-6, -4)), lambda x, y: .72 - (x + y * .4) * .05, True); s.part("violet", poly((-10, 6), (10, 6), (10.4, 8.6), (-10.4, 8.6)), lambda x, y: .7, True); s.part("bone", ell(0, -1, 3.4, 3.2), lambda x, y: .9 - (x + y) * .05, True); s.part("bone", bar_flat(-1.8, 1.8, 0, 4), lambda x, y: .8, True)
     s.dot("dark", 1, (14, 14), (14, 15), (17, 14), (17, 15), (15, 19), (16, 19)); s.part("gold", ell(0, 11, 2.2, 2.2), None, True); return s

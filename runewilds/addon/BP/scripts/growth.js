@@ -44,6 +44,8 @@ export function raise(p, k) {
   if (k === "health") quiet(() => later(2, () => { const h = p.getComponent("minecraft:health"); h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + 4)); }));
   return true;
 }
+/** a point from somewhere else than a level */
+export const grant = (p) => { growth(p).pt++; save(p, growth(p)); };
 /** all points back, for five experience levels */
 export function unlearn(p) {
   const g = growth(p); if (p.getGameMode() !== "Creative") { if (p.level < 5) return false; p.addLevels(-5); }

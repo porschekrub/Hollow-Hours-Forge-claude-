@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"rw:cinder_tome"},"tags":["crafting_table"],"unlock":{"context":"AlwaysUnlocked"},"pattern":["EEE","EBE"," E "],"key":{"E":{"item":"rw:essence_ember"},"B":{"item":"minecraft:book"}},"result":{"item":"rw:cinder_tome","count":1}}}

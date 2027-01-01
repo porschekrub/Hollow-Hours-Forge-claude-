@@ -13,26 +13,30 @@ export const CELL = 288, MINI = 136;
 const hash = (a, b, s) => { let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(s, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1103515245); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 let salt = 7;
 world.afterEvents.worldLoad.subscribe(() => { salt = world.getDynamicProperty("rw:salt") ?? 0; if (!salt) { salt = irnd(10, 9e5); world.setDynamicProperty("rw:salt", salt); } });
+/** how many of the cells of each grid hold something */
+const RARE = { sanctum: 0.34, shrine: 0.3, place: 0.5, boss: 0.28 }, BOSSY = new Set(["den", "arena", "isle", "boneyard", "stormgate", "roost"]);
 const flag = (k, v) => (v === undefined ? world.getDynamicProperty(k) : world.setDynamicProperty(k, v));
 export function sanctum(cx, cz) {
   const key = `rw:s${cx},${cz}`, moved = quiet(() => flag(key)), r = REALMS[Math.floor(hash(cx, cz, salt) * 5)];
+  if (moved === undefined && hash(cx, cz, salt + 21) > RARE.sanctum) return; // most cells stay empty; whatever a world has built already stays where it is
   const s = { key, cx, cz, realm: r, x: Math.round((cx + 0.2 + hash(cx, cz, salt + 1) * 0.6) * CELL), z: Math.round((cz + 0.2 + hash(cx, cz, salt + 2) * 0.6) * CELL), done: false };
   if (typeof moved === "string") { const [x, y, z] = moved.split(",").map(Number); Object.assign(s, { x, y, z, done: true }); }
   return s;
 }
 export function shrine(cx, cz) {
-  if (hash(cx, cz, salt + 5) > 0.6) return;
-  const key = `rw:m${cx},${cz}`, v = quiet(() => flag(key));
+  const h = hash(cx, cz, salt + 5); if (h > 0.6) return;
+  const key = `rw:m${cx},${cz}`, v = quiet(() => flag(key)); if (v === undefined && h > RARE.shrine) return;
   return { key, cx, cz, realm: REALMS[Math.floor(hash(cx, cz, salt + 6) * 5)], x: Math.round((cx + 0.15 + hash(cx, cz, salt + 7) * 0.7) * MINI), z: Math.round((cz + 0.15 + hash(cx, cz, salt + 8) * 0.7) * MINI), done: v !== undefined, mini: true };
 }
 // bigger places, one in most cells of their own grid
 export const SITE = 216, ORDER = ["castle", "den", "arena", "isle", "nest", "titan", "airship", "boneyard", "mushrooms", "stormgate", "wizard", "roost", "windmill", "graveyard", "castle", "isle"];
 const FIRST = ["castle", "wizard", "arena", "graveyard", "nest", "titan", "airship", "windmill", "mushrooms", "castle"], wrap = (a, n) => ((a % n) + n) % n;
 export function site(cx, cz) {
-  if (hash(cx, cz, salt + 15) > 0.85) return;
+  const h = hash(cx, cz, salt + 15); if (h > 0.85) return;
   const key = `rw:p${cx},${cz}`, v = quiet(() => flag(key)); let at, kind;
   if (typeof v === "string") { at = v.split(","); kind = at[3] ?? FIRST[(Math.floor(hash(Math.floor(cx / 3), Math.floor(cz / 3), salt + 16) * 10) + wrap(cx, 3) * 3 + wrap(cz, 3)) % 10]; } // a place from before 1.2 did not write down what it was
   else kind = ORDER[(Math.floor(hash(Math.floor(cx / 4), Math.floor(cz / 4), salt + 16) * 16) + wrap(cx, 4) * 5 + wrap(cz, 4) * 4 + (wrap(cx, 4) >> 1)) % 16];
+  if (!at && h > (BOSSY.has(kind) ? RARE.boss : RARE.place)) return;
   const s = { key, cx, cz, kind, r: KINDS[kind].r, realm: KINDS[kind].realm, x: Math.round((cx + 0.25 + hash(cx, cz, salt + 17) * 0.5) * SITE), z: Math.round((cz + 0.25 + hash(cx, cz, salt + 18) * 0.5) * SITE), done: false };
   if (at) { const [x, y, z] = at.map(Number); Object.assign(s, { x, y, z, done: true, fresh: at[3] !== undefined }); }
   return s;
@@ -45,7 +49,7 @@ export function nearestSite(at, kind, fresh) {
 export function nearest(at, realm) {
   const cx = Math.floor(at.x / CELL), cz = Math.floor(at.z / CELL);
   let best, bd = 1e9;
-  for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) { const s = sanctum(cx + i, cz + j); if (realm && s.realm !== realm) continue; const d = Math.hypot(s.x - at.x, s.z - at.z); if (d < bd) { bd = d; best = s; } }
+  for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) { const s = sanctum(cx + i, cz + j); if (!s) continue; if (realm && s.realm !== realm) continue; const d = Math.hypot(s.x - at.x, s.z - at.z); if (d < bd) { bd = d; best = s; } }
   return best && { ...best, dist: bd };
 }
 
@@ -104,7 +108,7 @@ export function kit(dim, s, x0, y, z0) {
   const mob = (id, x, yy, z, champ) => { const e = quiet(() => dim.spawnEntity("rw:" + id, { x: x0 + x + 0.5, y: y + yy + 0.1, z: z0 + z + 0.5 })); if (!e) return; quiet(() => e.triggerEvent("rw:stay")); const m = adopt(e); if (champ && m) crown(m); return e; };
   return {
     h, put, mob,
-    chest: (x, yy, z, realm, big, extra) => { put(x, yy, z, "chest"); fill(dim, at(x, yy, z), [...treasure(realm === "star" ? pick(REALMS) : realm, big), ...(realm === "star" ? [["rw:essence_star", 3], ["rw:rift_key", 1]] : []), ...(extra ? [extra] : [])]); },
+    chest: (x, yy, z, realm, big, call) => { put(x, yy, z, "chest"); fill(dim, at(x, yy, z), treasure(realm, big, call)); },
     mimic: (x, yy, z) => { const e = mob("mimic", x, yy, z); if (e) putToSleep(e); },
     at: (x, yy, z) => { const b = quiet(() => dim.getBlock(at(x, yy, z)).typeId); return b ? b.slice(b.indexOf(":") + 1) : "?"; },
     free: (x, yy, z) => /^air$|leaves|short_grass|tall_grass|fern|vine/.test(quiet(() => dim.getBlock(at(x, yy, z)).typeId.slice(10)) ?? "?"),
@@ -167,7 +171,7 @@ export function scout(p) {
   const go = (s, r) => { if (busy.has(s.key) || (asked.get(s.key) ?? 0) > now) return false; if (areas >= 2) return false; asked.set(s.key, now + 460); return hold(dim, s.x, s.z, r, (end) => { let n = 0; const attempt = () => { const b = build(dim, s, () => later(10, end)); if (!b) { if (n++ < 6 && !flag(s.key)) later(20, attempt); else end(); } }; attempt(); }, undefined, () => asked.delete(s.key)); };
   const cx = Math.floor(a.x / CELL), cz = Math.floor(a.z / CELL);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
-    const s = sanctum(cx + i, cz + j), d = Math.hypot(s.x - a.x, s.z - a.z);
+    const s = sanctum(cx + i, cz + j); if (!s) continue; const d = Math.hypot(s.x - a.x, s.z - a.z);
     if (s.done) { if (s.y !== -999 && d < 40) for (let k = 0; k < 3; k++) later(k * 10, () => fx(dim, "wisp", { x: s.x + 0.5, y: s.y + 4.2, z: s.z + 0.5 }, s.realm, 1.6)); if (d < 20 && s.y !== -999) hello(p, s, `rw.realm.${s.realm}`, "rw.sanctum"); if (d < 42 && s.y !== -999) guard(p, s); continue; }
     if (d < 120 && d > 20 && Math.hypot(s.x - home.x, s.z - home.z) > 60 && go(s, 56)) return;
   }
@@ -177,7 +181,7 @@ export function scout(p) {
     const d = Math.hypot(s.x - a.x, s.z - a.z);
     if (s.done) { if (d < s.r + 5 && s.y !== -999) hello(p, s, `rw.place.${s.kind}`, `rw.placeof.${s.kind}`); if (d < 42 && s.y !== -999 && PLACES[s.kind]) guard(p, s); if (d < 40 && s.fresh && s.y !== -999 && KINDS[s.kind].lair) lair(p, s); continue; }
     if (d > 130 || d < s.r + 6 || Math.hypot(s.x - home.x, s.z - home.z) < 60) continue;
-    if (nearest({ x: s.x, z: s.z }).dist < s.r + 24) { flag(s.key, `${s.x},-999,${s.z},${s.kind}`); continue; }
+    if ((nearest({ x: s.x, z: s.z })?.dist ?? 1e9) < s.r + 24) { flag(s.key, `${s.x},-999,${s.z},${s.kind}`); continue; }
     if (go(s, s.r > 20 ? 71 : s.r + 40)) return;
   }
   const mx = Math.floor(a.x / MINI), mz = Math.floor(a.z / MINI);
@@ -185,7 +189,7 @@ export function scout(p) {
     const s = shrine(mx + i, mz + j);
     if (!s || s.done) continue;
     const d = Math.hypot(s.x - a.x, s.z - a.z);
-    if (d < 90 && d > 16 && Math.hypot(s.x - home.x, s.z - home.z) > 40) { if (nearest({ x: s.x, z: s.z }).dist < 40 || (nearestSite({ x: s.x, z: s.z })?.dist ?? 99) < 38) { flag(s.key, 1); continue; } if (go(s, 24)) return; }
+    if (d < 90 && d > 16 && Math.hypot(s.x - home.x, s.z - home.z) > 40) { if ((nearest({ x: s.x, z: s.z })?.dist ?? 1e9) < 40 || (nearestSite({ x: s.x, z: s.z })?.dist ?? 99) < 38) { flag(s.key, 1); continue; } if (go(s, 24)) return; }
   }
 }
 system.runInterval(() => { for (const p of world.getAllPlayers()) quiet(() => scout(p)); }, 30);
@@ -299,7 +303,7 @@ export function rift(p) {
     if (run.alive.length) return;
     if (run.w < 5) return next();
     over(); const a = V.up(p.location, 1); sfx(dim, "random.levelup", a, 1.5, 1);
-    p.onScreenDisplay.setTitle({ translate: "rw.rift_won" }, { fadeInDuration: 5, stayDuration: 50, fadeOutDuration: 15 });
+    for (const f of hooks.rift) quiet(() => f(p)); p.onScreenDisplay.setTitle({ translate: "rw.rift_won" }, { fadeInDuration: 5, stayDuration: 50, fadeOutDuration: 15 });
     const r = pick(REALMS); for (const [i, n] of [["rw:essence_star", irnd(3, 5)], [`rw:sigil_${r}`, 1], ["minecraft:diamond", irnd(2, 4)], ["rw:essence_" + pick(REALMS), 3]]) dim.spawnItem(new ItemStack(i, n), a);
     if (Math.random() < 0.3) dim.spawnItem(new ItemStack("rw:wild_heart", 1), a);
   }, 10);

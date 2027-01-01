@@ -175,9 +175,126 @@ def focus(m, b, r):
     for x, z in ((3.6, 0), (-3.6, 0), (0, 3.6), (0, -3.6)): m.b("halo", x, 14.6, z, 1, 1, 1, pale)
 
 
+# ======== the second armoury
+@arm
+def moonveil(m, b, r):
+    """a long curved edge, drawn the way the moon is"""
+    steel = Mat("metal", "star", lift=.06); edge = lit("star", "white"); night = Mat("metal", "void", lift=.2); silk = Mat("cloth", "violet", lift=.1)
+    for i, (x, y, h) in enumerate(((0, 1.4, 8), (.3, 9, 6), (.9, 14.6, 5), (1.7, 19, 4), (2.7, 22.4, 3))): b(x, y, 0, 2.4 if i < 4 else 1.6, h, 1, steel); b(x + 1.4, y + .3, 0, .6, h - .3, .6, edge); b(x - 1, y, 0, .8, h, 1.3, night) # bends a little more with every piece
+    b(0, .6, 0, 5, 1.2, 4, GOLD); b(0, .4, 0, 3.4, 1.6, 5, night); b(0, -7.4, 0, 1.6, 8, 1.8, silk)
+    for y in (-6.4, -4.2, -2): b(0, y, 0, 2, 1, 1.4, Mat("cloth", "star", lift=.05))
+    b(0, -8.4, 0, 2.2, 1.2, 2.2, GOLD); m.bone("moon", "w", (-3, 4, 0)); m.b("moon", -3, 3, 0, 1.4, 2, 1, edge); m.b("moon", -2.4, 2.4, 0, 1, 1, 1, edge); m.b("moon", -2.4, 4.6, 0, 1, 1, 1, edge)
+
+
+@arm
+def tidebreaker(m, b, r):
+    """a wave that was talked into standing still"""
+    sea = Mat("crystal", "cyan", lift=.06); foam = Mat("fur", "snow", lift=.2); shell = Mat("metal", "teal", lift=.12); pearl = lit("ice", "cyan")
+    b(0, 3, 0, 4, 9, 1.6, sea); b(.8, 12, 0, 4.4, 5, 1.6, sea); b(2, 17, 0, 4, 3, 1.6, sea); b(3.4, 20, 0, 3, 2.4, 1.6, sea); b(5, 20.6, 0, 1.6, 1.6, 1.4, foam)
+    for x, y, h in ((-2.4, 4, 5), (-1.9, 10, 5), (-.8, 15.4, 3.4), (.6, 19, 2.6)): b(x, y, 0, 1, h, 2, foam)
+    b(.2, 4, 0, 1, 12, 2.2, pearl); b(0, .8, 0, 6.4, 2.2, 3, shell)
+    for s in (-1, 1): b(s * 3.8, 1.6, 0, 1.8, 3, 2.2, shell); b(s * 4.6, 4.2, 0, 1.2, 1.4, 1.6, GOLD)
+    b(0, 1.2, 0, 2, 2, 4, pearl); b(0, -5.4, 0, 1.8, 6.4, 1.8, Mat("cloth", "deep", lift=.16)); b(0, -7, 0, 2.6, 2, 2.6, shell)
+
+
+@arm
+def galesabre(m, b, r):
+    """more air than iron"""
+    pale = Mat("metal", "ice", lift=.24); jade = Mat("metal", "beetle", lift=.14); wind = lit("green", "green"); plume = Mat("fur", "fur_white", lift=.1)
+    b(0, 2, 0, 2.6, 8, 1, pale); b(.8, 11, 0, 2.6, 6, 1, pale); b(2, 18, 0, 2.2, 5, 1, pale); b(3, 23.6, 0, 1.4, 2.4, .9, pale) # the gaps are on purpose
+    for x, y in ((.3, 10), (1.3, 17), (2.5, 23)): b(x, y, 0, 1.2, 1, .8, wind)
+    b(-1.6, 3, 0, .8, 6, 1.3, jade); b(-.8, 12, 0, .8, 4, 1.3, jade); b(0, .6, 0, 3.4, 1.8, 2.6, jade); b(2.8, -1, 0, 1.4, 3.6, 1.8, jade); b(2.4, -4.4, 0, 1.2, 3.6, 1.6, jade); b(1, -6.4, 0, 2.6, 1.2, 2, jade)
+    b(0, -5.4, 0, 1.6, 6.4, 1.6, LEATHER); m.bone("plume", "w", (0, -6.6, 0)); m.b("plume", 0, -10, 0, 1.4, 3.6, .8, plume); m.b("plume", .8, -12, 0, 1, 3, .6, plume)
+
+
+@arm
+def sunforged(m, b, r):
+    """noon, hammered flat"""
+    gold = Mat("metal", "gold", lift=.1); sun = lit("lava", "gold"); brass = Mat("metal", "sand", lift=.1); red = Mat("cloth", "sunred", lift=.1)
+    b(0, 3.6, 0, 7, 13, 1.6, brass); b(0, 16.6, 0, 8.6, 5, 1.6, brass); b(0, 21.6, 0, 5.6, 3, 1.6, brass); b(0, 24.6, 0, 2.6, 2.4, 1.6, brass); b(0, 3.6, 0, 3.6, 19, 2.4, gold); b(0, 5, 0, 1.4, 12, 3, sun); b(0, 18, 0, 3, 3, 3.2, sun)
+    for x, y in ((-5, 17.4), (5, 17.4), (-4.4, 21.4), (4.4, 21.4)): b(x, y, 0, 1.6, 2, 1.2, gold)
+    b(0, .8, 0, 12, 2.6, 3, gold)
+    for s in (-1, 1): b(s * 6.6, 2, 0, 2, 4, 2.4, gold); b(s * 7.8, 5, 0, 1.2, 2, 1.4, sun); b(s * 3.6, 3, 0, 1.6, 1.4, 2, sun)
+    b(0, -7.4, 0, 2, 8.4, 2, red); b(0, -5, 0, 2.5, 1, 2.5, gold); b(0, -2, 0, 2.5, 1, 2.5, gold); b(0, -9.6, 0, 3, 2.4, 3, gold); b(0, -9, 0, 1.4, 1.4, 3.6, sun)
+
+
+@arm
+def duskfang(m, b, r):
+    """only the Guild knows who made it"""
+    ink = Mat("metal", "void", lift=.14); blood = lit("red", "red"); bone = Mat("bone", "bone", lift=.04); cloth = Mat("cloth", "red", lift=.02)
+    b(0, 2, 0, 3.6, 7, 1.6, ink); b(.9, 9, 0, 3.4, 6, 1.6, ink); b(0, 15, 0, 3, 5, 1.6, ink); b(.9, 20, 0, 2, 4, 1.4, ink); b(1.5, 23.8, 0, 1, 2, 1, blood) # a blade that changes its mind
+    for x, y, h in ((.2, 3, 6), (1.1, 9.4, 5), (.2, 15, 4.4)): b(x, y, 0, .9, h, 2.2, blood)
+    for x, y in ((2.6, 7), (-1.8, 13), (2.2, 18.6)): b(x, y, 0, 1.4, 1.8, 1, bone)
+    b(0, .2, 0, 4, 2, 3, bone); b(-3, 1, 0, 2.4, 1.4, 2, bone); b(-4.4, 2, 0, 1.2, 3.6, 1.4, bone); b(3, -.6, 0, 2.4, 1.4, 2, bone); b(4.4, -3, 0, 1.2, 3.4, 1.4, bone); b(0, .6, 0, 1.4, 1.4, 3.8, blood)
+    b(0, -5.6, 0, 1.7, 6, 1.7, cloth); b(0, -7.4, 0, 2.2, 2, 2.2, bone)
+
+
+@arm
+def oathkeeper(m, b, r):
+    """a promise with a handle"""
+    white = Mat("metal", "snow", lift=.1); blue = Mat("metal", "deep", lift=.22); holy = lit("gold", "gold"); wing = Mat("fur", "fur_white", lift=.14)
+    b(0, 4, 0, 4.6, 15, 1.4, white); b(0, 19, 0, 3.2, 3, 1.4, white); b(0, 22, 0, 1.6, 2.4, 1.2, white); b(0, 4, 0, 1.6, 13, 2.2, blue); b(0, 6, 0, .8, 9, 2.8, holy)
+    b(0, 1, 0, 4, 3, 3.2, GOLD); b(0, 1.6, 0, 1.8, 1.8, 4, holy)
+    for s in (-1, 1): b(s * 3.4, 2, 0, 3, 2, 2, wing); b(s * 5.4, 2.8, 0, 2.2, 3, 1.6, wing); b(s * 7, 4.2, 0, 1.6, 3.2, 1.2, wing); b(s * 8.2, 6, 0, 1, 2.6, 1, wing)
+    b(0, -6, 0, 1.8, 7.2, 1.8, blue); b(0, -4, 0, 2.2, .8, 2.2, GOLD); b(0, -1.8, 0, 2.2, .8, 2.2, GOLD); b(0, -8, 0, 2.6, 2.2, 2.6, GOLD); m.bone("halo", "w", (0, 12, 0))
+    for i in range(4): a = i * 90; m.b("halo", 4.4 * math.cos(math.radians(a)), 11.4, 4.4 * math.sin(math.radians(a)), 1.2, 1.2, 1.2, holy)
+
+
+@arm
+def cinder_tome(m, b, r):
+    """it reads itself, loudly"""
+    cover = Mat("hide", "ember", lift=-.1); page = Mat("cloth", "cream", lift=.1); fire = lit("lava", "lava")
+    b(0, -3, 0, 2, 6, 2, LEATHER); b(0, 2.6, 0, 3, 11, 2, cover); m.bone("left", "w", (-1, 8, 0)); m.bone("right", "w", (1, 8, 0))
+    for s, n in ((-1, "left"), (1, "right")): m.b(n, s * 4.6, 2.6, .8, 7, 11, 1, cover); m.b(n, s * 4.4, 3.4, -.4, 6, 9.4, 1.8, page); m.b(n, s * 4.4, 6, -1.4, 3.4, .8, .4, fire); m.b(n, s * 4.4, 8, -1.4, 2.4, .8, .4, fire); m.b(n, s * 4.4, 10, -1.4, 3.4, .8, .4, fire); m.b(n, s * 7.8, 3, .8, 1.2, 1.6, 1.6, GOLD); m.b(n, s * 7.8, 11.6, .8, 1.2, 1.6, 1.6, GOLD)
+    m.bone("flame", "w", (0, 9, -2)); m.b("flame", 0, 8, -2.6, 2.2, 3.4, 2.2, fire); m.b("flame", .4, 11.4, -2.6, 1.2, 1.8, 1.2, lit("gold", "gold"))
+
+
+@arm
+def hailglass_orb(m, b, r):
+    """a whole winter, seen from outside"""
+    claw = Mat("metal", "slate", lift=.16); glass = Mat("crystal", "ice", "cyan", gi=.6, lift=.06); core = lit("ice", "white")
+    b(0, -3, 0, 2, 6, 2, claw); b(0, 2.6, 0, 4.4, 1.6, 4.4, STEEL)
+    for x, z in ((-1, -1), (1, -1), (-1, 1), (1, 1)): b(x * 2.7, 3.6, z * 2.7, 1.3, 4, 1.3, claw); b(x * 2.3, 7.4, z * 2.3, 1.1, 1.6, 1.1, STEEL)
+    m.bone("orb", "w", (0, 8.4, 0)); m.b("orb", 0, 5.4, 0, 5, 6, 5, glass); m.b("orb", 0, 6.4, 0, 6, 4, 4, glass); m.b("orb", 0, 6.4, 0, 4, 4, 6, glass); m.b("orb", 0, 7.2, 0, 2.4, 2.4, 6.6, core); m.bone("flakes", "w", (0, 8.4, 0))
+    for i in range(6): a = math.radians(i * 60); m.b("flakes", 5.6 * math.cos(a), 7.6 + (i % 2) * 2, 5.6 * math.sin(a), 1, 1, 1, core)
+
+
+@arm
+def stormcaller(m, b, r):
+    """point it at someone else"""
+    brass = Mat("metal", "gold", lift=.04); dark = Mat("metal", "deep", lift=.16); bolt = lit("star", "blue")
+    b(0, -12, 0, 1.8, 26, 1.8, dark); b(0, -13.4, 0, 2.6, 2, 2.6, brass); b(0, -4, 0, 2.3, 7, 2.3, LEATHER)
+    for y in (6, 9, 12): b(0, y, 0, 3.6, 1.2, 3.6, brass); b(0, y + 1.2, 0, 2.4, 1.4, 2.4, bolt)
+    for s in (-1, 1): b(s * 2.6, 14, 0, 2, 2, 2, brass); b(s * 3.6, 15.6, 0, 1.6, 5, 1.6, brass); b(s * 3.2, 20.4, 0, 1.2, 1.6, 1.2, bolt)
+    m.bone("arc", "w", (0, 18, 0)); m.b("arc", -.9, 15.4, 0, 1, 2.4, 1, bolt); m.b("arc", .5, 17.4, 0, 1.8, 1, 1, bolt); m.b("arc", .7, 18.2, 0, 1, 2.6, 1, bolt); m.b("arc", -.3, 20.4, 0, 1.8, 1, 1, bolt); m.b("arc", -.6, 21.2, 0, 1, 2, 1, bolt)
+
+
+@arm
+def wildroot_staff(m, b, r):
+    """still growing, mind your fingers"""
+    wood = Mat("bark", "bark", lift=.1); leaf = Mat("leaf", "leaf", lift=.18); moss = Mat("leaf", "moss", lift=.12); seed = lit("green", "lime")
+    b(0, -12, 0, 2, 14, 2, wood); b(.5, 1, 0, 2, 8, 2, wood); b(0, 8, 0, 2, 6, 2, wood); b(.9, 4, 0, 1.2, 2.4, 2.6, moss); b(-.8, -9, 0, 1.2, 3, 2.6, moss); b(0, -4, 0, 2.5, 5, 2.5, LEATHER)
+    for s in (-1, 1): b(s * 2, 13, 0, 3, 1.8, 2, wood); b(s * 3.8, 14, 0, 1.8, 5, 1.8, wood); b(s * 3, 18.6, 0, 1.8, 2.6, 1.6, wood); b(s * 1.6, 21, 0, 2, 1.4, 1.6, wood); b(s * 5, 16, 0, 1.6, 2.4, 2.4, leaf); b(s * 4.4, 20, 0, 2, 1.8, 2.2, leaf)
+    b(0, 22, 0, 2.6, 2, 2.4, leaf); m.bone("seed", "w", (0, 17, 0)); m.b("seed", 0, 15.4, 0, 2.8, 3.2, 2.8, seed)
+
+
+@arm
+def nullstar(m, b, r):
+    """the Guild's oldest secret: what is left when a star stops"""
+    black = Mat("metal", "void", lift=.1); rim = lit("violet", "violet"); gold = GOLD; hole = Mat("metal", "void", lift=-.2)
+    b(0, -12, 0, 1.8, 25, 1.8, black); b(0, -13.6, 0, 2.8, 2.2, 2.8, gold); b(0, -4, 0, 2.3, 7, 2.3, Mat("cloth", "purple", lift=.06)); b(0, 7, 0, 2.8, 1.4, 2.8, gold); b(0, 12, 0, 4, 1.8, 3, gold)
+    for s in (-1, 1): b(s * 2.8, 13, 0, 1.8, 2, 2, gold); b(s * 4.2, 14.4, 0, 1.6, 7, 1.8, gold); b(s * 3, 21, 0, 1.8, 1.6, 1.8, gold); b(s * 5.2, 16.6, 0, 1, 2.4, 1.2, rim)
+    m.bone("star", "w", (0, 18, 0)); m.b("star", 0, 16.2, 0, 3.6, 3.6, 3.6, hole); m.bone("ring", "w", (0, 18, 0))
+    for i in range(8): a = math.radians(i * 45); m.b("ring", 3.1 * math.cos(a), 17.6, 3.1 * math.sin(a), 1.3, .8, 1.3, rim)
+
+
 # what moves by itself: v.e is the skill's afterglow (1 when it goes off, then down to 0), v.a a turn that runs faster with it
 SW = lambda hz, amp, ph=0: f"math.sin(q.life_time * {hz * 360:g} + {ph}) * {amp}"
-PARTS = dict(focus=dict(spark=dict(position=[0, SW(.5, .5), 0], rotation=[0, "v.a", 0]), halo=dict(rotation=[0, "-v.a * 0.7", SW(.3, 12)])), geode_staff=dict(motes=dict(rotation=[0, "v.a", 0], position=[0, SW(.4, .7), 0], scale=["1 + v.e * 0.6"] * 3)), grovebreaker=dict(sprout0=dict(rotation=[SW(.5, 8), 0, SW(.37, 10, 40) + " + v.e * 30"]), sprout1=dict(rotation=[SW(.45, 8, 90), 0, SW(.41, 10) + " - v.e * 30"])),
+PARTS = dict(moonveil=dict(moon=dict(position=[SW(.25, .5), SW(.4, .6), 0], rotation=[0, 0, SW(.3, 14)])), galesabre=dict(plume=dict(rotation=[SW(.9, 14), 0, SW(.6, 18, 50) + " - v.e * 40"])), oathkeeper=dict(halo=dict(rotation=[0, "v.a", 0], position=[0, SW(.35, 1), 0])),
+             cinder_tome=dict(left=dict(rotation=[0, SW(.3, 5) + " - 16 + v.e * 14", 0]), right=dict(rotation=[0, SW(.3, -5) + " + 16 - v.e * 14", 0]), flame=dict(position=[0, SW(.7, .5), 0], scale=["1 + " + SW(1.3, .12) + " + v.e * 0.8"] * 3)),
+             hailglass_orb=dict(orb=dict(rotation=[0, "v.a", 0], position=[0, SW(.35, .4) + " + v.e * 3", 0]), flakes=dict(rotation=[SW(.2, 12), "-v.a", 0], scale=["1 + v.e * 0.5"] * 3)), stormcaller=dict(arc=dict(rotation=[0, "math.floor(q.life_time * 9) * 77", 0], scale=["1 + v.e * 0.5"] * 3)),
+             wildroot_staff=dict(seed=dict(rotation=[0, "v.a", 0], position=[0, SW(.4, .5), 0], scale=["1 + " + SW(.5, .08) + " + v.e * 0.5"] * 3)), nullstar=dict(star=dict(rotation=["v.a", "v.a * 0.7", 0], scale=["1 - v.e * 0.4"] * 3), ring=dict(rotation=[SW(.2, 24), "v.a", SW(.27, 20)], scale=["1 + v.e * 0.9"] * 3)),
+             focus=dict(spark=dict(position=[0, SW(.5, .5), 0], rotation=[0, "v.a", 0]), halo=dict(rotation=[0, "-v.a * 0.7", SW(.3, 12)])), geode_staff=dict(motes=dict(rotation=[0, "v.a", 0], position=[0, SW(.4, .7), 0], scale=["1 + v.e * 0.6"] * 3)), grovebreaker=dict(sprout0=dict(rotation=[SW(.5, 8), 0, SW(.37, 10, 40) + " + v.e * 30"]), sprout1=dict(rotation=[SW(.45, 8, 90), 0, SW(.41, 10) + " - v.e * 30"])),
              sun_disc=dict(ring=dict(rotation=[0, 0, "v.a"])), crown_reaper=dict(crown=dict(rotation=[0, "v.a", 0], position=[0, SW(.35, .6) + " + v.e * 2.5", 0])),
              dragonmaw_cannon=dict(top=dict(rotation=[0, 0, "-(" + SW(.3, 2) + " + 2) - v.e * 26"]), low=dict(rotation=[0, 0, "(" + SW(.3, 2) + " + 2) + v.e * 18"])),
              rift_dagger=dict(tip=dict(position=[SW(.7, .4), SW(.45, .6, 60) + " + v.e * 6", SW(.6, .4, 130)], rotation=[0, "v.a", 0]), chip=dict(position=[SW(.5, .5, 200) + " - v.e * 3", SW(.6, .7), 0], rotation=["v.a", "v.a * 0.6", 0])))
@@ -191,7 +308,9 @@ def seen(grip, up, edge, size):
     hand = np.array([8.5, 12, 12.]) + moves.ARM @ np.array([-1, -7, 1.])
     return [round(float(x), 2) for x in moves.ARM.T @ (np.array(grip, float) - hand)], [round(x, 1) for x in moves.euler(moves.ARM.T @ np.stack([e, u, np.cross(e, u)], 1))], size
 BLADE = seen((14, 13, 19), (-.3, .84, .46), (-.35, -.4, .85), .8); HEAVY = seen((14, 9, 20), (-.24, .86, .46), (-.8, -.1, .55), .7); POLE = seen((13, 12, 20), (-.3, .84, .46), (-.5, -.3, .8), .72)
-HOLD = dict(focus=(([0, -1.5, -1], [66, 0, 90], .9), seen((13.5, 13.5, 19), (-.28, .86, .44), (-.6, -.2, .75), .85)), grovebreaker=(([0, -1.5, -1], [66, 0, 90], .9), HEAVY), avalanche_maul=(([0, -1.5, -1], [66, 0, 90], .9), HEAVY), cinder_cleaver=(([0, -1.5, -1], [70, 0, 90], .95), seen((14, 12, 19), (-.26, .86, .46), (-.3, -.4, .86), .78)),
+HOLD = dict(stormcaller=(([0, -1.5, -1], [64, 0, 90], .95), POLE), wildroot_staff=(([0, -1.5, -1], [64, 0, 90], .95), POLE), nullstar=(([0, -1.5, -1], [64, 0, 90], .95), POLE),
+            cinder_tome=(([0, -2, -1], [50, 90, 0], .7), seen((11.5, 14, 19), (-.12, .96, .2), (.97, .1, -.1), .8)), hailglass_orb=(([0, -2, -1], [56, 0, 90], .85), seen((12.5, 14, 19), (-.15, .95, .25), (-.9, -.1, .3), .9)),
+            focus=(([0, -1.5, -1], [66, 0, 90], .9), seen((13.5, 13.5, 19), (-.28, .86, .44), (-.6, -.2, .75), .85)), grovebreaker=(([0, -1.5, -1], [66, 0, 90], .9), HEAVY), avalanche_maul=(([0, -1.5, -1], [66, 0, 90], .9), HEAVY), cinder_cleaver=(([0, -1.5, -1], [70, 0, 90], .95), seen((14, 12, 19), (-.26, .86, .46), (-.3, -.4, .86), .78)),
             scorpion_glaive=(([0, -1.5, -1], [80, 0, 90], 1), POLE), crown_reaper=(([0, -1.5, -1], [62, 0, 90], .95), seen((13, 10, 21), (-.1, .9, .42), (-.55, -.2, .8), .68)), geode_staff=(([0, -1.5, -1], [64, 0, 90], .95), POLE),
             sun_disc=(([0, -1.5, -1], [74, 0, 90], .9), seen((14, 14, 20), (-.3, .9, .3), (-.75, 0, .6), .8)), dragonmaw_cannon=(([0, 0, -1], [100, 0, 90], .8), seen((15, 17, 22), (-.12, .1, 1), (0, -1, 0), .8)),
             rift_dagger=(([0, -1.5, -1], [72, 0, 90], .9), seen((13.5, 14, 18), (-.3, .8, .5), (-.35, -.4, .85), .9)), frostfang_blades=(([0, -1.5, -1], [72, 0, 90], .95), seen((14, 13, 19), (-.3, .84, .46), (-.75, -.3, .6), .8)))
@@ -221,21 +340,25 @@ def write(only=None):
 def attachable(k): return {"format_version": "1.10.0", "minecraft:attachable": {"description": {"identifier": f"rw:{k}", "materials": {"default": "entity_emissive_alpha", "enchanted": "entity_alphatest_glint"}, "textures": {"default": f"textures/entity/rw_arm/{k}", "plain": f"textures/entity/rw_arm/{k}_plain", "enchanted": "textures/misc/enchanted_item_glint"},
     "geometry": {"default": f"geometry.rw.arm_{k}"}, "animations": {"hold": f"animation.rw.arm.{k}"}, "scripts": {"pre_animation": ["v.e = q.cooldown_time('slot.weapon.mainhand') > 0 ? math.pow(math.clamp(q.cooldown_time_remaining('slot.weapon.mainhand') / q.cooldown_time('slot.weapon.mainhand'), 0, 1), 2) : 0;", "v.a = math.mod((v.a ?? 0) + q.delta_time * (40 + 900 * v.e), 360);"], "animate": ["hold"]}, "render_controllers": ["controller.render.rw_arm"]}}}
 RENDER = {"format_version": "1.8.0", "render_controllers": {"controller.render.rw_arm": {"geometry": "Geometry.default", "materials": [{"*": "variable.is_enchanted ? Material.enchanted : Material.default"}], "textures": ["variable.is_enchanted ? Texture.plain : Texture.default", "Texture.enchanted"]}}}
-def icons(out):
+def icons(out, which=None, folder="rw_arm"):
     """pictures for the inventory, taken from the models"""
     import json, math, os, subprocess, bedrock as B
     from PIL import Image
     os.makedirs("/tmp/armic", exist_ok=True)
-    def shot(k, mid, size):
-        subprocess.run(["bash", "/tmp/bp2.sh", "/tmp/armic", "64", f"armicon:{24 - mid:.2f}:{size:.3f}:14", k], env={**os.environ, "RPX": "/tmp/armrp"}, stdout=subprocess.DEVNULL); return Image.open(f"/tmp/armic/{k}.png")
+    def shot(k, mid, size, turn):
+        subprocess.run(["bash", "/tmp/bp2.sh", "/tmp/armic", "64", f"armicon:{24 - mid:.2f}:{size:.3f}:{turn}", k], env={**os.environ, "RPX": "/tmp/armrp"}, stdout=subprocess.DEVNULL); return Image.open(f"/tmp/armic/{k}.png")
     os.makedirs("/tmp/armrp/models/entity", exist_ok=True); os.makedirs("/tmp/armrp/textures/entity", exist_ok=True)
-    for a, b in (("models/entity/rw", "models/entity/rw_arm"), ("textures/entity/rw", "textures/entity/rw_arm")):
+    for a, b in (("models/entity/rw", f"models/entity/{folder}"), ("textures/entity/rw", f"textures/entity/{folder}")):
         if os.path.islink(f"/tmp/armrp/{a}"): os.unlink(f"/tmp/armrp/{a}")
         os.symlink(f"{os.path.abspath(B.RP)}/{b}", f"/tmp/armrp/{a}")
-    for k in ARMS:
-        ys = [y for b in json.load(open(f"{B.RP}/models/entity/rw_arm/{k}.geo.json"))["minecraft:geometry"][0]["bones"] for c in b.get("cubes", []) for y in (c["origin"][1], c["origin"][1] + c["size"][1])]; mid = (min(ys) + max(ys)) / 2; size = (max(ys) - min(ys)) / 9
-        for _ in range(3): bb = shot(k, mid, size).getbbox(); size *= max(bb[2] - bb[0], bb[3] - bb[1]) / 58
-        im = shot(k, mid, size); bb = im.getbbox(); c = im.crop(bb); o = Image.new("RGBA", (64, 64)); o.paste(c, ((64 - c.width) // 2, (64 - c.height) // 2)); o.save(f"{out}/{k}.png", optimize=True)
+    for k in which or ARMS:
+        turn = 14 if which is None else which[k][0]; ys = [y for b in json.load(open(f"{B.RP}/models/entity/{folder}/{k}.geo.json"))["minecraft:geometry"][0]["bones"] for c in b.get("cubes", []) for y in (c["origin"][1], c["origin"][1] + c["size"][1])]; mid = (min(ys) + max(ys)) / 2; size = (max(ys) - min(ys)) / 9
+        if which: # armour stands upright, a weapon lies across its square
+            g = json.load(open(f"{B.RP}/models/entity/{folder}/{k}.geo.json")); g["minecraft:geometry"][0]["bones"][0].update(pivot=[0, mid, 0], rotation=[0, 0, which[k][1]]); os.makedirs("/tmp/armrp/models/entity/up", exist_ok=True); json.dump(g, open(f"/tmp/armrp/models/entity/up/{k}.geo.json", "w"))
+            if os.path.islink("/tmp/armrp/models/entity/rw"): os.unlink("/tmp/armrp/models/entity/rw")
+            os.symlink("/tmp/armrp/models/entity/up", "/tmp/armrp/models/entity/rw")
+        for _ in range(5 if which else 3): bb = shot(k, mid, size, turn).getbbox(); size *= max(bb[2] - bb[0], bb[3] - bb[1]) / 58
+        im = shot(k, mid, size, turn); bb = im.getbbox(); c = im.crop(bb); z = 58 / max(c.size); c = c.resize((round(c.width * z), round(c.height * z)), Image.LANCZOS) if which and z > 1.1 else c; o = Image.new("RGBA", (64, 64)); o.paste(c, ((64 - c.width) // 2, (64 - c.height) // 2)); o.save(f"{out}/{k}.png", optimize=True)
 
 if __name__ == "__main__":
     write()

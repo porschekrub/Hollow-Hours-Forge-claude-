@@ -1,4 +1,28 @@
-# Runewilds 1.5.0 (Minecraft Bedrock)
+# Runewilds 1.6.0 (Minecraft Bedrock)
+
+**ใหม่ใน 1.6.0: กิลด์ ดาบใหม่ อาวุธเวท และชุดเกราะ**
+- **กิลด์** ได้ตรา Guild Badge ตอนเข้าเกม ใช้แล้วเปิดบอร์ดภารกิจที่เปลี่ยนทุกวัน รับได้ทีละ 3 อัน ทำเสร็จได้แต้มกิลด์กับเลื่อนยศ 6 ขั้น แต้มเอาไปแลกของในร้านกิลด์ที่หาทางอื่นไม่ได้เลย
+- **ดาบใหม่ 6 เล่ม** Moonveil, Tidebreaker, Galesabre, Sunforged และสองเล่มที่มีแค่ในร้านกิลด์ Duskfang กับ Oathkeeper
+- **อาวุธเวทใหม่ 5 ชิ้น** Cinder Tome, Hailglass Orb, Stormcaller, Wildroot Staff และ Nullstar ที่มีแค่ในร้านกิลด์
+- **ชุดเกราะใหม่ 6 ชุด** โมเดลมีเขา ปีก ผ้าคลุมที่ขยับจริง ใส่ครบ 4 ชิ้นมีพลังของชุด ชุด Guildmaster มีแค่ในร้านกิลด์
+- **เอา Wayfinder ออก** อันที่ถืออยู่จะกลายเป็นเข็มทิศธรรมดา
+- **สถานที่พิเศษ เกาะ และวิหารบอสเกิดน้อยลงและหายากขึ้น** ที่โผล่ไปแล้วอยู่เหมือนเดิม ถ้าหาวิหารไม่เจอคราฟต์แท่นบูชาเองได้
+- **ของในกล่อง** ส่วนใหญ่เป็นของธรรมดาแบบในพีระมิด ของเสกบอส 20% อาวุธหรือเกราะรวมกัน 10% แอปเปิลทอง 20% แอปเปิลทองเอนชานต์ 3% โทเทม 3% ของจากกิลด์ไม่มีในกล่อง
+
+เวอร์ชันนี้เช็คแค่ว่าโหลดได้ ยังไม่ได้ลองในเกมจริง ติดตั้งทับของเดิมได้เลย ต้องใช้ Minecraft รุ่นล่าสุด
+
+**New in 1.6.0: the Guild, swords, magic weapons and armour**
+- **The Guild.** Everyone gets a Guild Badge. Its board has new quests every day; carry three at a time. They pay guild marks and raise you through six ranks. The store sells things you can get in no other way.
+- **Six swords**: Moonveil, Tidebreaker, Galesabre, Sunforged, and Duskfang and Oathkeeper from the Guild store.
+- **Five magic weapons**: Cinder Tome, Hailglass Orb, Stormcaller, Wildroot Staff, and Nullstar from the Guild store.
+- **Six armour sets** with horns, wings and capes that move. All four pieces together have a power of their own. Guildmaster armour comes only from the Guild store.
+- **The Wayfinder is gone.** One you still carry turns into an ordinary compass.
+- **Special places, islands and boss sanctums are rarer.** Places your world already has stay where they are. You can craft a Rune Altar if you can't find a sanctum.
+- **Chests** hold mostly everyday things, like a desert pyramid: 20% for something that calls a boss, 10% for a weapon or a piece of armour, 20% for a golden apple, 3% for an enchanted one and 3% for a totem. What the Guild sells is never in a chest.
+
+This version was only checked to load. It installs over the older versions and needs an up-to-date Minecraft.
+
+---
 
 **ใหม่ใน 1.5.0: อาวุธเป็น 3 มิติ และทุกอย่างมีท่าทาง**
 - **อาวุธทั้ง 12 ชิ้นกับคทา Focus ปั้นใหม่เป็นโมเดลทรงกล่องหนาจริง** ไอคอนในช่องเก็บของก็ถ่ายจากโมเดลใหม่ บางชิ้นมีส่วนที่ขยับเอง เช่น มงกุฎบนเคียวที่หมุน ปากมังกรที่อ้าตอนยิง

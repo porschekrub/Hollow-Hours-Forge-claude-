@@ -6,7 +6,7 @@ import { V, rnd, irnd, pick, clamp, wrap, ok, quiet, later, fx, sfx, shake, near
 
 export const mobs = new Map();
 export const bolts = new Map();
-export const hooks = { death: [], boss: [], lie: [], born: [] };
+export const hooks = { death: [], boss: [], lie: [], born: [], rift: [], dodge: [] };
 let MOVES = {};
 /** the pets that are out right now: entity id -> their body in this loop */
 export const pets = new Map();

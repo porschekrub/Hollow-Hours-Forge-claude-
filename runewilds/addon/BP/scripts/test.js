@@ -12,8 +12,11 @@ import { site, nearestSite, sanctum, shrine, nearest, build, forget, callBoss, r
 import { REALMS, BOSS_OF, book } from "./loot.js";
 import { call, steer, ridden } from "./mounts.js";
 import { ride, breath } from "./ride.js";
-import { wayfind, eatHeart, openJournal } from "./journal.js";
+import { eatHeart, openJournal } from "./journal.js";
 import { growth, gain, raise, unlearn, body, TOP } from "./growth.js";
+import { guild, quest, board, claim, buy, tally, rank, STORE, RANKS } from "./guild.js";
+import { SETS, worn } from "./armory.js";
+import { treasure } from "./loot.js";
 import { ELEMENTS, SPELLS, spellsOf, known, cast, mana, element, attune } from "./magic.js";
 
 const say = (good, name, more = "") => (good ? console.warn : console.error)(`[test] ${good ? "PASS" : "FAIL"} ${name} ${more}`);
@@ -68,6 +71,22 @@ const T = {
       for (const x of dim.getEntities({ families: ["rw"] })) { mobs.delete(x.id); x.remove(); }
     }
     say(!out.some((x) => x.startsWith("!")), "hunt", out.join(" "));
+  },
+  async guild(p, dim) {
+    const bad = [], out = [], base = { ...p.location }, c = p.getComponent("minecraft:inventory").container; alone(dim); c.clearAll();
+    for (const id of Object.keys(STORE)) { try { new ItemStack("rw:" + id, 1); } catch (e) { bad.push("no item " + id); } }
+    for (const s of SETS) for (const k of ["helmet", "chestplate", "leggings", "boots"]) { try { new ItemStack(`rw:${s}_${k}`, 1); } catch (e) { bad.push(`no item ${s} ${k}`); } }
+    for (let i = 0; i < 300; i++) for (const [id, n] of treasure([...REALMS, "star"][i % 6], i % 2)) { if (/guildmaster|duskfang|oathkeeper|nullstar|wayfinder/.test(id)) bad.push("chest gives " + id); try { new ItemStack(id, n); } catch (e) { bad.push(`chest ${id} ${n}`); } }
+    p.setDynamicProperty("rw:guild", undefined); const g = guild(p); Object.assign(g, { s: 0, m: 0, d: -1, b: [], a: [], n: 0, x: {} });
+    for (let r = 0; r < RANKS.length; r++) for (const k of ["hunt", "cull", "gather", "dodge", "elite", "rift", "boss"]) for (let i = 0; i < 9; i++) { const q = quest(r, k); if (!(q.n > 0) || !(q.m > 0) || (q.t === undefined)) bad.push(`quest ${r} ${k} ${JSON.stringify(q)}`); }
+    const b = board(p); out.push("board " + b.map((q) => q.k + ":" + q.t + "x" + q.n).join(" ")); if (b.length < 5) bad.push("board " + b.length);
+    const q = { k: "hunt", t: "thornling", n: 2, h: 0, m: 32 }; g.a.push(q); if (claim(p, q)) bad.push("paid early");
+    for (let i = 0; i < 2; i++) { const e = dim.spawnEntity("rw:thornling", V.add(base, { x: 2, y: 0.2, z: 1 })); adopt(e); await wait(6); strike(p, e, 500); await wait(14); }
+    if (q.h !== 2) bad.push("hunt counted " + q.h); if (!claim(p, q)) bad.push("not paid"); if (g.m !== 32 || rank(g) !== 1) bad.push(`marks ${g.m} rank ${rank(g)}`);
+    const e = { k: "gather", t: "frost", n: 5, h: 0, m: 6 }; g.a.push(e); if (claim(p, e)) bad.push("gather free"); c.addItem(new ItemStack("rw:essence_frost", 7)); if (!claim(p, e)) bad.push("gather not taken"); let left = 0; for (let i = 0; i < c.size; i++) if (c.getItem(i)?.typeId === "rw:essence_frost") left += c.getItem(i).amount; if (left !== 2) bad.push("left " + left);
+    if (buy(p, "nullstar") !== "rw.s.rank") bad.push("rank ignored"); if (buy(p, "guild_tonic")) bad.push("no tonic"); g.m = 500; g.s = 700; if (buy(p, "nullstar")) bad.push("no nullstar"); if (g.m !== 320) bad.push("cost " + g.m); if ((JSON.parse(p.getDynamicProperty("rw:guild") ?? "{}").m) !== 320) bad.push("not saved");
+    const eq = p.getComponent("minecraft:equippable"); for (const s of SETS) { for (const [k, sl] of [["helmet", "Head"], ["chestplate", "Chest"], ["leggings", "Legs"], ["boots", "Feet"]]) eq.setEquipment(sl, new ItemStack(`rw:${s}_${k}`, 1)); if (worn(p) !== s) bad.push("set " + s + " " + worn(p)); await wait(22); const z = dim.spawnEntity("minecraft:zombie", V.add(base, { x: 1, y: 0, z: 1 })); await wait(2); p.applyDamage(2, { cause: "entityAttack", damagingEntity: z }); await wait(6); if (ok(z)) z.remove(); } for (const sl of ["Head", "Chest", "Legs", "Feet"]) eq.setEquipment(sl, undefined);
+    say(!bad.length, "guild", out.join(" ") + " " + bad.slice(0, 20).join(", "));
   },
   async weapons(p, dim) {
     const base = { ...p.location }, out = [], bad = [];
@@ -161,9 +180,8 @@ const T = {
   },
   async items(p, dim) {
     const bad = [], c = p.getComponent("minecraft:inventory").container;
-    for (const id of ["journal", "wayfinder", "rift_horn", "wild_heart", "altar", "soul_orb", "bond_flute", "grave_bell", "storm_pearl", "stag_charm", "wyvern_whistle", "rift_key", "runeguard_helmet", "runeguard_chestplate", "runeguard_leggings", "runeguard_boots", ...Object.keys(WEAPONS), ...[...REALMS, "star"].flatMap((r) => ["essence_" + r, "sigil_" + r]), ...REALMS.map((r) => "heart_" + r)]) { try { new ItemStack("rw:" + id, 1); } catch (e) { bad.push(id + " " + e); } }
-    const has = Array.from({ length: c.size }, (_, i) => c.getItem(i)?.typeId); if (!has.includes("rw:journal") || !has.includes("rw:wayfinder")) bad.push("no starter gifts " + has.filter(Boolean));
-    for (const r of [...REALMS, "star"]) wayfind(p, r);
+    for (const id of ["journal", "guild_badge", "rift_horn", "wild_heart", "altar", "soul_orb", "bond_flute", "grave_bell", "storm_pearl", "stag_charm", "wyvern_whistle", "rift_key", "runeguard_helmet", "runeguard_chestplate", "runeguard_leggings", "runeguard_boots", ...Object.keys(WEAPONS), ...[...REALMS, "star"].flatMap((r) => ["essence_" + r, "sigil_" + r]), ...REALMS.map((r) => "heart_" + r)]) { try { new ItemStack("rw:" + id, 1); } catch (e) { bad.push(id + " " + e); } }
+    const has = Array.from({ length: c.size }, (_, i) => c.getItem(i)?.typeId); if (!has.includes("rw:journal")) bad.push("no starter gifts " + has.filter(Boolean));
     const h0 = p.getComponent("minecraft:health").effectiveMax; eatHeart(p); await wait(5); const h1 = p.getComponent("minecraft:health").effectiveMax; if (h1 <= h0) bad.push(`heart ${h0} ${h1}`);
     if (!dodge(p)) bad.push("no dodge"); await wait(20);
     openJournal(p).catch((e) => console.error("[test] FAIL journal " + e));

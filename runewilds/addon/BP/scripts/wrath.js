@@ -73,7 +73,7 @@ function press(m, n) {
   const a = pos(m); fx(m.dim, "burst", V.up(a, m.d.h * 0.7), "gold", 5); fx(m.dim, "ring", V.up(a, 0.2), "gold", 6); sfx(m.dim, "random.anvil_land", a, 1.2, 0.6); sfx(m.dim, "random.totem", a, 0.5, 1.5);
   for (const p of near(m.dim, a, 40)) bar(p, "rw.stagger");
 }
-onDodge.fn = (src) => { const m = mobs.get(quiet(() => src.id)); if (m?.d.boss && !m.pet) press(m, health(m).effectiveMax * 0.045); };
+onDodge.fn = (src, p) => { for (const f of hooks.dodge) quiet(() => f(p, src)); const m = mobs.get(quiet(() => src.id)); if (m?.d.boss && !m.pet) press(m, health(m).effectiveMax * 0.045); };
 
 /** every blow it takes */
 hooks.struck = (m, ev) => {

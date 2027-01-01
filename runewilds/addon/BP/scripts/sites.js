@@ -117,7 +117,7 @@ function* arena(c) {
   for (const z of [14, -14]) for (let x = -2; x <= 2; x++) for (let y = 3; y <= 5; y++) c.put(x, y, z > 0 ? 21 : -23, "iron_bars"); box(c, -2, 1, 13, 2, 5, 26, "air"); for (let y = 1; y <= 7; y++) c.put(0, y, -16, "ladder", { facing_direction: 3 }); box(c, 0, 1, -17, 0, 6, -17, "cut_sandstone"); c.put(0, 6, -16, "air");
   for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.52, x = Math.round(Math.cos(a) * 11.6), z = Math.round(Math.sin(a) * 11.6); c.put(x, 1, z, "chiseled_sandstone"); box(c, x, 2, z, x, 3, z, "sandstone_wall"); c.put(x, 4, z, "cut_sandstone"); c.put(x, 5, z, "campfire"); }
   for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) { const d = Math.max(Math.abs(x), Math.abs(z)); if (Math.abs(x) + Math.abs(z) > 4) continue; if (d < 2) c.put(x, 1, z, "smooth_sandstone"); else if (d === 2 && Math.abs(x) + Math.abs(z) < 4) stair(c, x, 1, z, "smooth_sandstone_stairs", inward(x, z)); } c.put(0, 1, 0, "gold_block"); c.put(0, 2, 0, "rw:altar");
-  c.chest(2, 7, -17, "sun", true, ["rw:rift_horn", 2]); c.chest(-17, 5, 0, "sun", false); yield;
+  c.chest(2, 7, -17, "sun", true); c.chest(-17, 5, 0, "sun", false); yield;
   for (let i = 0; i < 26; i++) { const a = c.h(i, 1, 9) * 6.28; if (rare(a) < 0.56) continue; const r = 23 + c.h(i, 2, 9) * 6, x = Math.round(Math.cos(a) * r), z = Math.round(Math.sin(a) * r), g = c.low(x, z); rock(c, x, g + 1, z, 1 + c.h(i, 3, 9) * 0.9, wall); } // what fell
   for (const [x, z, H] of [[27, 9, 9], [-26, 12, 8], [-28, -8, 10], [25, -14, 8]]) palm(c, x, c.low(x, z) + 1, z, H); path(c, [[0, 25], [2, 30], [0, 35]], 1.6, ["sandstone", "sand", "smooth_sandstone"]); for (const x of [-4, 4]) { box(c, x, 1, 25, x, 5, 25, "cut_sandstone"); c.put(x, 6, 25, "chiseled_sandstone"); c.put(x, 7, 25, "campfire"); }
   for (const [id, x, y, z, k] of [["tombjackal", 5, 1, 5, 1], ["hoarram", -6, 1, 4], ["dunescorpion", 0, 1, -8], ["needleback", 7, 1, -5], ["sandserpent", -7, 1, -5]]) { c.mob(id, x, y, z, k); yield; }
@@ -364,7 +364,7 @@ function* roost(c) {
   yield; for (const [x, z] of [[4, -3], [-4, -2]]) for (let k = 0; k < 4; k++) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (Math.abs(a) + Math.abs(b) < (k === 1 ? 3 : k === 3 ? 1 : 2)) c.put(x + a, Y + 1 + k, z + b, c.h(a + x, b + k, 72) < 0.3 ? "gold_block" : "white_terracotta");
   for (let z = 14; z <= 23; z++) for (let x = -2; x <= 2; x++) { if (Math.abs(x) === 2) { c.put(x, Y, z, "chiseled_quartz_block"); if (z > 17) { c.put(x, Y + 1, z, z % 3 === 2 ? "quartz_pillar" : "smooth_quartz_slab"); if (z % 3 === 2) c.put(x, Y + 2, z, "sea_lantern"); } } else c.put(x, Y, z, x ? "smooth_quartz" : "gold_block"); } for (const x of [-1, 0, 1]) for (let k = 0; k < 4; k++) stair(c, x, Y - 1 - k, 21 - k, Q.s, N, true);
   for (const [x, z] of [[-11, -14], [13, -11], [-18, 3], [17, 7]]) oak(c, x, c.low(x, z) + 1, z, 6, { log: "cherry_log", leaf: "cherry_leaves" }); for (const [x, z] of [[-27, 6], [26, -6], [10, -27]]) { const g = c.low(x, z) + 1; oak(c, x, g, z, 5, { log: "birch_log", leaf: "cherry_leaves", s: 0.9 }); } yield* flora(c, 30, 220, [["short_grass", 5], ["pink_petals", 5], ["lily_of_the_valley", 3], ["allium", 2], ["azure_bluet", 2], ["wildflowers", 2]], { min: 8, top: Y + 18, low: Y - 4 });
-  c.chest(-10, Y + 1, -6, "star", true, ["rw:soul_orb", 2]); c.chest(10, Y + 1, -6, "sun", true); lift(c, LIFT.roost);
+  c.chest(-10, Y + 1, -6, "star", true); c.chest(10, Y + 1, -6, "sun", true); lift(c, LIFT.roost);
 }
 /** the hydra's pool, under roots as thick as houses; whoever lived here carved her in stone */
 function* den(c) {
@@ -381,7 +381,7 @@ function* den(c) {
   for (const [x, z, s] of [[-14, 1, 1], [12, -6, 1], [5, 14, 0]]) for (let i = 0; i < 5; i++) for (let k = 1; k <= 3; k++) for (const g of [-1, 1]) c.put(x + (s ? i * 2 - 4 : g * (k > 2 ? 1 : 2)), k, z + (s ? g * (k > 2 ? 1 : 2) : i * 2 - 4), "bone_block"); // what was left of the last visitors
   for (const [x, z] of [[-5, 13], [13, 4], [-14, -7], [2, 15]]) lamp(c, x, 1, z, "mangrove", "soul_lantern"); path(c, [[3, 26], [1, 20], [2, 14]], 1.2, ["mud", "packed_mud", "mossy_cobblestone"]);
   yield* flora(c, 24, 240, [["fern", 6], ["short_grass", 4], ["large_fern", 3], ["blue_orchid", 3], ["brown_mushroom", 1], ["red_mushroom", 1]], { min: 9 });
-  c.chest(-16, 1, 5, "gloam", true, ["rw:soul_orb", 2]); c.chest(14, 1, 9, "gloam", false); c.mob("thornling", 9, 1, 13); c.mob("thornling", 11, 1, 12); c.mob("sporecap", -13, 1, 9);
+  c.chest(-16, 1, 5, "gloam", true); c.chest(14, 1, 9, "gloam", false); c.mob("thornling", 9, 1, 13); c.mob("thornling", 11, 1, 12); c.mob("sporecap", -13, 1, 9);
 }
 /** ribs as big as a church, a horned skull, and the altar where its heart was */
 function* boneyard(c) {
@@ -398,7 +398,7 @@ function* boneyard(c) {
   for (const [x, z] of [[-4, -1], [5, -1], [-4, 8], [5, 8]]) { c.put(x, 1, z, "chiseled_polished_blackstone"); box(c, x, 2, z, x, 3, z, "polished_blackstone_wall"); c.put(x, 4, z, "soul_campfire"); } for (const [x, z] of [[-3, 3], [4, 3], [0, 7]]) { c.put(x, 1, z, "candle", { candles: 3, lit: true }); }
   for (let i = 0; i < 22; i++) { const a = c.h(i, 1, 5) * 6.28, r = 13 + c.h(i, 2, 5) * 8, x = Math.round(Math.cos(a) * r), z = Math.round(Math.sin(a) * r), n = 1 + Math.floor(c.h(i, 3, 5) * 4); if (z > 12 && Math.abs(x) < 4) continue; const g = c.low(x, z); if (i % 3) { for (let k = 0; k <= n; k++) bone(x + Math.round(k * 0.4 * (i % 2 ? 1 : -1)), g + k, z, "y"); } else { for (let k = -1; k <= 1; k++) bone(x + k, g + 1, z, "x"); } if (i % 5 === 0) c.put(x, g + 1, z + 1, "soul_lantern"); }
   yield; dead(c, -17, 1, -10, 7); dead(c, 17, 1, 12, 6); dead(c, -15, 1, 14, 5); path(c, [[3, 28], [4, 20], [1, 12], [0, 7]], 1.3, ["soul_soil", "gravel", "polished_blackstone"]); yield* flora(c, 26, 120, [["deadbush", 3], ["short_grass", 3], ["wither_rose", 1], ["fern", 2]], { min: 9, on: /soul_soil/ });
-  c.chest(0, 1, -5, "deep", true, ["rw:grave_bell", 1]); c.chest(-8, 1, 8, "deep", false); c.mimic(8, 1, 8);
+  c.chest(0, 1, -5, "deep", true, "rw:grave_bell"); c.chest(-8, 1, 8, "deep", false); c.mimic(8, 1, 8);
   for (const [id, x, y, z, k] of [["ribcrawler", 5, 1, 4], ["ribcrawler", -5, 1, 4], ["gazer", 0, 6, 10, 1], ["ribcrawler", 2, 1, 12], ["screech", -4, 1, 13]]) c.mob(id, x, y, z, k);
 }
 /** three gates, each taller, stone lanterns, a shrine under a sweeping roof, and the storm behind it */
@@ -418,7 +418,7 @@ function* stormgate(c) {
   yield; for (const [x, z] of [[-4, 13], [4, 13], [-5, 5], [5, 5], [-7, -1], [7, -1]]) { c.put(x, 1, z, "polished_andesite"); c.put(x, 2, z, "stone_brick_wall"); c.put(x, 3, z, "sea_lantern"); for (let d = 0; d < 4; d++) stair(c, x + DX[d], 3, z + DZ[d], "stone_brick_stairs", d, true); slab(c, x, 4, z, "stone_brick_slab"); }
   pond(c, 12, 6, 4.6, { bank: "gravel" }); for (let k = -5; k <= 5; k++) { const y = Math.round(1.6 - Math.abs(k) * 0.34); for (const w of [0, 1]) c.put(12 + k, y, 6 + w, "crimson_planks"); if (k % 2 === 0) for (const w of [-1, 2]) c.put(12 + k, y + (w < 0 ? 1 : 1), 6 + w, "crimson_fence"); for (const w of [-1, 2]) c.put(12 + k, y, 6 + w, "crimson_planks"); }
   for (const [x, z, s] of [[-13, 8, 1.2], [-11, -1, 1], [14, -4, 1.1], [-14, -11, 1], [15, 14, 1]]) { oak(c, x, 1, z, 7, { log: "cherry_log", leaf: "cherry_leaves", s }); } for (const [x, z, r] of [[8, 10, 1.4], [-8, 14, 1.6], [16, 1, 1.5]]) rock(c, x, 1, z, r, (a, b) => (b > r ? "moss_block" : "andesite")); yield* flora(c, 25, 260, [["pink_petals", 7], ["short_grass", 5], ["fern", 3], ["lily_of_the_valley", 2], ["azure_bluet", 1], ["bush", 1]], { min: 3 });
-  c.chest(0, 4, -14, "frost", true, ["rw:storm_pearl", 1]); c.chest(-12, 1, 5, "sun", false);
+  c.chest(0, 4, -14, "frost", true, "rw:storm_pearl"); c.chest(-12, 1, 5, "sun", false);
   for (const [id, x, y, z, k] of [["iciclewraith", -4, 1, 10], ["rimeharpy", 6, 5, 3, 1], ["frostfang", 3, 1, 4], ["frostfang", -3, 1, 4], ["starjelly", 0, 9, -5]]) c.mob(id, x, y, z, k);
 }
 // ---- the five sanctums: an altar on a dais at the origin, and something you can see from far away behind it

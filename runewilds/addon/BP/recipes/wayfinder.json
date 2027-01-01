@@ -1,1 +1,0 @@
-{"format_version":"1.20.10","minecraft:recipe_shapeless":{"description":{"identifier":"rw:wayfinder"},"tags":["crafting_table"],"unlock":{"context":"AlwaysUnlocked"},"ingredients":[{"item":"minecraft:compass"},{"item":"minecraft:gold_ingot"}],"result":{"item":"rw:wayfinder","count":1}}}

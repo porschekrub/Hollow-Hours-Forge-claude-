@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shaped":{"description":{"identifier":"rw:rimeplate_helmet"},"tags":["crafting_table"],"unlock":{"context":"AlwaysUnlocked"},"pattern":["EIE","I I"],"key":{"E":{"item":"rw:essence_frost"},"I":{"item":"minecraft:iron_ingot"}},"result":{"item":"rw:rimeplate_helmet","count":1}}}

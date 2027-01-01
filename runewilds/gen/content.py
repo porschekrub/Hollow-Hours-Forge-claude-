@@ -11,7 +11,8 @@ def w(p, o):
 REALMS = ["gloam", "frost", "sun", "deep", "ember"]
 W = {  # damage, durability, cooldown seconds
     "briarfang": (8, 900, 3), "frostfang_blades": (8, 900, 2.5), "scorpion_glaive": (9, 950, 3.5), "geode_staff": (6, 800, 1.3), "cinder_cleaver": (10, 1000, 3), "rift_dagger": (9, 1100, 2.75),
-    "grovebreaker": (13, 1700, 6.5), "avalanche_maul": (14, 1800, 6), "sun_disc": (11, 1600, 2.25), "crown_reaper": (12, 1700, 4.5), "dragonmaw_cannon": (11, 1600, 4.5), "starfall": (17, 3000, 5)}
+    "grovebreaker": (13, 1700, 6.5), "avalanche_maul": (14, 1800, 6), "sun_disc": (11, 1600, 2.25), "crown_reaper": (12, 1700, 4.5), "dragonmaw_cannon": (11, 1600, 4.5), "starfall": (17, 3000, 5),
+    "moonveil": (11, 1300, 3.5), "tidebreaker": (11, 1400, 5.5), "galesabre": (9, 1200, 3.25), "sunforged": (15, 1900, 7.5), "duskfang": (14, 2400, 4.25), "oathkeeper": (14, 2600, 10), "cinder_tome": (7, 900, 4.75), "hailglass_orb": (7, 900, 6.5), "stormcaller": (7, 1000, 2.5), "wildroot_staff": (6, 900, 6), "nullstar": (10, 2400, 13)}
 tex = {}
 def item(id, comp, cat="items", group=None):
     tex[f"rw_{id}"] = {"textures": f"textures/items/rw/{id}"}
@@ -19,9 +20,9 @@ def item(id, comp, cat="items", group=None):
     w(f"{BP}/items/{id}.json", {"format_version": "1.21.100", "minecraft:item": {"description": {"identifier": f"rw:{id}", "menu_category": {"category": cat}}, "components": c}})
 use = {"minecraft:interact_button": True}
 for id, (dmg, dur, cd) in W.items():
-    r = next((k for k in REALMS if id in {"gloam": "briarfang grovebreaker", "frost": "frostfang_blades avalanche_maul", "sun": "scorpion_glaive sun_disc", "deep": "geode_staff crown_reaper", "ember": "cinder_cleaver dragonmaw_cannon"}[k]), "star")
+    r = next((k for k in REALMS if id in {"gloam": "briarfang grovebreaker wildroot_staff", "frost": "frostfang_blades avalanche_maul tidebreaker hailglass_orb", "sun": "scorpion_glaive sun_disc sunforged", "deep": "geode_staff crown_reaper", "ember": "cinder_cleaver dragonmaw_cannon cinder_tome"}[k].split()), "star")
     item(id, {"minecraft:max_stack_size": 1, "minecraft:hand_equipped": True, "minecraft:damage": dmg, "minecraft:durability": {"max_durability": dur}, "minecraft:enchantable": {"slot": "sword", "value": 18}, "minecraft:cooldown": {"category": "rw_" + id, "duration": cd}, "minecraft:can_destroy_in_creative": False,
-              "minecraft:repairable": {"repair_items": [{"items": [f"rw:essence_{r}"], "repair_amount": 180}]}, "minecraft:rarity": "epic" if id == "starfall" else "rare", "minecraft:tags": {"tags": ["minecraft:is_sword"]}, **({"minecraft:fire_resistant": {}} if 0 else {}), **use}, "equipment")
+              "minecraft:repairable": {"repair_items": [{"items": [f"rw:essence_{r}"], "repair_amount": 180}]}, "minecraft:rarity": "epic" if id in ("starfall", "duskfang", "oathkeeper", "nullstar") else "rare", "minecraft:tags": {"tags": ["minecraft:is_sword"]}, **({"minecraft:fire_resistant": {}} if 0 else {}), **use}, "equipment")
     w(f"{RP}/attachables/{id}.json", arms.attachable(id))
 w(f"{RP}/attachables/focus.json", arms.attachable("focus")); arms.write(); w(f"{RP}/render_controllers/rw_arm.json", arms.RENDER)
 for old in ("models/entity/rw_held.geo.json", "animations/rw_held.animation.json"):
@@ -29,7 +30,10 @@ for old in ("models/entity/rw_held.geo.json", "animations/rw_held.animation.json
 for r in REALMS + ["star"]:
     item(f"essence_{r}", {}); item(f"sigil_{r}", {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "rare"})
     if r != "star": item(f"heart_{r}", {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "epic"})
-item("wayfinder", {"minecraft:max_stack_size": 1, **use}, "equipment"); item("journal", {"minecraft:max_stack_size": 1, **use}, "equipment")
+item("wayfinder", {"minecraft:max_stack_size": 1, **use}, "none") # no longer part of the game; kept so that one somebody still owns can turn into a compass (journal.js)
+item("guild_badge", {"minecraft:max_stack_size": 1, "minecraft:rarity": "rare", "minecraft:should_despawn": False, **use}, "equipment")
+for i, n in (("guild_tonic", 16), ("recall_stone", 16), ("insight_scroll", 16)): item(i, {"minecraft:max_stack_size": n, "minecraft:rarity": "rare", "minecraft:glint": i != "guild_tonic", **use})
+item("journal", {"minecraft:max_stack_size": 1, **use}, "equipment")
 item("rift_horn", {"minecraft:max_stack_size": 16, "minecraft:rarity": "rare", **use}); item("wild_heart", {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "epic", **use})
 item("rift_key", {"minecraft:max_stack_size": 1, "minecraft:glint": True, "minecraft:rarity": "epic", **use}, "equipment")
 item("soul_orb", {"minecraft:max_stack_size": 16, "minecraft:glint": True, "minecraft:rarity": "rare", **use}); item("bond_flute", {"minecraft:max_stack_size": 1, "minecraft:rarity": "rare", **use}, "equipment")
@@ -46,6 +50,13 @@ for part, slot, prot, dur, es in (("helmet", "head", 3, 420, "armor_head"), ("ch
     item(f"runeguard_{part}", {"minecraft:max_stack_size": 1, "minecraft:wearable": {"slot": f"slot.armor.{slot}", "protection": prot}, "minecraft:durability": {"max_durability": dur}, "minecraft:enchantable": {"slot": es, "value": 15}, "minecraft:rarity": "rare", "minecraft:repairable": {"repair_items": [{"items": ["rw:essence_deep", "rw:essence_star"], "repair_amount": 120}]}}, "equipment")
     w(f"{RP}/attachables/runeguard_{part}.json", {"format_version": "1.8.0", "minecraft:attachable": {"description": {"identifier": f"rw:runeguard_{part}", "materials": {"default": "armor", "enchanted": "armor_enchanted"}, "textures": {"default": f"textures/models/armor/rw_runeguard_{2 if part == 'leggings' else 1}", "enchanted": "textures/misc/enchanted_actor_glint"},
         "geometry": {"default": f"geometry.humanoid.armor.{part}"}, "scripts": {"parent_setup": {"helmet": "variable.helmet_layer_visible = 0.0;", "chestplate": "variable.chest_layer_visible = 0.0;", "leggings": "variable.leg_layer_visible = 0.0;", "boots": "variable.boot_layer_visible = 0.0;"}[part]}, "render_controllers": ["controller.render.armor"]}}})
+# the other sets have shapes of their own (wear.py): protection by piece, how long they last, what mends them
+import wear
+for s, (pr, du, mend, rare) in dict(thornweave=((3, 6, 5, 2), 1, "gloam", "rare"), rimeplate=((3, 7, 6, 3), 1.15, "frost", "rare"), sunscale=((3, 7, 6, 3), 1.1, "sun", "rare"), voidwalker=((3, 7, 5, 3), 1.1, "deep", "rare"), emberlord=((3, 8, 6, 3), 1.25, "ember", "rare"), guildmaster=((4, 8, 6, 3), 1.8, "star", "epic")).items():
+    for (part, slot, dur, es), prot in zip((("helmet", "head", 420, "armor_head"), ("chestplate", "chest", 600, "armor_torso"), ("leggings", "legs", 560, "armor_legs"), ("boots", "feet", 480, "armor_feet")), pr):
+        item(f"{s}_{part}", {"minecraft:max_stack_size": 1, "minecraft:wearable": {"slot": f"slot.armor.{slot}", "protection": prot}, "minecraft:durability": {"max_durability": int(dur * du)}, "minecraft:enchantable": {"slot": es, "value": 15}, "minecraft:rarity": rare, "minecraft:repairable": {"repair_items": [{"items": [f"rw:essence_{mend}"], "repair_amount": 120}]}}, "equipment")
+        w(f"{RP}/attachables/{s}_{part}.json", wear.attachable(s, part))
+wear.write()
 # armour skin: dark plate, gold trim, teal runes
 P = icons.P
 def armour(layer):
@@ -120,7 +131,8 @@ def shaped(id, pat, key, out=None, n=1): w(f"{BP}/recipes/{id}.json", {"format_v
 def shapeless(id, ing): w(f"{BP}/recipes/{id}.json", {"format_version": "1.20.10", "minecraft:recipe_shapeless": {"description": {"identifier": f"rw:{id}"}, "tags": ["crafting_table"], "unlock": {"context": "AlwaysUnlocked"}, "ingredients": [{"item": i if ":" in i else "minecraft:" + i} for i in ing], "result": {"item": f"rw:{id}", "count": 1}}})
 shapeless("grimoire", ["book", "amethyst_shard", "glowstone_dust"])
 E = {r: f"rw:essence_{r}" for r in REALMS + ["star"]}; H = {r: f"rw:heart_{r}" for r in REALMS}
-shapeless("journal", ["book", "feather"]); shapeless("wayfinder", ["compass", "gold_ingot"])
+shapeless("journal", ["book", "feather"]); shapeless("guild_badge", ["paper", "gold_ingot", "string"])
+if os.path.exists(f"{BP}/recipes/wayfinder.json"): os.remove(f"{BP}/recipes/wayfinder.json")
 shaped("altar", ["QGQ", " D ", "OOO"], dict(Q="amethyst_shard", G="gold_ingot", D="diamond", O="obsidian"))
 for r in REALMS: shaped(f"sigil_{r}", ["ESE", "SGS", "ESE"], dict(E=E[r], S="stone", G="gold_ingot"))
 shaped("sigil_star", ["GEF", "EDE", "SEB"], dict(G=H["gloam"], F=H["frost"], S=H["sun"], D=H["deep"], B=H["ember"], E=E["star"]))
@@ -135,6 +147,11 @@ shaped("grave_bell", ["BEB", "EGE", "BEB"], dict(B="bone", E=E["deep"], G="gold_
 shapeless("rift_horn", [E[r] for r in REALMS] + ["bone", "gold_ingot"])
 A = dict(I="iron_ingot", E=E["deep"], G=E["star"])
 shaped("runeguard_helmet", ["IEI", "I I"], A if 0 else dict(I="iron_ingot", E=E["deep"])); shaped("runeguard_chestplate", ["I I", "EEE", "IEI"], dict(I="iron_ingot", E=E["frost"])); shaped("runeguard_leggings", ["IEI", "I I", "E E"], dict(I="iron_ingot", E=E["ember"])); shaped("runeguard_boots", ["E E", "I I"], dict(I="iron_ingot", E=E["gloam"]))
+
+shaped("moonveil", ["  E", " E ", "IE "], dict(E=E["star"], I="iron_sword")); shaped("tidebreaker", [" PE", "EIE", "P  "], dict(E=E["frost"], P="lapis_lazuli", I="iron_sword")); shaped("galesabre", ["  E", "FE ", "IF "], dict(E=E["star"], F="feather", I="iron_sword")); shaped("sunforged", ["EHE", "GDG", " I "], dict(E=E["sun"], H=H["sun"], G="gold_ingot", D="diamond", I="iron_sword"))
+shaped("cinder_tome", ["EEE", "EBE", " E "], dict(E=E["ember"], B="book")); shaped("hailglass_orb", ["EGE", "GEG", " I "], dict(E=E["frost"], G="glass", I="iron_ingot")); shaped("stormcaller", ["CEC", " C ", " S "], dict(E=E["star"], C="copper_ingot", S="stick")); shaped("wildroot_staff", ["EME", " S ", " S "], dict(E=E["gloam"], M="emerald", S="stick"))
+for s, r, m in (("thornweave", "gloam", "leather"), ("rimeplate", "frost", "iron_ingot"), ("sunscale", "sun", "gold_ingot"), ("voidwalker", "deep", "amethyst_shard"), ("emberlord", "ember", "iron_ingot")):
+    k = dict(E=E[r], I=m); shaped(f"{s}_helmet", ["EIE", "I I"], k); shaped(f"{s}_chestplate", ["I I", "EIE", "IEI"], k); shaped(f"{s}_leggings", ["IEI", "E E", "I I"], k); shaped(f"{s}_boots", ["E E", "I I"], k)
 
 # ---- where they live. (weight, group, biome tags any, surface | cave, max light)
 BI = dict(gloam=["forest", "taiga", "jungle", "swamp", "birch", "roofed", "plains", "cherry_grove", "mangrove_swamp", "pale_garden"], frost=["frozen", "cold", "ice", "ice_plains", "snowy_slopes", "grove", "mountain", "mountains", "extreme_hills", "jagged_peaks", "taiga"], sun=["desert", "savanna", "mesa", "beach"])
@@ -192,7 +209,7 @@ import moves
 w(f"{RP}/animations/rw_player.animation.json", {"format_version": "1.10.0", "animations": moves.animations()})
 
 # ---- portraits (spawn eggs + the journal) and icons
-if "--icons" in sys.argv: arms.icons(f"{RP}/textures/items/rw")
+if "--icons" in sys.argv: arms.icons(f"{RP}/textures/items/rw"); wear.icons(f"{RP}/textures/items/rw")
 if "--icons" in sys.argv: subprocess.run(["/home/claude/bp.sh", "/tmp/eggs", "64", "icons", *MOBS, *BOSSES])
 if os.path.isdir("/tmp/eggs"):
     for id in MOBS + BOSSES:

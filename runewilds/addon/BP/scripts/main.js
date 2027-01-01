@@ -9,6 +9,8 @@ import "./day.js";
 import "./journal.js";
 import "./growth.js";
 import "./magic.js";
+import "./armory.js";
+import "./guild.js";
 import "./mounts.js";
 import "./pets.js";
 import "./ride.js";
