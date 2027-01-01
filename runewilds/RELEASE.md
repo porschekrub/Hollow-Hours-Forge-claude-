@@ -1,4 +1,24 @@
-# Runewilds 1.4.0 (Minecraft Bedrock)
+# Runewilds 1.5.0 (Minecraft Bedrock)
+
+**ใหม่ใน 1.5.0: อาวุธเป็น 3 มิติ และทุกอย่างมีท่าทาง**
+- **อาวุธทั้ง 12 ชิ้นกับคทา Focus ปั้นใหม่เป็นโมเดลทรงกล่องหนาจริง** ไอคอนในช่องเก็บของก็ถ่ายจากโมเดลใหม่ บางชิ้นมีส่วนที่ขยับเอง เช่น มงกุฎบนเคียวที่หมุน ปากมังกรที่อ้าตอนยิง
+- **ท่าฟัน 3 จังหวะต่อกัน** แยกตามชนิดอาวุธ และสกิลของอาวุธแต่ละชิ้นมีท่าของตัวเอง ทั้งมุมมองบุคคลที่หนึ่งและสาม
+- **คาถาทั้ง 30 อันมีท่าร่าย** แต่ละธาตุขยับไม่เหมือนกัน
+- **มอนสเตอร์ ลูกน้อง และบอสครบ 43 ตัวขยับมีชีวิตขึ้น** มองซ้ายมองขวาตอนยืน เอียงตัวตอนเลี้ยว สะดุ้งทั้งตัวตอนโดนตี ท่าโจมตีขยับไปทั้งตัว
+- ม็อดไม่ทับไฟล์ตัวละครหรือของเดิมของเกม เลยใช้คู่กับแพ็คแอนิเมชันอื่นได้ ถ้าใช้คู่กันให้วาง Runewilds ไว้บนสุด
+
+เวอร์ชันนี้เช็คแค่ว่าโหลดได้ ยังไม่ได้ลองในเกมจริง ติดตั้งทับของเดิมได้เลย ต้องใช้ Minecraft รุ่นล่าสุด
+
+**New in 1.5.0: solid weapons, and everything moves**
+- **All 12 weapons and the Focus are new solid, blocky models**, with matching inventory pictures. Some have parts that move: the crown over the Crown Reaper turns, the jaws of the Dragonmaw Cannon open when it fires.
+- **Swings come in threes**, different for each kind of weapon, and each weapon skill has its own move, in first and third person.
+- **All 30 spells have a casting move**, and every element moves in its own way.
+- **All 43 creatures and bosses feel more alive**: they look about while they wait, lean into turns, flinch with their whole body and put their weight into every attack.
+- The add-on replaces no player or item file of the game, so it runs beside other animation packs. Put Runewilds on top when you use both.
+
+This version was only checked to load. It installs over the older versions and needs an up-to-date Minecraft.
+
+---
 
 **ใหม่ใน 1.4.0: บอสโหดขึ้นและตัวใหญ่ขึ้น**
 - **บอสมีหลายหลอดเลือด** (3 ถึง 5 หลอด) หลอดแตกเมื่อไหร่มันจะปล่อยพายุเวททั้งลาน แต่ละตัวใช้ท่าไม่เหมือนกัน มีที่ให้หลบทุกท่า หลอดยิ่งเหลือน้อยมันยิ่งเร็วและต่อท่าถี่ขึ้น

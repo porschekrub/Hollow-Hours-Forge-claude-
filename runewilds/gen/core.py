@@ -297,8 +297,41 @@ class M:
             if len(l["b"]) > 1: t[l["b"][0] + ".rx"] = "0:0 .5:-20i 2.9:-18 3.6:0"; t[l["b"][1] + ".rx"] = "0:0 .5:34i 2.9:31 3.6:0"
         s.clip("stun", L, [], {k: v for k, v in t.items() if k.split(".")[0] in s.bones})
 
+    def follow(s):
+        """a blow goes through the whole body: what a move leaves still braces, leans, balances or trails behind it"""
+        R = s.roles; s.added = 0
+        for n, c in s.clips.items():
+            if n in ("death", "stun", "sleep", "rise", "wake"): continue
+            L = c["len"]; h = (c["hits"] or [L * .45])[0]; h = min(h, L * .8); k = 1 if c["hits"] else .5; used = {t.split(".")[0] for t in c["tracks"]}; T = c["tracks"]
+            def put(b, ch, *ks):
+                if b is None or b not in s.bones or b in used: return
+                out, last = [[0, 0, 1]], 0
+                for t, v in ks:
+                    t = min(L - .05, max(last + .04, t))
+                    if t <= last: continue
+                    out.append([round(t, 3), round(v * k, 2), 1]); last = t
+                T[f"{b}.{ch}"] = out + [[L, 0, 1]]; s.added += 1
+            big = .6 if s.meta.get("boss") else 1; body = R.get("body"); back = min(L, h + .3)
+            put(body, "rx", (h * .55, -9 * big), (h, 14 * big), (back, 6 * big)); put(body, "ry", (h * .55, 9 * big), (h, -8 * big), (back, -3 * big))
+            put(R.get("neck"), "rx", (h * .55, -12), (h, 12), (back, 4)); put(R.get("head"), "rx", (h * .55, -14), (h, 12), (back, 3)); put(R.get("jaw"), "rx", (h * .5, 6), (h, 24), (back, 9))
+            if R.get("legs") and "root" not in used and not R.get("float"): put("root", "ty", (h * .5, -1.1), (h * .85, .5), (h + .05, -1.2), (back, -.5))
+            for i, l in enumerate(R.get("legs", [])):
+                f = 1 if (l.get("ph", 0) * 2) % 1 < .5 else -1; b = l["b"]
+                if l.get("sprawl"): put(b[0], "ry", (h * .55, 9 * f), (h, -11 * f), (back, -4 * f))
+                else: put(b[0], "rx", (h * .55, 9 * f), (h, -15 * f), (back, -7 * f)); put(b[1] if len(b) > 1 else None, "rx", (h * .55, 8), (h, 14), (back, 6))
+            for i, a in enumerate(R.get("arms", [])):
+                f = -1 if i % 2 == 0 else 1; put(a[0], "rx", (h * .55, 26), (h, -30), (back, -10)); put(a[0], "rz", (h * .55, 10 * f), (h, 20 * f), (back, 8 * f)) if a[0] not in used else None
+                if f"{a[0]}.rx" in T and a[0] not in used: T[f"{a[0]}.rz"] = [[0, 0, 1], [round(h * .55, 3), 10 * f * k, 1], [round(h, 3), 20 * f * k, 1], [L, 0, 1]]
+            for ch in R.get("chains", []):
+                ax = "rx ry rz tx ty tz sx sy sz".split()[ch.get("ax", 1)]
+                if ax[0] != "r": continue
+                for i, b in enumerate(ch["b"]): d = i * .06; g = min(26, ch.get("amp", 8) * 1.7) * (1 + i * .12); put(b, ax, (h * .55 + d, g), (h + d, -g * 1.2), (h + .2 + d, g * .6))
+            for w in R.get("wings", []):
+                for i, b in enumerate(w["b"]): put(b, "rx", (h * .55, -12), (h, 16), (back, 5))
+
     def save(s):
         if s.meta.get("boss") and "stun" not in s.clips: s.reel()
+        s.follow()
         rects = []
         for i, c in enumerate(s.cubes):
             W, H, Dp = math.ceil(c["w"] - 1e-6), math.ceil(c["h"] - 1e-6), math.ceil(c["d"] - 1e-6)

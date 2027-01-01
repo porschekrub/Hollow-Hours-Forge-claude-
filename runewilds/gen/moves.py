@@ -44,7 +44,12 @@ def keys(s, n=3):
 MOVES = {}
 def move(name, length, eyes, **tracks):
     """tracks: R L B H I W = right arm, left arm, body, head, item, whole body; RL LL legs; Wt = the body's place. eyes = the item as you see it yourself: pitch yaw roll x y z"""
-    MOVES[name] = dict(len=length, eyes=keys(eyes, 6), tracks={k: keys(v) for k, v in tracks.items()})
+    e = keys(eyes, 6)
+    for _, v in e: # a heavy blow must not carry the weapon out of your own sight
+        if v[0] < 150: v[0] = min(v[0], 62 + max(0, v[0] - 62) * .25)
+        if v[4] < -2: v[4] = -2 + (v[4] + 2) * .25
+        v[0] = max(v[0], -38)
+    MOVES[name] = dict(len=length, eyes=e, tracks={k: keys(v) for k, v in tracks.items()})
 
 # ======== regular swings: three in a row, each from where the last one ended
 def combo(kind, *three):

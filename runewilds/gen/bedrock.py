@@ -131,15 +131,42 @@ def base(r, spec):
         if nk: X.add(nk, "ry", f"math.clamp(q.target_y_rotation, -65, 65) * 0.45 * (1 - v.w * 0.6) * v.alive"); X.add(nk, "rx", f"math.clamp(q.target_x_rotation, -40, 40) * 0.45 * (1 - v.w * 0.6) * v.alive + {sn(1.3, .6)} * 1.7")
     if body: X.add(body, "rx", "-v.h * 12")
     if R.get("jaw"): X.add(R["jaw"], "rx", f"(3 + 3 * math.max(0, {sn(2.1)})) * (1 - v.w * 0.6)")
+    # ---- alive while it waits: looks about, shifts its weight, stretches; leans into turns; flinches with its whole body; steps into the world instead of blinking in
+    fly = num("float", 0) or (W and not W[0].get("fold", 0))
+    if hd: X.add(hd, "ry", f"v.g1 * {f(30 if not nk else 18)} * v.alive"); X.add(hd, "rx", "-v.g2 * 13"); X.add(hd, "rz", f"v.g1 * 7 + {sn(31, 0)} * v.h * 9")
+    if nk: X.add(nk, "ry", "v.g1 * 15 * v.alive"); X.add(nk, "rx", "-v.g2 * 9 - v.h * 10")
+    if body: X.add(body, "ry", f"v.g1 * 5 + {sn(27, 1)} * v.h * 8"); X.add(body, "rz", f"v.g2 * 3 - v.bank * {f(1.25 if fly else .6)}")
+    if W:
+        for x in W:
+            sd = x.get("side", 1); X.add(x["b"][0], "rz", f"{f(-sd)} * (v.g2 * 16 + v.h * 22)")
+    for i, a in enumerate(R.get("arms", [])):
+        sd = -1 if i % 2 == 0 else 1; X.add(a[0], "rx", f"v.g2 * {f(-24 if i == 0 else 7)} - v.h * 26 - v.air * 30"); X.add(a[0], "rz", f"{f(-sd)} * (v.h * 20 + v.air * 24)")
+        if len(a) > 1: X.add(a[1], "rx", f"-v.g2 * {f(30 if i == 0 else 8)} - v.h * 18")
+    lg = R.get("legs", [])
+    for i, l in enumerate(lg):
+        b = l["b"]; sd = 1 if (l.get("ph", 0) * 2) % 1 < .5 else -1
+        if l.get("sprawl"): X.add(b[0], "rz", f"{f(-l.get('side', 1))} * (v.h * 14 + v.air * 16)"); continue
+        X.add(b[0], "rx", f"v.air * {f(22 * sd)} + v.h * {f(12 * sd)}" + (f" - v.g2 * 15" if i == 0 and len(lg) > 2 else ""))
+        if len(b) > 1: X.add(b[1], "rx", "v.air * 26" + (" + v.g2 * 26" if i == 0 and len(lg) > 2 else ""))
+    for c in R.get("chains", []):
+        ax = AX[c.get("ax", 1)]
+        if ax[0] == "r":
+            for i, b in enumerate(c["b"]): X.add(b, ax, f"v.g1 * {f(min(16, c.get('amp', 8)) * (1 + i * .15))} + v.h * {f((14 + 3 * i) * min(1, 4 / len(c['b'])) * (.6 if r['meta'].get('boss') else 1))}")
+    if R.get("jaw"): X.add(R["jaw"], "rx", "v.h * 24 + v.g2 * 9")
+    if not r["meta"].get("boss") and not num("stand", 0): X.add("root", "sx", "v.pop"); X.add("root", "sy", "v.pop"); X.add("root", "sz", "v.pop")
+    X.add("root", "sy", "-v.h * 0.1"); X.add("root", "sx", "v.h * 0.07"); X.add("root", "sz", "v.h * 0.07")
     for b, k, d, g in R.get("springs", []): X.add(b, "rx", f"v.sx * {f(g)}"); X.add(b, "rz", f"v.sz * {f(g)}")
     return X.anim(), bool(W), bool(num("hop", 0))
 
 
 PRE = ["v.d = math.min(q.delta_time, 0.05);", "v.t = q.life_time + v.seed;", "v.L = q.modified_distance_moved;", "v.amt = v.amt + (math.min(1, q.modified_move_speed) - v.amt) * math.min(1, v.d * 10);",
-       "v.on = q.property('rw:act') > 0 ? 1 : 0;", "v.w = v.w + (v.on - v.w) * math.min(1, v.d * 11);", "v.alive = q.property('rw:act') == 1 ? math.max(0, v.alive - v.d * 4) : 1;", "v.h = math.pow(math.min(1, q.hurt_time / 10), 2);",
+       "v.on = q.property('rw:act') > 0 ? 1 : 0;", "v.w = v.w + (v.on - v.w) * math.min(1, v.d * 11);", "v.alive = q.property('rw:act') == 1 ? math.max(0, v.alive - v.d * 4) : 1;", "v.h = v.h + (math.pow(math.min(1, q.hurt_time / 10), 2) - v.h) * math.min(1, v.d * 24);",
        "v.yaw = math.clamp(math.mod(q.body_y_rotation - v.ly + 540, 360) - 180, -20, 20);", "v.ly = q.body_y_rotation;", "v.szv = v.szv + (-62 * v.sz - 5 * v.szv) * v.d;", "v.sz = math.clamp(v.sz + v.szv * v.d - v.yaw * 0.7, -45, 45);",
-       "v.sxv = v.sxv + (-62 * v.sx - 5 * v.sxv) * v.d + (v.amt - v.la) * 260 - q.vertical_speed * v.d * 30;", "v.la = v.amt;", "v.sx = math.clamp(v.sx + v.sxv * v.d, -45, 45);"]
-INIT = ["v.seed = math.random(0, 60);", "v.amt = 0;", "v.w = 0;", "v.alive = 1;", "v.ly = q.body_y_rotation;", "v.sz = 0;", "v.szv = 0;", "v.sx = 0;", "v.sxv = 0;", "v.la = 0;", "v.fl = math.random(0, 360);", "v.hp = 0;", "v.h = 0;"]
+       "v.sxv = v.sxv + (-62 * v.sx - 5 * v.sxv) * v.d + (v.amt - v.la) * 260 - q.vertical_speed * v.d * 30;", "v.la = v.amt;", "v.sx = math.clamp(v.sx + v.sxv * v.d, -45, 45);",
+       "v.calm = v.calm + ((v.amt < 0.12 && v.on == 0 && v.h < 0.05 ? 1 : 0) - v.calm) * math.min(1, v.d * 3);", "v.q1 = math.mod(v.t, 8.3);", "v.g1 = v.q1 < 2.8 ? math.sin(v.q1 * 128.57) * math.sin(v.q1 * 64.29) * v.calm : 0;", "v.q2 = math.mod(v.t + 3, 13.7);", "v.g2 = v.q2 < 1.9 ? math.sin(v.q2 * 94.74) * v.calm : 0;",
+       "v.bank = v.bank + (math.clamp(v.yaw / math.max(v.d, 0.004) * 0.07, -16, 16) * (0.3 + 0.7 * v.amt) - v.bank) * math.min(1, v.d * 6);", "v.air = v.air + ((q.is_on_ground || v.grand ? 0 : 1) - v.air) * math.min(1, v.d * 9);", "v.age = math.min(1, v.age + v.d * 2.4);", "v.pop = 2.7 * math.pow(v.age - 1, 3) + 1.7 * math.pow(v.age - 1, 2);",
+       "v.szv = v.szv + (v.h > v.lh + 0.1 ? 190 : 0);", "v.lh = v.h;"]
+INIT = ["v.seed = math.random(0, 60);", "v.amt = 0;", "v.w = 0;", "v.alive = 1;", "v.ly = q.body_y_rotation;", "v.sz = 0;", "v.szv = 0;", "v.sx = 0;", "v.sxv = 0;", "v.la = 0;", "v.fl = math.random(0, 360);", "v.hp = 0;", "v.h = 0;", "v.lh = 0;", "v.calm = 0;", "v.g1 = 0;", "v.g2 = 0;", "v.bank = 0;", "v.air = 0;", "v.age = 0;", "v.pop = 0;"]
 
 
 def clip(c, hold=False):
@@ -181,7 +208,7 @@ def creature(id):
     if wings: pre.append(f"v.fl = math.mod(v.fl + v.d * {f(r['roles']['wings'][0].get('f', 9)*R2D)} * (1 + math.clamp(q.vertical_speed * 0.12, -0.5, 0.7)), 36000);")
     if hop: pre.append("v.hp = math.mod(v.L * 0.32, 1);")
     w(f"{RP}/entity/rw/{id}.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": dict(identifier=f"rw:{id}", materials=dict(default="entity_emissive_alpha"), textures=dict(default=f"textures/entity/rw/{id}"), geometry=dict(default=f"geometry.rw.{id}"), animations=names,
-        scripts=dict(initialize=INIT, pre_animation=pre, animate=["base", "act"], **({"scale": f(BIG[id])} if id in BIG else {})), render_controllers=["controller.render.rw"], spawn_egg=dict(texture=f"rw_egg_{id}"))}})
+        scripts=dict(initialize=INIT + [f"v.grand = {1 if r['meta'].get('boss') else 0};"], pre_animation=pre, animate=["base", "act"], **({"scale": f(BIG[id])} if id in BIG else {})), render_controllers=["controller.render.rw"], spawn_egg=dict(texture=f"rw_egg_{id}"))}})
     # ---- behaviour
     big = BIG.get(id, 1); boss = bool(s.get("boss")); walk = s["body"] == "walk"
     comp = {"minecraft:type_family": dict(family=["rw", "rw_" + s["realm"], "monster", "mob"] + (["rw_boss"] if boss else [])), "minecraft:collision_box": dict(width=round(min(4, s["w"] * big), 2), height=round(s["h"] * big, 2)), "minecraft:health": dict(value=s["hp"], max=s["hp"]),

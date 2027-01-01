@@ -9,3 +9,7 @@ expect 20 \[hhtest\] spawned Steve
 wait 4
 scriptevent rw:test levels
 expect 60 \[test\] (PASS|FAIL) levels
+scriptevent hhtest:respawn Steve
+wait 1
+scriptevent rw:test weapons
+expect 90 \[test\] (PASS|FAIL) weapons
