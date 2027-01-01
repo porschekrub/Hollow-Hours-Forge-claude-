@@ -1,0 +1,6 @@
+06:23:09[Scripting][warning]-[hhtest] driver ready
+
+06:23:14[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":-60,"x":0}
+
+06:26:57[Scripting][error]-[test] FAIL wrath eldroot: staggered; cage 113 ticks, 9 damage, 38 marks; then 3 moves, 32 damage; rings+rain 121 ticks, 43 damage, 243 marks; then 3 moves, 48 damage; ran 4 | skarn: staggered; light 117 ticks, 22 damage, 0 marks; then 3 moves, 36 damage; spiral+rain 127 ticks, 56 damage, 200 marks; then 3 moves, 40 damage; ran 1 | khepra: staggered; rings 121 ticks, 0 damage, 90 marks; then 4 moves, 54 damage; cross+rain 117 ticks, 35 damage, 156 marks; then 4 moves, 57 damage; ran 3 | umbrath: staggered; volleys 109 ticks, 19 damage, 42 marks; then 3 moves, 40 damage; light 117 ticks, 44 damage, 40 marks; then 4 moves, 55 damage; spiral+volleys 127 ticks, 54 damage, 211 marks; then 4 moves, 72 damage; ran 3 khepra rings cannot hurt 
+
