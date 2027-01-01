@@ -1,0 +1,8 @@
+errors: 0
+
+warnings: 0
+
+failed steps:
+
+tests:
+[2027-01-01 07:52:03:513 WARN] [Scripting] [test] PASS eggs tempesta: warm 3, hatched after 540, stage 0, grown after 10 meals, husks 32 of 60 | aurelwyn: warm 3, hatched after 540, stage 0, grown after 10 meals, husks 17 of 60 | hrimvald: warm 3, hatched after 540, stage 0, grown after 10 meals, husks 11 of 60 
