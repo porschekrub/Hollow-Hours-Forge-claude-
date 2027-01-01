@@ -113,12 +113,13 @@ function* crownOf(c, k, pal) { // the top: a wide round floor under the open dar
 
 // ---- a visit
 const runs = new Map(); // slot -> run
+const closing = new Set(); // slots being swept
 let clock = 0; // counts in fives, so that every beat below falls on it
 const clearKey = (i) => "rw:tower" + i;
 function* wipe(dim, x0) { for (let y = BASE - 6; y < BASE + 7 * HIGH + 20; y += 8) for (let x = -24; x < 24; x += 16) { for (let z = -24; z < 24; z += 16) { quiet(() => dim.fillBlocks(new BlockVolume({ x: x0 + x, y, z }, { x: x0 + x + 15, y: y + 7, z: z + 15 }), "minecraft:air")); } yield; } }
 export const powerOf = (ps) => { const l = Math.max(1, ...ps.map((p) => quiet(() => growth(p).l) ?? 1)); return l < 8 ? 1 : l < 18 ? 2 : 3; };
 export function raiseTower(realm, tier, done) {
-  const dim = spire(); if (!dim) return; let slot = 0; while (runs.has(slot)) slot++; if (slot > 3) return;
+  const dim = spire(); if (!dim) return; let slot = 0; while (runs.has(slot) || closing.has(slot)) slot++; if (slot > 3) return;
   const mid = [...MIDDLE].sort(() => Math.random() - 0.5), list = PLAN[tier].map((t) => (t === "A" ? mid[0] : t === "B" ? mid[1] : t)), easy = LORDS[realm].filter((id) => DATA[id].bars <= 3);
   const run = { slot, realm, tier, x: slot * SLOT, dim, boss: pick(tier === 1 && easy.length ? easy : LORDS[realm]), floors: [], ready: -1, state: "up", empty: clock, been: new Set() };
   list.forEach((t, k) => run.floors.push({ k, t, y: BASE + k * HIGH, a: -sideOf(k), s: "new", mobs: [], n: 0 })); run.floors.push({ k: list.length, t: "crown", y: BASE + list.length * HIGH, a: -sideOf(list.length), s: "new", mobs: [], n: 0 });
@@ -218,8 +219,8 @@ system.runInterval(() => {
   }
 }, 5);
 function close(run) {
-  run.state = "gone"; runs.delete(run.slot); for (const g of quiet(() => world.getDimension("overworld").getEntities({ type: "rw:gate" })) ?? []) if (gates.get(g.id)?.run === run) sink(g);
-  hold(run.dim, run.x, 0, 48, (end) => system.runJob((function* () { for (const e of quiet(() => run.dim.getEntities({ location: { x: run.x, y: BASE + 30, z: 0 }, maxDistance: 120 })) ?? []) if (e.typeId !== "minecraft:player") { mobs.delete(e.id); quiet(() => e.remove()); } if (!runs.has(run.slot)) { yield* wipe(run.dim, run.x); world.setDynamicProperty(clearKey(run.slot), undefined); } end(); })()), () => !!run.dim.getBlock({ x: run.x + 24, y: BASE, z: 24 })?.typeId && !!run.dim.getBlock({ x: run.x - 24, y: BASE, z: -24 })?.typeId);
+  run.state = "gone"; runs.delete(run.slot); closing.add(run.slot); later(900, () => closing.delete(run.slot)); for (const g of quiet(() => world.getDimension("overworld").getEntities({ type: "rw:gate" })) ?? []) if (gates.get(g.id)?.run === run) sink(g);
+  hold(run.dim, run.x, 0, 48, (end) => system.runJob((function* () { for (const e of quiet(() => run.dim.getEntities({ location: { x: run.x, y: BASE + 30, z: 0 }, maxDistance: 120 })) ?? []) if (e.typeId !== "minecraft:player") { mobs.delete(e.id); quiet(() => e.remove()); } yield* wipe(run.dim, run.x); world.setDynamicProperty(clearKey(run.slot), undefined); closing.delete(run.slot); end(); })()), () => !!run.dim.getBlock({ x: run.x + 24, y: BASE, z: 24 })?.typeId && !!run.dim.getBlock({ x: run.x - 24, y: BASE, z: -24 })?.typeId);
 }
 quiet(() => world.beforeEvents.playerBreakBlock.subscribe((ev) => { if (ev.dimension.id === SPIRE && canHit(ev.player)) ev.cancel = true; }));
 
