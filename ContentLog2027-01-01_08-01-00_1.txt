@@ -1,0 +1,22 @@
+08:01:01[Scripting][warning]-[hhtest] driver ready
+
+08:01:05[Scripting][warning]-[hhtest] spawned Steve id=-8589934591 at {"z":0,"y":-60,"x":0}
+
+08:01:23[Scripting][warning]-[test] PASS levels xp 20, level 21 points 20, damage 20.0 to 24.0, health 20 to 36 
+
+08:01:23[Scripting][warning]-[hhtest] respawn ok
+
+08:02:45[Scripting][warning]-[test] PASS weapons briarfang:4 grovebreaker:4 frostfang_blades:4 avalanche_maul:4 scorpion_glaive:3 sun_disc:4 geode_staff:3 crown_reaper:4 cinder_cleaver:4 dragonmaw_cannon:4 rift_dagger:4 starfall:4 moonveil:4 tidebreaker:4 galesabre:4 sunforged:4 duskfang:4 oathkeeper:4 cinder_tome:4 hailglass_orb:4 stormcaller:4 wildroot_staff:4 nullstar:4 
+
+08:02:45[Scripting][warning]-[hhtest] respawn ok
+
+08:02:58[Scripting][warning]-[test] PASS guild board hunt:thornlingx6 hunt:gazerx7 gather:frostx5 dodge:x8 rift:x1 
+
+08:02:58[Scripting][warning]-[hhtest] respawn ok
+
+08:04:11[Scripting][warning]-[test] PASS spire hall,runes,elite,rest,maze,hall,crown ready after 15 ticks | hall open after 70, 17 monsters | runes open after 170, 0 monsters | elite open after 20, 7 monsters | rest open after 10, 0 monsters | maze open after 10, 5 monsters | hall open after 90, 17 monsters 
+
+08:04:11[Scripting][warning]-[hhtest] respawn ok
+
+08:05:05[Scripting][warning]-[test] PASS spire hall,maze,rest,leap,elite,crown ready after 15 ticks | hall open after 70, 14 monsters | maze open after 10, 4 monsters | rest open after 10, 0 monsters | leap open after 10, 0 monsters | elite open after 20, 5 monsters 
+

@@ -1,0 +1,12 @@
+errors: 0
+
+warnings: 0
+
+failed steps:
+
+tests:
+[2027-01-01 08:01:23:566 WARN] [Scripting] [test] PASS levels xp 20, level 21 points 20, damage 20.0 to 24.0, health 20 to 36 
+[2027-01-01 08:02:45:516 WARN] [Scripting] [test] PASS weapons briarfang:4 grovebreaker:4 frostfang_blades:4 avalanche_maul:4 scorpion_glaive:3 sun_disc:4 geode_staff:3 crown_reaper:4 cinder_cleaver:4 dragonmaw_cannon:4 rift_dagger:4 starfall:4 moonveil:4 tidebreaker:4 galesabre:4 sunforged:4 duskfang:4 oathkeeper:4 cinder_tome:4 hailglass_orb:4 stormcaller:4 wildroot_staff:4 nullstar:4 
+[2027-01-01 08:02:58:066 WARN] [Scripting] [test] PASS guild board hunt:thornlingx6 hunt:gazerx7 gather:frostx5 dodge:x8 rift:x1 
+[2027-01-01 08:04:11:216 WARN] [Scripting] [test] PASS spire hall,runes,elite,rest,maze,hall,crown ready after 15 ticks | hall open after 70, 17 monsters | runes open after 170, 0 monsters | elite open after 20, 7 monsters | rest open after 10, 0 monsters | maze open after 10, 5 monsters | hall open after 90, 17 monsters 
+[2027-01-01 08:05:05:615 WARN] [Scripting] [test] PASS spire hall,maze,rest,leap,elite,crown ready after 15 ticks | hall open after 70, 14 monsters | maze open after 10, 4 monsters | rest open after 10, 0 monsters | leap open after 10, 0 monsters | elite open after 20, 5 monsters 
