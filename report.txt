@@ -1,0 +1,11 @@
+errors: 0
+
+warnings: 0
+
+failed steps:
+
+tests:
+[2027-01-01 06:23:28:968 WARN] [Scripting] [test] INFO player at {"z":0,"y":-60,"x":0}
+[2027-01-01 06:27:42:618 WARN] [Scripting] [test] PASS moves 
+[2027-01-01 06:27:42:618 WARN] [Scripting] [test] INFO no damage seen: 
+[2027-01-01 06:27:42:618 WARN] [Scripting] [test] INFO damage at half resistance: cinderimp:stab 3, cinderimp:throw 2, cinderimp:blink 0, bonfiretotem:volley 4, bonfiretotem:topple 5, riftweaver:fangs 4, riftweaver:web 2, riftweaver:rift 0, starjelly:zap 4, starjelly:lift 1, mimic:chomp 5, mimic:lick 3, mimic:sleep 0, mimic:wake 4, eldroot:slam 7, eldroot:sweep 6, eldroot:roots 9, eldroot:spores 6, eldroot:roar 5, eldroot:rise 5, skarn:maul 8, skarn:whirl 9, skarn:boulder 8, skarn:leap 8, skarn:roar 21, skarn:rise 1, khepra:claw 6, khepra:sunfall 8, khepra:pounce 8, khepra:gale 2, khepra:roar 7, khepra:rise 3, umbrath:slash 11, umbrath:volley 10, umbrath:gravity 10, umbrath:blink 0, umbrath:roar 7, umbrath:rise 9, ignarok:bite 9, ignarok:breath 12, ignarok:tail 8, ignarok:stomp 16, ignarok:meteor 18, ignarok:roar 0, ignarok:rise 1, astraeon:combo 27, astraeon:lances 7, astraeon:starfall 18, astraeon:nova 16, astraeon:blink 0, astraeon:roar 9, astraeon:rise 5
