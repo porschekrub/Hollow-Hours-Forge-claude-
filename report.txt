@@ -1,0 +1,8 @@
+errors: 0
+
+warnings: 0
+
+failed steps:
+
+tests:
+[2027-01-01 06:28:26:489 WARN] [Scripting] [test] PASS wrath ossuron: staggered; volleys 109 ticks, 9 damage, 42 marks; then 3 moves, 41 damage; cage+spiral 127 ticks, 26 damage, 236 marks; then 4 moves, 57 damage; ran 4 | tempesta: staggered; light 117 ticks, 23 damage, 6 marks; then 4 moves, 49 damage; spiral 127 ticks, 12 damage, 180 marks; then 3 moves, 50 damage; rain+volleys 109 ticks, 63 damage, 54 marks; then 3 moves, 68 damage; ran 4 | aurelwyn: staggered; volleys 109 ticks, 27 damage, 41 marks; then 3 moves, 43 damage; light 117 ticks, 29 damage, 40 marks; then 3 moves, 74 damage; rings+volleys 121 ticks, 48 damage, 132 marks; then 4 moves, 63 damage; ran 7 
